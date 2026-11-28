@@ -98,8 +98,28 @@ function weatherRows(alerts, now) {
   return gaps.map((a) => ({ cat: "weather_protection", name: a.name, icon: a.icon, readyAt: next[a.key], count: 1 }));
 }
 
+// Resource nodes show as one line per resource ("Stone", not Stone Rock + Reinforced Stone Rock):
+// rows of one resource ready within a minute merge, counts, yields and values added up.
+const RESOURCE = { tree: "Tree", stone: "Stone", iron: "Iron", gold: "Gold", crimstone: "Crimstone", sunstone: "Sunstone", oil: "Oil" };
+function byResource(rows) {
+  const out = [], open = {};
+  for (const r of [...rows].sort((a, b) => a.readyAt - b.readyAt)) {
+    const label = RESOURCE[r.cat];
+    if (!label) { out.push(r); continue; }
+    const g = open[r.cat];
+    if (g && r.readyAt - g.readyAt <= MIN) {
+      g.count += r.count;
+      for (const k of ["amount", "flower", "czk"]) if (r[k] != null) g[k] = +((g[k] || 0) + r[k]).toFixed(4);
+      continue;
+    }
+    const row = { ...r, name: label };
+    out.push(row); open[r.cat] = row;
+  }
+  return out;
+}
+
 function buildRows(d, now) {
-  const rows = d.timers.filter((t) => CONFIG.show[t.cat]);
+  const rows = byResource(d.timers.filter((t) => CONFIG.show[t.cat]));
   const h = helpRow(d.help, now);
   if (h) rows.push(h);
   rows.push(...weatherRows(d.alerts || [], now));
