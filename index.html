@@ -78,7 +78,14 @@
     body.shot .w-board { display: block !important; padding: 0 !important; margin: 0 !important; }
     body.shot .w-board > .w-frame { width: var(--shot-w) !important; height: var(--shot-h) !important; max-width: none !important; margin: 0 !important; }
     body.shot .w-board > .w-frame .w-body { overflow: hidden; }
-    body.shot .w-shot-at { margin-left: auto; font-size: 0.85em; font-weight: 500; color: var(--text-dim, #8e8e93); white-space: nowrap; }
+    /* the phone shows a picture a little softer than the page: slightly bigger, bolder, lighter text */
+    body.shot .w-board > .w-glance.pixel-panel { font-size: calc(var(--fs, 13px) * 1.08) !important; }
+    body.shot .gx-tm-n { font-weight: 600; color: #fff; }
+    body.shot .gx-tm-n small, body.shot .gx-tm-sub, body.shot .gx-tm-at, body.shot .w-head .w-title, body.shot .w-shot-at { color: #cfcac2; }
+    body.shot .gx-tm-sub, body.shot .gx-tm-at { font-weight: 600; }
+    body.shot .gx-tm-v { font-weight: 700; }
+    body.shot .gx-tm-t { font-weight: 700; color: #fff; }
+    body.shot .w-shot-at { margin-left: auto; font-size: 0.85em; font-weight: 600; white-space: nowrap; }
     /* A board is as wide as its columns at full size (renderBoard sets --board-w), up to the window. */
     body.board-page .container { max-width: max(960px, min(96vw, var(--board-w, 960px))); }
     #wide-toggle { position: fixed; top: 6px; right: 8px; z-index: 50; background: rgba(0,0,0,0.35); color: var(--text-dim);
@@ -6464,7 +6471,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.08</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.09</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6492,6 +6499,9 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v7.09", items: [
+          { t: "fix", text: "iPhone widget pictures read better: slightly bigger, bolder and lighter text (the page itself is unchanged)." },
+        ] },
         { ver: "v7.08", items: [
           { t: "feat", text: "iPhone widget pictures show when they were rendered (⟳ time, top right)." },
           { t: "fix", text: "🌸 Farm card: a space between the FLOWER amount and its 🌸." },
