@@ -1,0 +1,70 @@
+/*
+ * GET /api/shot?farm=<id>&size=small|medium|large&shot=<base64url JSON {t, s}>
+ *   → a PNG of one tracker widget at an iPhone widget's size, for a Scriptable script to show.
+ *
+ * The page itself draws the widget: flowers.html?page=board&shot=… renders that one widget (type t,
+ * its saved settings s) as a glance of the size asked, in an in-memory board, and sets
+ * window.__shotReady when its data has arrived. Headless Chromium photographs it at 3× (an
+ * iPhone's pixel ratio). Owner-only widgets are not rendered: this URL is public.
+ *
+ * The CDN keeps a picture 10 minutes (and serves a stale one while a new one renders), so a home
+ * screen refreshing every few minutes costs one render per 10 minutes per widget.
+ */
+const SIZES = { small: [170, 170], medium: [364, 170], large: [364, 382] };
+const OWNER_ONLY = /^(inv-|spec-)/; // the DIFF investment ledger and SPEKULACE read with the owner key only
+const LOCAL_CHROME = "C:/Program Files/Google/Chrome/Application/chrome.exe";
+
+function parseSpec(raw) {
+  if (typeof raw !== "string" || raw.length > 3000 || !/^[A-Za-z0-9_-]+$/.test(raw)) return null;
+  try {
+    const j = JSON.parse(Buffer.from(raw, "base64url").toString("utf8"));
+    return j && typeof j.t === "string" && /^[a-z0-9-]{1,40}$/.test(j.t) ? j : null;
+  } catch { return null; }
+}
+
+async function launch() {
+  const puppeteer = (await import("puppeteer-core")).default;
+  if (process.env.VERCEL) {
+    const chromium = (await import("@sparticuz/chromium")).default;
+    return puppeteer.launch({ args: chromium.args, executablePath: await chromium.executablePath(), headless: true });
+  }
+  // locally (dev-server.mjs): the installed Chrome
+  return puppeteer.launch({ executablePath: process.env.CHROME_PATH || LOCAL_CHROME, headless: true, args: ["--no-sandbox"] });
+}
+
+export default async function handler(req, res) {
+  const q = req.query || Object.fromEntries(new URL(req.url, "http://x").searchParams);
+  const farm = String(q.farm || "");
+  const size = SIZES[q.size] ? q.size : "large";
+  const spec = parseSpec(q.shot);
+  if (!/^\d{1,20}$/.test(farm) || !spec) { res.statusCode = 400; res.setHeader("Content-Type", "application/json"); res.end(JSON.stringify({ error: "farm and shot are required" })); return; }
+  if (OWNER_ONLY.test(spec.t)) { res.statusCode = 403; res.setHeader("Content-Type", "application/json"); res.end(JSON.stringify({ error: "owner-only widget" })); return; }
+  const [w, h] = SIZES[size];
+  const proto = req.headers["x-forwarded-proto"] || (process.env.VERCEL ? "https" : "http");
+  const origin = `${proto}://${req.headers["x-forwarded-host"] || req.headers.host}`;
+  const page_url = `${origin}/flowers.html?farm=${farm}&page=board&board=__shot&size=${size}&shot=${q.shot}`;
+  let browser = null;
+  try {
+    browser = await launch();
+    const page = await browser.newPage();
+    await page.setViewport({ width: w + 40, height: h + 40, deviceScaleFactor: 3 });
+    await page.goto(page_url, { waitUntil: "domcontentloaded", timeout: 30000 });
+    await page.waitForFunction("window.__shotReady === true", { timeout: 40000 });
+    // item icons and fonts
+    await page.waitForNetworkIdle({ idleTime: 400, timeout: 8000 }).catch(() => {});
+    const el = await page.$("body.shot .w-board > .w-frame");
+    if (!el) throw new Error("the widget did not render");
+    const png = await el.screenshot({ type: "png", omitBackground: true });
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "image/png");
+    res.setHeader("Cache-Control", "public, max-age=300, s-maxage=600, stale-while-revalidate=1800");
+    res.end(Buffer.from(png));
+  } catch (e) {
+    res.statusCode = 502;
+    res.setHeader("Content-Type", "application/json");
+    res.setHeader("Cache-Control", "no-store");
+    res.end(JSON.stringify({ error: String((e && e.message) || e) }));
+  } finally {
+    if (browser) await browser.close().catch(() => {});
+  }
+}

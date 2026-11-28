@@ -1,11 +1,38 @@
 {
   "rewrites": [
-    { "source": "/api/proxy", "destination": "/api/proxy" },
-    { "source": "/api/track", "destination": "/api/track" },
-    { "source": "/api/stats", "destination": "/api/track?type=read" },
-    { "source": "/api/farm-history", "destination": "/api/farm-history" },
-    { "source": "/api/price-history", "destination": "/api/price-history" },
-    { "source": "/api/nft-history", "destination": "/api/nft-history" },
-    { "source": "/api/compute", "destination": "/api/compute" }
-  ]
+    {
+      "source": "/api/proxy",
+      "destination": "/api/proxy"
+    },
+    {
+      "source": "/api/track",
+      "destination": "/api/track"
+    },
+    {
+      "source": "/api/stats",
+      "destination": "/api/track?type=read"
+    },
+    {
+      "source": "/api/farm-history",
+      "destination": "/api/farm-history"
+    },
+    {
+      "source": "/api/price-history",
+      "destination": "/api/price-history"
+    },
+    {
+      "source": "/api/nft-history",
+      "destination": "/api/nft-history"
+    },
+    {
+      "source": "/api/compute",
+      "destination": "/api/compute"
+    }
+  ],
+  "functions": {
+    "api/shot.mjs": {
+      "maxDuration": 60,
+      "includeFiles": "api/node_modules/@sparticuz/chromium/bin/**"
+    }
+  }
 }

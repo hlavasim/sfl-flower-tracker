@@ -179,3 +179,12 @@ test("Escape closes an open sheet (the full widget over the board) when no popov
   listeners.keydown({ key: "Escape", target: el({}, null) });
   assert.deepStrictEqual(got.at(-1), ["b:main:x", "settings-close"], "an open popover closes first");
 });
+
+test("📱 (an iPhone widget of it) is on a board glance only — not on a table copy or a page widget", () => {
+  const glance = renderFrame({ id: "b:main:1", title: "T", place: "board", body: "x", glance: "2x2", gw: 2, gh: 2 });
+  const table = renderFrame({ id: "b:main:2", title: "T", place: "board", body: "x" });
+  const page = renderFrame({ id: "page:t", title: "T", place: "page", body: "x" });
+  assert.match(glance, /data-action="iphone"/);
+  assert.doesNotMatch(table, /data-action="iphone"/);
+  assert.doesNotMatch(page, /data-action="iphone"/);
+});

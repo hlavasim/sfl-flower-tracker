@@ -69,6 +69,14 @@
     /* Wide mode (ultrawide monitors): the 960px column is a phone-first default. A small ↔ toggle,
        only shown on wide screens, lets the page use the window; the choice is kept per browser. */
     body.wide .container { max-width: min(96vw, 2400px); }
+    /* ?shot= (api/shot.mjs): one widget at an iPhone widget's size, photographed for Scriptable. */
+    body.shot { --shot-w: 364px; --shot-h: 382px; }
+    body.shot.shot-small { --shot-w: 170px; --shot-h: 170px; }
+    body.shot.shot-medium { --shot-w: 364px; --shot-h: 170px; }
+    body.shot .w-page-head, body.shot .w-tools, body.shot .w-grip, body.shot .w-head .w-fresh { display: none !important; }
+    body.shot .w-board { display: block !important; padding: 0 !important; margin: 0 !important; }
+    body.shot .w-board > .w-frame { width: var(--shot-w) !important; height: var(--shot-h) !important; max-width: none !important; margin: 0 !important; }
+    body.shot .w-board > .w-frame .w-body { overflow: hidden; }
     /* A board is as wide as its columns at full size (renderBoard sets --board-w), up to the window. */
     body.board-page .container { max-width: max(960px, min(96vw, var(--board-w, 960px))); }
     #wide-toggle { position: fixed; top: 6px; right: 8px; z-index: 50; background: rgba(0,0,0,0.35); color: var(--text-dim);
@@ -3636,20 +3644,43 @@
     // The data store (app/store.mjs) comes with it: one fetch per resource key, shared by every panel.
     // The widget host (pin, cog, boards) loads beside them; if it fails, only the widget panels say
     // so — every page still renders (the engine waits for it to settle, never for it to succeed).
-    const _widgetsReady = Promise.all([import("/app/widget-host.mjs"), import("/widgets/registry.mjs"), import("/ui/frame.mjs")])
-      .then(([host, reg, frame]) => {
-        window.__widgets = host.createHost({ registry: reg.WIDGETS, storage: localStorage, onChange: () => window._wRerender && window._wRerender(),
+    // ?shot=<base64url JSON {t: widget type, s: its settings}> (api/shot.mjs): the page shows that one
+    // widget as an iPhone-sized glance on a board kept in memory (never the visitor's own boards).
+    window.__shotSpec = (() => {
+      try {
+        const p = new URLSearchParams(location.search), v = p.get("shot");
+        if (!v) return null;
+        const j = JSON.parse(decodeURIComponent(escape(atob(v.replace(/-/g, "+").replace(/_/g, "/")))));
+        if (!j || typeof j.t !== "string") return null;
+        return { ...j, size: ["small", "medium", "large"].includes(p.get("size")) ? p.get("size") : "large" };
+      } catch (e) { return null; }
+    })();
+    const _shotStorage = (() => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; })();
+    const _widgetsReady = Promise.all([import("/app/widget-host.mjs"), import("/widgets/registry.mjs"), import("/ui/frame.mjs"), import("/ui/glance-templates.mjs")])
+      .then(([host, reg, frame, looks]) => {
+        const shot = window.__shotSpec;
+        window.__widgets = host.createHost({ registry: reg.WIDGETS, storage: shot ? _shotStorage : localStorage, onChange: () => window._wRerender && window._wRerender(),
           // ↻ on a widget: drop what the store holds for its needs, then the page loads them again
           onRefresh: (id, type, opts) => {
             if (window.__store && typeof FARM_ID !== "undefined") for (const q of window.__widgets.needsOf(type, FARM_ID, opts)) window.__store.invalidate(q);
             const again = window._wRefresh || window._wRerender;
             if (again) again();
           } });
+        if (shot) {
+          // the glance of the iPhone size asked for: the copy's own look if it is that size, else that size's natural look
+          const grid = { small: "1x1", medium: "2x1", large: "2x2" }[shot.size];
+          const s = { ...(shot.s || {}) };
+          if (!(s.look && (looks.templateById(s.look) || {}).size === grid)) { delete s.look; s.size = grid; }
+          window.__widgets.update(() => ({ schema: 1, page: {}, last: "__shot",
+            boards: [{ id: "__shot", name: "iPhone", cols: 4, items: [{ i: "s", type: shot.t, settings: s, w: 6, h: 0 }] }] }));
+          document.body.classList.add("shot", "shot-" + shot.size);
+        }
         window.__wFresh = frame.freshness;
         window.__wPatch = frame.patchFrames; window.__wFocusKey = frame.focusKey; window.__wRefocus = frame.refocus;
         // 📌 on a page widget asks which board (window._wPinMenu); everything else goes to the host
         frame.bindFrames(document.body, (id, action, value, e) => (action === "pin" && window._wPinMenu
-          ? window._wPinMenu(id, null, e && e.target) : window.__widgets.handle(id, action, value)));
+          ? window._wPinMenu(id, null, e && e.target) : action === "iphone" && window._wIphone ? window._wIphone(id)
+          : window.__widgets.handle(id, action, value)));
       }).catch((e) => console.error("[widgets] did not load", e));
     const _iconsReady = import("/app/item-icons.mjs").then((m) => { window.__itemIcons = m.ITEM_ICONS; })
       .catch((e) => console.error("[icons] did not load", e));
@@ -16064,6 +16095,7 @@
         if (dashRates.coinsPerSFL == null) extra.push(dashFetchRates());
       }
       await Promise.all([...queries.map((q) => __store.get(q).then(paint)), ...extra.map((p) => p.then(paint))]);
+      if (window.__shotSpec) { paint(); requestAnimationFrame(() => { window.__shotReady = true; }); return; }
       startGrowingTimers();
       // Live like DASH: the farm is re-read every 3 minutes while the board is open.
       clearTimeout(window._boardLive);
@@ -16073,6 +16105,94 @@
         renderBoard();
       }, 3 * 60 * 1000);
     }
+
+    // ── 📱 on a board glance: the widget as an iPhone home-screen widget. /api/shot photographs the
+    //    glance at the iPhone size picked; the generated Scriptable script only downloads that picture.
+    //    Each copy's own settings travel in the picture's URL, so every script stands on its own. ──
+    const _wShotOwnerOnly = /^(inv-|spec-)/;   // read with the owner key: never on a public URL (api/shot.mjs)
+    function _wShotB64(obj) {
+      return btoa(unescape(encodeURIComponent(JSON.stringify(obj)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+    function _wShotScript({ title, size, image, open }) {
+      const Size = size[0].toUpperCase() + size.slice(1);
+      return `// Variables used by Scriptable.
+// These must be at the very top of the file. Do not edit.
+// icon-color: deep-green; icon-glyph: seedling;
+// SFL · ${title} — the tracker's widget as a picture. Add it as a ${size.toUpperCase()} widget.
+const IMAGE = ${JSON.stringify(image)};
+const OPEN = ${JSON.stringify(open)};
+const fm = FileManager.local();
+const cache = fm.joinPath(fm.cacheDirectory(), "sfl-shot-" + IMAGE.length + "-" + IMAGE.slice(-24).replace(/[^A-Za-z0-9]/g, "") + ".png");
+const w = new ListWidget();
+w.backgroundColor = new Color("#1c1c1e");
+w.url = OPEN;
+let img = null;
+try {
+  const r = new Request(IMAGE);
+  r.timeoutInterval = 50;
+  img = await r.loadImage();
+  fm.writeImage(cache, img);
+} catch (e) {
+  if (fm.fileExists(cache)) img = fm.readImage(cache);
+}
+if (img) w.backgroundImage = img;
+else { const t = w.addText("The tracker did not answer."); t.textColor = Color.gray(); t.font = Font.systemFont(11); }
+w.refreshAfterDate = new Date(Date.now() + 10 * 60000);
+if (config.runsInWidget) Script.setWidget(w);
+else await w.present${Size}();
+Script.complete();
+`;
+    }
+    window._wIphone = function (frameId) {
+      const m = String(frameId).match(/^b:([^:]+):(.+)$/);
+      const board = m && __widgets.doc().boards.find((b) => b.id === m[1]);
+      const item = board && board.items.find((x) => x.i === m[2]);
+      const widget = item && __widgets.registry[item.type];
+      if (!widget) return;
+      document.querySelectorAll(".w-iphone").forEach((x) => x.remove());
+      const title = (item.settings && item.settings.title) || widget.title;
+      // a phone cannot reach this computer: a local page makes scripts for the live tracker
+      const origin = /^(localhost|127\.)/.test(location.hostname) ? "https://sunflower.sajmonium.quest" : location.origin;
+      const box = document.createElement("div");
+      box.className = "w-iphone";
+      box.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px";
+      let size = "large";
+      const paint = () => {
+        const settings = { ...(item.settings || {}) };
+        const image = `${origin}/api/shot?farm=${encodeURIComponent(FARM_ID)}&size=${size}&shot=${_wShotB64({ t: item.type, s: settings })}`;
+        const open = `${origin}/flowers.html?farm=${encodeURIComponent(FARM_ID)}&page=${encodeURIComponent(widget.page || "board")}`;
+        const owner = _wShotOwnerOnly.test(item.type);
+        const script = _wShotScript({ title, size, image, open });
+        const btn = (z, label) => `<button type="button" data-z="${z}" class="dash-toggle-btn" style="${z === size ? "outline:2px solid var(--green)" : ""}">${label}</button>`;
+        box.innerHTML = `<div class="pixel-panel" style="max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:14px;font-size:13px;line-height:1.5">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>📱 ${escHTML(title)} on the iPhone</b>
+          <button type="button" data-close class="w-btn" aria-label="close">✕</button></div>` +
+          (owner ? `<p style="color:var(--red)">This widget reads your owner-only data, so it cannot be a public picture.</p>` :
+          `<div style="display:flex;gap:6px;margin:10px 0">${btn("small", "Small")}${btn("medium", "Medium")}${btn("large", "Large")}</div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start">
+            <img alt="preview" src="${escHTML(location.origin + image.slice(origin.length))}" style="width:${size === "small" ? 170 : 364}px;max-width:100%;border-radius:22px;background:#1c1c1e;min-height:60px">
+          </div>
+          <ol style="margin:10px 0 6px 18px;padding:0">
+            <li>Copy the script below.</li>
+            <li>In <b>Scriptable</b> tap ＋, paste it and name it, e.g. <i>SFL ${escHTML(title)}</i>.</li>
+            <li>On the home screen add a Scriptable widget of the size <b>${size}</b> and pick that script.</li>
+          </ol>
+          <p style="color:var(--text-dim);font-size:12px">The picture renders on the server and refreshes about every 10 minutes; tapping it opens this page. Times in it are as of the render.</p>
+          <textarea readonly style="width:100%;height:150px;font:11px/1.4 monospace">${escHTML(script)}</textarea>
+          <div style="display:flex;gap:8px;margin-top:8px"><button type="button" data-copy class="dash-toggle-btn">📋 Copy script</button>
+          <a class="dash-toggle-btn" href="${escHTML(image)}" target="_blank" rel="noopener">Open the picture</a></div>`) + `</div>`;
+        box.querySelectorAll("[data-z]").forEach((b) => b.addEventListener("click", () => { size = b.dataset.z; paint(); }));
+        const copy = box.querySelector("[data-copy]");
+        if (copy) copy.addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(script); copy.textContent = "✓ Copied"; }
+          catch (e) { box.querySelector("textarea").select(); copy.textContent = "Select-all done — copy it"; }
+        });
+        box.querySelector("[data-close]").addEventListener("click", () => box.remove());
+      };
+      box.addEventListener("click", (e) => { if (e.target === box) box.remove(); });
+      paint();
+      document.body.appendChild(box);
+    };
 
     // ── What the FLOWERS widgets need from the page. Registered here, not beside renderFlowers: that
     //    code runs before _wCtxMap is declared. Every item name gets its icon (_wIcon). ──
