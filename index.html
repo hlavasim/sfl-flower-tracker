@@ -78,6 +78,7 @@
     body.shot .w-board { display: block !important; padding: 0 !important; margin: 0 !important; }
     body.shot .w-board > .w-frame { width: var(--shot-w) !important; height: var(--shot-h) !important; max-width: none !important; margin: 0 !important; }
     body.shot .w-board > .w-frame .w-body { overflow: hidden; }
+    body.shot .w-shot-at { margin-left: auto; font-size: 0.85em; font-weight: 500; color: var(--text-dim, #8e8e93); white-space: nowrap; }
     /* A board is as wide as its columns at full size (renderBoard sets --board-w), up to the window. */
     body.board-page .container { max-width: max(960px, min(96vw, var(--board-w, 960px))); }
     #wide-toggle { position: fixed; top: 6px; right: 8px; z-index: 50; background: rgba(0,0,0,0.35); color: var(--text-dim);
@@ -6463,7 +6464,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.06</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.08</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6491,6 +6492,10 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v7.08", items: [
+          { t: "feat", text: "iPhone widget pictures show when they were rendered (⟳ time, top right)." },
+          { t: "fix", text: "🌸 Farm card: a space between the FLOWER amount and its 🌸." },
+        ] },
         { ver: "v7.06", items: [
           { t: "fix", text: "🌸 Farm shows the game's own item pictures. iPhone widget pictures are rendered at the phone's exact widget size and pixel ratio (sharp, not scaled), and refresh every ~5 minutes instead of being held up to 40." },
         ] },
@@ -16134,7 +16139,14 @@
         if (dashRates.coinsPerSFL == null) extra.push(dashFetchRates());
       }
       await Promise.all([...queries.map((q) => __store.get(q).then(paint)), ...extra.map((p) => p.then(paint))]);
-      if (window.__shotSpec && window.__shotSpec.mode === "shot") { paint(); requestAnimationFrame(() => { window.__shotReady = true; }); return; }
+      if (window.__shotSpec && window.__shotSpec.mode === "shot") {
+        paint();
+        // the picture says when it was taken (top right of its header), so a stale one shows as stale
+        const head = document.querySelector("body.shot .w-board > .w-frame .w-head");
+        if (head) head.insertAdjacentHTML("beforeend", `<span class="w-shot-at">⟳ ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}</span>`);
+        requestAnimationFrame(() => { window.__shotReady = true; });
+        return;
+      }
       startGrowingTimers();
       // Live like DASH: the farm is re-read every 3 minutes while the board is open.
       clearTimeout(window._boardLive);
