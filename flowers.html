@@ -6476,7 +6476,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.10</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.11</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6504,6 +6504,9 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v7.11", items: [
+          { t: "fix", text: "An opened widget no longer flashes closed and open again when its data updates." },
+        ] },
         { ver: "v7.10", items: [
           { t: "feat", text: "Board widgets count down live, every second, in seconds for the last minute. A tapped iPhone widget opens with fresh data: the last data shows at once with a spinning ring until the update is in (elsewhere data older than 5 minutes updates the same way)." },
         ] },
@@ -16025,6 +16028,20 @@
       _wOpenBoard(__widgets.doc().boards[0].id);
     };
     let _boardSeq = 0;
+    // A repaint rebuilds an open sheet's frame (new data, the spinner): only a sheet that was not open
+    // before slides in; one already open stays still instead of flashing closed and open again.
+    const _wSheetsOpen = new Set();
+    function _wSheetsStill(root) {
+      if (!root || !root.querySelectorAll) return;
+      const now = new Set();
+      for (const sh of root.querySelectorAll(".w-sheet")) {
+        const id = (sh.closest("[data-frame]") || {}).dataset ? sh.closest("[data-frame]").dataset.frame : "";
+        if (_wSheetsOpen.has(id)) sh.style.animation = "none";
+        now.add(id);
+      }
+      _wSheetsOpen.clear();
+      for (const id of now) _wSheetsOpen.add(id);
+    }
     const _wBusy = new Set();        // board needs being fetched (JSON of the query) — their frames spin
     const _wFocusFresh = new Set();  // ?focus= needs already forced once this page load
     // What every page does when the farm arrives (main): the bed count and the boosted grow times.
@@ -16152,6 +16169,7 @@
         }
         app._wHead = head;
         _wFitBoard(grid, liveCols);
+        _wSheetsStill(grid);
         _wFitRows(grid);
         if (focusAt) __wRefocus(app, focusAt);
       };
