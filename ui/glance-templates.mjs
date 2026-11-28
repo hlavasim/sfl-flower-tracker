@@ -113,7 +113,7 @@ function nextBlock(it, now, wide) {
 const foot = (m) => (m.foot ? `<div class="gx-foot">${esc(m.foot)}</div>` : "");
 // The farm timers card (widgets/farm-timers.mjs): ring with the ready count, the tally, then a row
 // per timer — icon, name ×N, its FLOWER value, READY or the countdown over the clock time.
-const clock = (at) => new Date(Number(at)).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const clock = (at) => new Date(Number(at)).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });   // 24 h everywhere (the server's Chromium is en-US)
 function timersBlock(m, n, now, top) {
   const s = m.summary || {}, rows = (m.timers || []).slice(0, n);
   const head = top ? `<div class="gx-tm-top"><div class="gx-tm-ring">${ringSvg(m.head.ring, "ok")}<b>${esc(m.head.value)}</b></div>` +
