@@ -72,6 +72,9 @@ test("deliveries: deliveries and bounties together by net; Show filters; worth d
   const worth = out.rows.filter((r) => r.net > 0.001).length;
   assert.deepStrictEqual([m.head.value, m.head.unit], [worth, `/${out.rows.length}`]);
   assert.ok(looksFor(m).length >= 3);
+  // the page's flower is an <img>; glance text is escaped, so the caption carries the flower as text
+  const page = roadmapDeliveries.glanceModel({ roadmap: RM }, { ...CTX, flower: '<img src="f.png">' }, {});
+  assert.doesNotMatch(page.head.cap, /</, "no HTML in the caption");
 });
 
 test("animal feeding: every pen × food, the best ★ first per pen; best only; the glance per pen", () => {

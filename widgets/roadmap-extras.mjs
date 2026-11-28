@@ -116,7 +116,7 @@ roadmapDeliveries.glanceModel = (data = {}, ctx = {}, opts = {}) => {
   if (!out.rows.length) return { empty: out.empty };
   const worth = out.rows.filter((r) => r.net > 0.001), gain = worth.reduce((a, r) => a + r.net, 0);
   return {
-    head: { value: worth.length, unit: `/${out.rows.length}`, cap: `worth doing · +${fmtFlower(gain)} ${fl(ctx)}`, tone: worth.length ? "ok" : "",
+    head: { value: worth.length, unit: `/${out.rows.length}`, cap: `worth doing · +${fmtFlower(gain)} 🌸`,   // glance text is escaped: the flower as text, not the page's <img> tone: worth.length ? "ok" : "",
       ring: (worth.length / out.rows.length) * 100, ringTone: "ok" },
     items: out.rows.map((r) => ({ icon: r.iconHtml, name: r.name, sub: r.give, value: sgn(r.net), tone: tone(r.net) })),
     tiles: [{ label: "deliveries", value: out.rows.filter((r) => r.kind === "delivery").length }, { label: "bounties", value: out.rows.filter((r) => r.kind === "bounty").length },

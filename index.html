@@ -6480,7 +6480,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.14</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.15</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6508,6 +6508,9 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v7.15", items: [
+          { t: "fix", text: "🚚 Deliveries as a board widget: its caption showed a piece of HTML instead of the 🌸." },
+        ] },
         { ver: "v7.14", items: [
           { t: "new", text: "<b>🎮 Play board</b> — one click in the board switcher adds a ready-made board to play from: NOW (🌸 Farm, What's ready, weather, today's tickets, Petal Blessed, fishing today), PRODUCTION (crafting box, crab traps, hives, flower beds, Crop Machine restock, aging) and PLAN (what to farm now, deliveries, marks shopping list, what to sell, pets, banked food)." },
         ] },
