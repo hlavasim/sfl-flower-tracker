@@ -47,6 +47,23 @@ export { claimProduce } from "features/game/events/landExpansion/claimProduce";
 export { getAnimalReadyAt } from "features/game/lib/animals";
 export { getObsidianYield } from "features/game/events/landExpansion/collectLavaPit";
 export { getLavaPitRequirements, getLavaPitTime } from "features/game/events/landExpansion/startLavaPit";
+// The rest of the phone widget's timers (core/engine/farm-timers.mjs): every countdown the game's UI shows.
+export { getNextLoveAvailableAt } from "features/game/events/landExpansion/loveAnimal";
+export { resolveCropMachine } from "features/game/lib/cropMachineReadiness";
+export { getCropMachineBoostWindows } from "features/game/lib/boostWindows";
+export { getCookingQueueReadyAts, getCookingOil } from "features/game/lib/cookingReadiness";
+export { getCraftingQueueReadyAts } from "features/game/lib/craftingReadiness";
+export { getCurrentHoneyProduced, getCurrentSpeed } from "features/game/lib/beehiveProduction";
+export { DEFAULT_HONEY_PRODUCTION_TIME } from "features/game/lib/updateBeehives";
+export { getSaltChargeGenerationTime, getMaxStoredSaltCharges, materializeSaltRegen } from "features/game/types/salt";
+// skillUsed.ts itself does not load in Node (it reaches the browser's window); its getSkillCooldown
+// is rebuilt in farm-timers.mjs from these parts.
+export { getPowerSkills, SKILL_RANKS, isUpgradeableSkillName, getSkillLevel } from "features/game/types/bumpkinSkills";
+export { isWearableActive } from "features/game/lib/wearables";
+export { getCollectibleExpiry, EXPIRY_COOLDOWNS } from "features/game/lib/collectibleBuilt";
+export { getHelpLimit, REQUIRED_CHEERS } from "features/game/types/monuments";
+export { getDailyBudBoxType } from "features/game/lib/budBox";
+export { isPetNeglected } from "features/game/types/pets";
 `;
 
 const banner = [

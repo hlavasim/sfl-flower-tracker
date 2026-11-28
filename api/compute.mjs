@@ -701,7 +701,16 @@ async function _handler(req, res) {
       const cavePigs = (ps && ps.cavePigs) || null;
       const pigLevels = cavePigs ? cavePigs.levels.map((l) => ({ level: l.level, flower: +l.net.toFixed(4), czk: kc(l.net) })) : [];
       const recipes = cavePigs ? cavePigs.recipes.map((r) => ({ recipe: r.recipe, flower: +r.net.toFixed(4), czk: kc(r.net) })) : [];
-      data = { now, rates: { sflUsd, usdCzk }, items, pigLevels, recipes,
+      // Every other countdown on the farm (cooking, salt, hives, powers, dailies…), from the game's
+      // own readiness code; the harvest rows above give the nodes theirs (core/engine/farm-timers.mjs).
+      let timersOut = null;
+      try {
+        const [{ farmTimers }, G] = await Promise.all([import("../core/engine/farm-timers.mjs"), import("../core/game-sim/game.bundle.mjs")]);
+        const recipeValue = Object.fromEntries(recipes.map((r) => [r.recipe, r.flower]));
+        timersOut = farmTimers(farm, G, { harvests: items, now, price, recipeValue });
+        for (const t of timersOut.timers) t.czk = kc(t.flower);
+      } catch (e) { timersOut = { error: String((e && e.message) || e) }; }
+      data = { now, rates: { sflUsd, usdCzk }, items, pigLevels, recipes, ...timersOut,
         manualPrices: cavePigs ? cavePigs.manualPrices : null,
         status: { pricesOk: Object.keys(p2p).length > 0, nftsOk: !!nftResult.ok, rateOk: sflUsd > 0 && usdCzk > 0, harvestCache } };
     }
