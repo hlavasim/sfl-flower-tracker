@@ -111,6 +111,20 @@ function nextBlock(it, now, wide) {
     (t ? `<div class="gx-next-tag${tone(t.tone)}">${t.html}</div>` : "") + `</div></div>`;
 }
 const foot = (m) => (m.foot ? `<div class="gx-foot">${esc(m.foot)}</div>` : "");
+// The farm timers card (widgets/farm-timers.mjs): ring with the ready count, the tally, then a row
+// per timer — icon, name ×N, its FLOWER value, READY or the countdown over the clock time.
+const clock = (at) => new Date(Number(at)).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+function timersBlock(m, n, now, top) {
+  const s = m.summary || {}, rows = (m.timers || []).slice(0, n);
+  const head = top ? `<div class="gx-tm-top"><div class="gx-tm-ring">${ringSvg(m.head.ring, "ok")}<b>${esc(m.head.value)}</b></div>` +
+    `<div class="gx-tm-sub"><b class="g-ok">${esc(s.ready)} ready</b> · ${esc(s.running)} running${s.waiting > 0 ? ` · ${esc(s.waiting.toFixed(1))} 🌸 waiting` : ""}</div></div>` : "";
+  return head + `<div class="gx-tm-rows">` + rows.map((r) => {
+    const ready = Number(r.at) <= now;
+    return `<div class="gx-tm-row"><span class="gx-tm-ic">${esc(r.icon)}</span><span class="gx-tm-n">${esc(r.name)}${r.count > 1 ? ` <small>×${esc(r.count)}</small>` : ""}</span>` +
+      (r.flower != null ? `<span class="gx-tm-v${r.flower < 0 ? " g-bad" : ""}">${esc(r.flower.toFixed(2))}🌸</span>` : "") +
+      `<span class="gx-tm-t">${ready ? `<span class="gx-chip g-ok">READY</span>` : `<span class="g-at" data-at="${Number(r.at)}">${esc(countdown(r.at, now))}</span><span class="gx-tm-at">${esc(clock(r.at))}</span>`}</span></div>`;
+  }).join("") + `</div>`;
+}
 
 // ── the catalogue ──
 // pres: the kind of presentation (dedupe runs within one); needs: the layers it requires;
@@ -137,6 +151,7 @@ export const TEMPLATES = [
   T("number-tiles-2", "2x1", "number-tiles", ["head", "tiles"], () => 3, (m) => `<div class="gx-split"><div>${headBlock(m.head, { meter: true })}</div>${tilesBlock(tl(m), 3, 1, true)}</div>`, { fill: GRID, name: "Number + numbers" }),
   T("strip-2", "2x1", "strip", ["icons"], () => 6, (m, now) => iconsBlock(iconsOf(m), 6, Math.min(6, iconsOf(m).length), now), { fill: 0.6, name: "Icon strip" }),
   T("next-2", "2x1", "next-list", ["items"], () => 3, (m, now) => `<div class="gx-split">${nextBlock(it(m)[0], now, true)}${rowsBlock(it(m).slice(1), 2, now, 1, true)}</div>`, { name: "Next up + list" }),
+  T("timers-2", "2x1", "timers-rows", ["head", "timers"], () => 4, (m, now) => timersBlock(m, 4, now, false), { fill: 0, name: "Farm rows" }),
   T("list-2", "2x1", "list", ["items"], () => 6, (m, now) => rowsBlock(it(m), 6, now, 2, true), { name: "List" }),
   T("chart-2", "2x1", "chart", ["head", "series"], null, (m) => `<div class="gx-split gx-split-chart"><div>${headBlock(m.head, { ring: false })}</div>${sparkSvg(m.series)}</div>`, { name: "Chart" }),
   // 1×2 — a column
@@ -151,6 +166,7 @@ export const TEMPLATES = [
   T("chart-4", "2x2", "chart-list", ["head", "series"], () => 3, (m, now) => headBlock(m.head, { ring: false }) + sparkSvg(m.series) + rowsBlock(it(m), 3, now), { fill: 0, name: "Chart + list" }),
   T("list-4", "2x2", "list", ["items"], () => 8, (m, now) => rowsBlock(it(m), 8, now), { name: "List" }),
   T("gauge-list-4", "2x2", "gauge-list", ["ring", "items"], () => 5, (m, now) => `<div class="gx-split gx-split-gauge">${`<div>${gaugeBlock(m.head)}</div>`}${rowsBlock(it(m), 5, now, 1, true)}</div>`, { name: "Gauge + list" }),
+  T("timers-4", "2x2", "timers-card", ["head", "timers"], () => 9, (m, now) => timersBlock(m, 9, now, true), { fill: 0, name: "Farm card" }),
   T("bars-4", "2x2", "number-bars", ["head", "pct"], () => 6, (m, now) => headBlock(m.head, { top: true }) + barsBlock(it(m), 6, now), { name: "Number + bars" }),
   // 4×1 — a wide band (a narrow board shows its twin)
   T("strip-w", "4x1", "strip", ["icons"], () => 8, (m, now) => iconsBlock(iconsOf(m), 8, Math.min(8, iconsOf(m).length), now), { fill: 0.6, narrow: "icons-4", name: "Icon strip" }),
@@ -189,9 +205,10 @@ function has(m, need) {
   if (need === "tiles") return tl(m).length >= 2;
   if (need === "tiles3") return tl(m).length >= 3;
   if (need === "series") return (m.series || []).length >= 2;
+  if (need === "timers") return (m.timers || []).length > 0;
   return false;
 }
-const countFor = (t, m) => (t.pres.includes("icons") || t.pres === "strip" ? iconsOf(m).length
+const countFor = (t, m) => (t.pres.startsWith("timers") ? (m.timers || []).length : t.pres.includes("icons") || t.pres === "strip" ? iconsOf(m).length
   : t.pres.includes("bars") ? withPct(m).length : t.pres === "tiles" || t.pres === "number-tiles" ? tl(m).length : it(m).length);
 export const renderable = (t, m) => t.needs.every((n) => has(m, n));
 

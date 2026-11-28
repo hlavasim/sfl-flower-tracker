@@ -146,3 +146,20 @@
 .gx-num-long small { font-size: 0.5em; }
 
 .gx-more-row { color: var(--c-dim, #8e8e93); font-size: 0.85em; justify-content: center; border-bottom: none; }   /* "+N more" closes a list that cannot show everything */
+
+/* the farm timers card (template timers-*, widgets/farm-timers.mjs) */
+.gx-tm-top { display: flex; align-items: center; gap: 0.8em; margin-bottom: 0.6em; flex: none; }
+.gx-tm-ring { position: relative; width: 3.3em; flex: none; color: #30d158; }
+.gx-tm-ring b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.1em; color: var(--c-text, #f2f0e9); }
+.gx-tm-sub { font-size: 0.92em; color: var(--c-muted, #a39e96); line-height: 1.35; }
+.gx-tm-rows { display: flex; flex-direction: column; gap: 0.12em; min-height: 0; }
+.gx-tm-row { display: flex; align-items: center; gap: 0.55em; height: 2.15em; padding: 0 0.5em; border-radius: 0.65em; flex: none; }
+.gx-tm-row:nth-child(odd) { background: rgba(255,255,255,0.05); }
+.gx-tm-ic { width: 1.35em; text-align: center; flex: none; }
+.gx-tm-n { flex: 1; min-width: 0; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gx-tm-n small { color: var(--c-muted, #a39e96); font-size: 0.9em; }
+.gx-tm-v { font-size: 0.86em; color: #ffd60a; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gx-tm-v.g-bad { color: #ff6961; }
+.gx-tm-t { min-width: 4.4em; text-align: right; font-size: 0.9em; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.gx-tm-at { display: block; font-size: 0.8em; font-weight: 500; color: var(--c-muted, #a39e96); }
+.gx-tm-t .gx-chip { font-size: 0.85em; }

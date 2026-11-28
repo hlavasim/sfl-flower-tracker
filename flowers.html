@@ -3671,7 +3671,12 @@
           // the glance of the iPhone size asked for: the copy's own look if it is that size, else that size's natural look
           const grid = { small: "1x1", medium: "2x1", large: "2x2" }[shot.size];
           const s = { ...(shot.s || {}) };
-          if (!(s.look && (looks.templateById(s.look) || {}).size === grid)) { delete s.look; s.size = grid; }
+          // no look of that size picked: the widget's natural look when it is that size, else that size's first
+          const natural = (reg.WIDGETS[shot.t] || {}).look;
+          if (!(s.look && (looks.templateById(s.look) || {}).size === grid)) {
+            delete s.look;
+            if (natural && (looks.templateById(natural) || {}).size === grid) s.look = natural; else s.size = grid;
+          }
           window.__widgets.update(() => ({ schema: 1, page: {}, last: "__shot",
             boards: [{ id: "__shot", name: "iPhone", cols: 4, items: [{ i: "s", type: shot.t, settings: s, w: 6, h: 0 }] }] }));
           if (shot.mode === "shot") document.body.classList.add("shot", "shot-" + shot.size);
@@ -6451,7 +6456,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.00</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.01</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6479,6 +6484,10 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v7.01", items: [
+          { t: "new", text: "<b>🌸 Farm</b> widget: every timer on the farm as one card — a ring of what is ready, then each row with its FLOWER value and READY or the countdown with the clock time; resource nodes one line per resource. Its 📱 picture is the iPhone home-screen card." },
+          { t: "fix", text: "iPhone widget pictures show the widget's own look of that size and clock times in Prague time." },
+        ] },
         { ver: "v7.00", items: [
           { t: "new", text: "<b>The new tracker.</b> DASH is your own boards of widgets (📌 any panel of any page onto a board, each copy with its own ⚙ settings and look), every page built from the same widgets, English throughout." },
           { t: "new", text: "<b>📱 iPhone widgets:</b> on a board widget, 📱 makes a Scriptable script that shows that widget on the iPhone home screen (small / medium / large), rendered by the server about every 10 minutes; tapping it opens the widget full size." },
