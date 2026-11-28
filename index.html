@@ -73,6 +73,7 @@
     body.shot { --shot-w: 364px; --shot-h: 382px; }
     body.shot.shot-small { --shot-w: 170px; --shot-h: 170px; }
     body.shot.shot-medium { --shot-w: 364px; --shot-h: 170px; }
+    body.shot.shot-tall { --shot-w: 364px; --shot-h: 586px; }
     body.shot .w-page-head, body.shot .w-tools, body.shot .w-grip, body.shot .w-head .w-fresh { display: none !important; }
     body.shot .w-board { display: block !important; padding: 0 !important; margin: 0 !important; }
     body.shot .w-board > .w-frame { width: var(--shot-w) !important; height: var(--shot-h) !important; max-width: none !important; margin: 0 !important; }
@@ -3653,7 +3654,7 @@
         if (!v) return null;
         const j = JSON.parse(decodeURIComponent(escape(atob(v.replace(/-/g, "+").replace(/_/g, "/")))));
         if (!j || typeof j.t !== "string") return null;
-        return { ...j, mode: p.get("shot") ? "shot" : "focus", size: ["small", "medium", "large"].includes(p.get("size")) ? p.get("size") : "large" };
+        return { ...j, mode: p.get("shot") ? "shot" : "focus", size: ["small", "medium", "large", "tall"].includes(p.get("size")) ? p.get("size") : "large" };
       } catch (e) { return null; }
     })();
     const _shotStorage = (() => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; })();
@@ -3669,7 +3670,8 @@
           } });
         if (shot) {
           // the glance of the iPhone size asked for: the copy's own look if it is that size, else that size's natural look
-          const grid = { small: "1x1", medium: "2x1", large: "2x2" }[shot.size];
+          // tall (iOS 26's 2×3) has no look of its own: the 2×2 one, in the taller frame (a list runs on down)
+          const grid = { small: "1x1", medium: "2x1", large: "2x2", tall: "2x2" }[shot.size];
           const s = { ...(shot.s || {}) };
           // no look of that size picked: the widget's natural look when it is that size, else that size's first
           const natural = (reg.WIDGETS[shot.t] || {}).look;
@@ -6456,7 +6458,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.03</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.04</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6484,6 +6486,9 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v7.04", items: [
+          { t: "new", text: "📱 iPhone widgets in the tall 2×3 size (iOS 26), and one script now serves every size: it asks for the picture of the size it is placed in." },
+        ] },
         { ver: "v7.03", items: [
           { t: "feat", text: "Opening a widget on a board (a click, or a tap on its iPhone widget) shows the same widget, just bigger — not a different table. ▦ in the opened card switches to the full table and back." },
         ] },
@@ -16136,16 +16141,20 @@
     function _wShotB64(obj) {
       return btoa(unescape(encodeURIComponent(JSON.stringify(obj)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     }
-    function _wShotScript({ title, size, image, open }) {
-      const Size = size[0].toUpperCase() + size.slice(1);
+    // The script works at any widget size: it asks for the picture of the size it runs in.
+    function _wShotScript({ title, base, open }) {
       return `// Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-green; icon-glyph: seedling;
-// SFL · ${title} — the tracker's widget as a picture. Add it as a ${size.toUpperCase()} widget.
-const IMAGE = ${JSON.stringify(image)};
+// SFL · ${title} — the tracker's widget as a picture. Works at every widget size.
+const BASE = ${JSON.stringify(base)};
 const OPEN = ${JSON.stringify(open)};
+// the picture for this widget's size: small, medium, large, or tall (iOS 26's 2×3 portrait one)
+const fam = config.runsInWidget ? String(config.widgetFamily || "large") : "large";
+const picSize = { small: "small", medium: "medium", large: "large" }[fam] || (Device.isPad() ? "large" : "tall");
+const IMAGE = BASE + "&size=" + picSize;
 const fm = FileManager.local();
-const cache = fm.joinPath(fm.cacheDirectory(), "sfl-shot-" + IMAGE.length + "-" + IMAGE.slice(-24).replace(/[^A-Za-z0-9]/g, "") + ".png");
+const cache = fm.joinPath(fm.cacheDirectory(), "sfl-shot-" + picSize + "-" + BASE.length + "-" + BASE.slice(-24).replace(/[^A-Za-z0-9]/g, "") + ".png");
 const w = new ListWidget();
 w.backgroundColor = new Color("#1c1c1e");
 w.url = OPEN;
@@ -16162,7 +16171,7 @@ if (img) w.backgroundImage = img;
 else { const t = w.addText("The tracker did not answer."); t.textColor = Color.gray(); t.font = Font.systemFont(11); }
 w.refreshAfterDate = new Date(Date.now() + 10 * 60000);
 if (config.runsInWidget) Script.setWidget(w);
-else await w.present${Size}();
+else await w.presentLarge();
 Script.complete();
 `;
     }
@@ -16197,23 +16206,24 @@ Script.complete();
       let size = "large";
       const paint = () => {
         const settings = { ...(item.settings || {}) };
-        const image = `${origin}/api/shot?farm=${encodeURIComponent(FARM_ID)}&size=${size}&shot=${_wShotB64({ t: item.type, s: settings })}`;
+        const base = `${origin}/api/shot?farm=${encodeURIComponent(FARM_ID)}&shot=${_wShotB64({ t: item.type, s: settings })}`;
+        const image = `${base}&size=${size}`;
         const open = `${origin}/flowers.html?farm=${encodeURIComponent(FARM_ID)}&page=board&board=__shot&focus=${_wShotB64({ t: item.type, s: settings })}`;
         const owner = _wShotOwnerOnly.test(item.type);
-        const script = _wShotScript({ title, size, image, open });
+        const script = _wShotScript({ title, base, open });
         const btn = (z, label) => `<button type="button" data-z="${z}" class="dash-toggle-btn" style="${z === size ? "outline:2px solid var(--green)" : ""}">${label}</button>`;
         box.innerHTML = `<div class="pixel-panel" style="max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:14px;font-size:13px;line-height:1.5">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>📱 ${escHTML(title)} on the iPhone</b>
           <button type="button" data-close class="w-btn" aria-label="close">✕</button></div>` +
           (owner ? `<p style="color:var(--red)">This widget reads your owner-only data, so it cannot be a public picture.</p>` :
-          `<div style="display:flex;gap:6px;margin:10px 0">${btn("small", "Small")}${btn("medium", "Medium")}${btn("large", "Large")}</div>
+          `<div style="display:flex;gap:6px;margin:10px 0">${btn("small", "Small")}${btn("medium", "Medium")}${btn("large", "Large")}${btn("tall", "Tall 2×3")}</div>
           <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start">
             <img alt="preview" src="${escHTML(location.origin + image.slice(origin.length))}" style="width:${size === "small" ? 170 : 364}px;max-width:100%;border-radius:22px;background:#1c1c1e;min-height:60px">
           </div>
           <ol style="margin:10px 0 6px 18px;padding:0">
             <li>Copy the script below.</li>
             <li>In <b>Scriptable</b> tap ＋, paste it and name it, e.g. <i>SFL ${escHTML(title)}</i>.</li>
-            <li>On the home screen add a Scriptable widget of the size <b>${size}</b> and pick that script.</li>
+            <li>On the home screen add a Scriptable widget of any size and pick that script — it shows the picture for that size (the buttons above only preview them).</li>
           </ol>
           <p style="color:var(--text-dim);font-size:12px">The picture renders on the server and refreshes about every 10 minutes; tapping it opens this widget full size. Times in it are as of the render.</p>
           <textarea readonly style="width:100%;height:150px;font:11px/1.4 monospace">${escHTML(script)}</textarea>

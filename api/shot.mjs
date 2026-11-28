@@ -10,7 +10,8 @@
  * The CDN keeps a picture 10 minutes (and serves a stale one while a new one renders), so a home
  * screen refreshing every few minutes costs one render per 10 minutes per widget.
  */
-const SIZES = { small: [170, 170], medium: [364, 170], large: [364, 382] };
+// iPhone widget sizes in points; tall = the iOS 26 extra-large portrait widget (2×3 on the home screen)
+const SIZES = { small: [170, 170], medium: [364, 170], large: [364, 382], tall: [364, 586] };
 const OWNER_ONLY = /^(inv-|spec-)/; // the DIFF investment ledger and SPEKULACE read with the owner key only
 const LOCAL_CHROME = "C:/Program Files/Google/Chrome/Application/chrome.exe";
 
