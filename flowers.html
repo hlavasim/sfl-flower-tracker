@@ -6480,7 +6480,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.13</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.14</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6508,6 +6508,9 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v7.14", items: [
+          { t: "new", text: "<b>🎮 Play board</b> — one click in the board switcher adds a ready-made board to play from: NOW (🌸 Farm, What's ready, weather, today's tickets, Petal Blessed, fishing today), PRODUCTION (crafting box, crab traps, hives, flower beds, Crop Machine restock, aging) and PLAN (what to farm now, deliveries, marks shopping list, what to sell, pets, banked food)." },
+        ] },
         { ver: "v7.13", items: [
           { t: "fix", text: "↻ on a board widget really reloads it (it kept serving the saved copy), without the card flashing: its data stays on screen with the spinning ring until the new one is in." },
           { t: "new", text: "↻ Refresh on the board reloads every widget on it." },
@@ -16016,6 +16019,7 @@
       const btn = (b) => `<button class="dash-toggle-btn${b.id === currentId ? " on" : ""}" data-board="${escHTML(b.id)}" onclick="_wOpenBoard(this.dataset.board)">📌 ${escHTML(b.name)}</button>`;
       return '<div class="dash-toolbar">' + __widgets.doc().boards.map(btn).join("") +
         '<button class="dash-toggle-btn" onclick="_wNewBoard()">＋ New board</button>' +
+        (__widgets.doc().boards.some((b) => b.id === "play") ? "" : '<button class="dash-toggle-btn" onclick="_wAddPlayBoard()" title="a ready-made board to play from: what is ready, the machines, what to do next">🎮 Play board</button>') +
         (currentId !== "main"
           ? `<button class="dash-toggle-btn" data-board="${escHTML(currentId)}" onclick="_wDeleteBoard(this.dataset.board)" title="deletes the board with its widgets">🗑 Delete this board</button>` : "") +
         extra + '</div>';
@@ -16026,6 +16030,15 @@
       url.searchParams.set("board", id);
       history.pushState(null, "", url);
       main();
+    };
+    // 🎮 Play board (app/board-presets.mjs): added once, then a board like any other
+    window._wAddPlayBoard = async () => {
+      const { PLAY_BOARD, presetItems } = await import("/app/board-presets.mjs");
+      let n = 0;
+      const items = presetItems(PLAY_BOARD, () => `w${Date.now().toString(36)}${(n++).toString(36)}`);
+      __widgets.addBoard({ id: PLAY_BOARD.id, name: PLAY_BOARD.name, items });
+      __widgets.setBoardCols(PLAY_BOARD.id, PLAY_BOARD.cols);
+      _wOpenBoard(PLAY_BOARD.id);
     };
     window._wNewBoard = () => {
       const id = _wCreateBoard();
