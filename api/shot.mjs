@@ -49,16 +49,19 @@ export default async function handler(req, res) {
   const spec = parseSpec(q.shot);
   if (!/^\d{1,20}$/.test(farm) || !spec) { res.statusCode = 400; res.setHeader("Content-Type", "application/json"); res.end(JSON.stringify({ error: "farm and shot are required" })); return; }
   if (OWNER_ONLY.test(spec.t)) { res.statusCode = 403; res.setHeader("Content-Type", "application/json"); res.end(JSON.stringify({ error: "owner-only widget" })); return; }
-  const [w, h] = SIZES[size];
+  // the phone's own widget size in points and its pixel ratio (the script reads them off the device),
+  // so the picture is exactly the widget's pixels and iOS never scales it; else the 430-pt iPhone's
+  const pt = (v) => (Number.isInteger(Number(v)) && Number(v) >= 100 && Number(v) <= 900 ? Number(v) : 0);
+  const w = pt(q.w) || SIZES[size][0], h = pt(q.h) || SIZES[size][1];
+  const scale = [1, 2, 3].includes(Number(q.scale)) ? Number(q.scale) : 3;
   const proto = req.headers["x-forwarded-proto"] || (process.env.VERCEL ? "https" : "http");
   const origin = `${proto}://${req.headers["x-forwarded-host"] || req.headers.host}`;
-  const page_url = `${origin}/flowers.html?farm=${farm}&page=board&board=__shot&size=${size}&shot=${q.shot}`;
+  const page_url = `${origin}/flowers.html?farm=${farm}&page=board&board=__shot&size=${size}&w=${w}&h=${h}&shot=${q.shot}`;
   let browser = null;
   try {
     browser = await launch();
     const page = await browser.newPage();
-    // 4× an iPhone's points: the phone scales the picture down a little, which reads sharper than 1:1
-    await page.setViewport({ width: w + 40, height: h + 40, deviceScaleFactor: 4 });
+    await page.setViewport({ width: w + 40, height: h + 40, deviceScaleFactor: scale });
     // clock times in the picture are the phone's (the server runs in UTC): ?tz=, else Prague
     await page.emulateTimezone(typeof q.tz === "string" && /^[A-Za-z_]+(\/[A-Za-z_+-]+){0,2}$/.test(q.tz) ? q.tz : "Europe/Prague");
     await page.goto(page_url, { waitUntil: "domcontentloaded", timeout: 30000 });
@@ -70,7 +73,8 @@ export default async function handler(req, res) {
     const png = await el.screenshot({ type: "png", omitBackground: true });
     res.statusCode = 200;
     res.setHeader("Content-Type", "image/png");
-    res.setHeader("Cache-Control", "public, max-age=300, s-maxage=600, stale-while-revalidate=1800");
+    // a widget asks every ~5 minutes: the CDN answers repeats within 2 minutes, never older than 3
+    res.setHeader("Cache-Control", "public, max-age=60, s-maxage=120, stale-while-revalidate=60");
     res.end(Buffer.from(png));
   } catch (e) {
     res.statusCode = 502;

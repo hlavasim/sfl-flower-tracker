@@ -122,7 +122,8 @@ function timersBlock(m, n, now, top) {
     `<div class="gx-tm-sub"><b class="g-ok">${esc(s.ready)} ready</b> · ${esc(s.running)} running${s.waiting > 0 ? ` · ${esc(s.waiting.toFixed(1))} 🌸 waiting` : ""}</div></div>` : "";
   return head + `<div class="gx-tm-rows">` + rows.map((r) => {
     const ready = Number(r.at) <= now;
-    return `<div class="gx-tm-row"><span class="gx-tm-ic">${esc(r.icon)}</span><span class="gx-tm-n">${esc(r.name)}${r.count > 1 ? ` <small>×${esc(r.count)}</small>` : ""}</span>` +
+    const ic = r.img ? `<img class="gx-tm-img" src="${esc(r.img)}" alt="">` : esc(r.icon);
+    return `<div class="gx-tm-row"><span class="gx-tm-ic">${ic}</span><span class="gx-tm-n">${esc(r.name)}${r.count > 1 ? ` <small>×${esc(r.count)}</small>` : ""}</span>` +
       (r.flower != null ? `<span class="gx-tm-v${r.flower < 0 ? " g-bad" : ""}">${esc(r.flower.toFixed(2))}🌸</span>` : "") +
       `<span class="gx-tm-t">${ready ? `<span class="gx-chip g-ok">READY</span>` : `<span class="g-at" data-at="${Number(r.at)}">${esc(countdown(r.at, now))}</span><span class="gx-tm-at">${esc(clock(r.at))}</span>`}</span></div>`;
   }).join("") + `</div>`;

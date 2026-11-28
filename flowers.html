@@ -3681,7 +3681,12 @@
           }
           window.__widgets.update(() => ({ schema: 1, page: {}, last: "__shot",
             boards: [{ id: "__shot", name: "iPhone", cols: 4, items: [{ i: "s", type: shot.t, settings: s, w: 6, h: 0 }] }] }));
-          if (shot.mode === "shot") document.body.classList.add("shot", "shot-" + shot.size);
+          if (shot.mode === "shot") {
+            document.body.classList.add("shot", "shot-" + shot.size);
+            // the phone's exact widget size in points (api/shot.mjs passes what the script read off the device)
+            const q = new URLSearchParams(location.search), pw = Number(q.get("w")), ph = Number(q.get("h"));
+            if (pw >= 100 && pw <= 900 && ph >= 100 && ph <= 900) { document.body.style.setProperty("--shot-w", pw + "px"); document.body.style.setProperty("--shot-h", ph + "px"); }
+          }
           else window.__widgets.handle("b:__shot:s", "expand", "");   // focus: the full widget over its glance
         }
         window.__wFresh = frame.freshness;
@@ -6458,7 +6463,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.05</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.06</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6486,6 +6491,9 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v7.06", items: [
+          { t: "fix", text: "🌸 Farm shows the game's own item pictures. iPhone widget pictures are rendered at the phone's exact widget size and pixel ratio (sharp, not scaled), and refresh every ~5 minutes instead of being held up to 40." },
+        ] },
         { ver: "v7.05", items: [
           { t: "feat", text: "🌸 Farm card on the web scrolls: the whole list (up to 60 timers) on the board and in the opened card; only the iPhone picture is cut to the rows that fit." },
         ] },
@@ -16155,7 +16163,14 @@ const OPEN = ${JSON.stringify(open)};
 // the picture for this widget's size: small, medium, large, or tall (iOS 26's 2×3 portrait one)
 const fam = config.runsInWidget ? String(config.widgetFamily || "large") : "large";
 const picSize = { small: "small", medium: "medium", large: "large" }[fam] || (Device.isPad() ? "large" : "tall");
-const IMAGE = BASE + "&size=" + picSize;
+// …in this iPhone's exact widget points (Apple's sizes per screen width) and pixel ratio, so iOS shows
+// the picture 1:1 instead of scaling it (a scaled one reads soft)
+const scr = Device.screenSize(), sw = Math.min(scr.width, scr.height), sh = Math.max(scr.width, scr.height);
+const dims = [[430, 170, 364, 382], [414, 169, 360, 379], [402, 162, 345, 363], [390, 158, 338, 354], [375, 155, 329, 345], [320, 141, 292, 311]];
+let [, sq, wide, tall] = dims.find((d) => sw >= d[0]) || dims[dims.length - 1];
+if (sw === 375 && sh < 700) [sq, wide, tall] = [148, 321, 324];   // the SE / 8-size screen
+const px = { small: [sq, sq], medium: [wide, sq], large: [wide, tall], tall: [wide, Math.round(tall * 1.53)] }[picSize];
+const IMAGE = BASE + "&size=" + picSize + "&w=" + px[0] + "&h=" + px[1] + "&scale=" + Math.min(3, Math.round(Device.screenScale()));
 const fm = FileManager.local();
 const cache = fm.joinPath(fm.cacheDirectory(), "sfl-shot-" + picSize + "-" + BASE.length + "-" + BASE.slice(-24).replace(/[^A-Za-z0-9]/g, "") + ".png");
 const w = new ListWidget();
@@ -16172,7 +16187,7 @@ try {
 }
 if (img) w.backgroundImage = img;
 else { const t = w.addText("The tracker did not answer."); t.textColor = Color.gray(); t.font = Font.systemFont(11); }
-w.refreshAfterDate = new Date(Date.now() + 10 * 60000);
+w.refreshAfterDate = new Date(Date.now() + 5 * 60000);   // iOS decides in the end; this asks for every 5 minutes
 if (config.runsInWidget) Script.setWidget(w);
 else await w.presentLarge();
 Script.complete();
@@ -16231,7 +16246,7 @@ Script.complete();
             <li>In <b>Scriptable</b> tap ＋, paste it and name it, e.g. <i>SFL ${escHTML(title)}</i>.</li>
             <li>On the home screen add a Scriptable widget of any size and pick that script — it shows the picture for that size (the buttons above only preview them).</li>
           </ol>
-          <p style="color:var(--text-dim);font-size:12px">The picture renders on the server and refreshes about every 10 minutes; tapping it opens this widget full size. Times in it are as of the render.</p>
+          <p style="color:var(--text-dim);font-size:12px">The picture renders on the server and the widget asks for a new one every 5 minutes (iOS may space it out); tapping it opens this widget full size. Times in it are as of the render.</p>
           <textarea readonly style="width:100%;height:150px;font:11px/1.4 monospace">${escHTML(script)}</textarea>
           <div style="display:flex;gap:8px;margin-top:8px"><button type="button" data-copy class="dash-toggle-btn">📋 Copy script</button>
           <a class="dash-toggle-btn" href="${escHTML(image)}" target="_blank" rel="noopener">Open the picture</a></div>`) + `</div>`;

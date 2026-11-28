@@ -171,3 +171,5 @@
 
 /* on the page the farm card's list scrolls (a picture for the iPhone is cut to whole rows instead) */
 body:not(.shot) .gx-tm-rows { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+
+.gx-tm-img { width: 1.35em; height: 1.35em; object-fit: contain; image-rendering: pixelated; vertical-align: middle; display: inline-block; }

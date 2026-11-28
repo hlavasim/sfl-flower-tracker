@@ -2,6 +2,7 @@
 // (core/engine/farm-timers.mjs: the game's own readiness code on the server, with yields and FLOWER
 // value). Its natural look (ui/glance-templates "timers-4") is the iPhone card: a ring of ready vs
 // running, then the rows with their value and when (READY, or the countdown and the clock time).
+import { ITEM_ICONS } from "../app/item-icons.mjs";
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const MIN = 60000, DAY = 86400000;
 // Not on the card: animal love and petting (the phone widget keeps them off by default too).
@@ -37,6 +38,16 @@ export function farmTimerRows(timers, now, { alerts = [] } = {}) {
   const ready = rows.filter((r) => r.readyAt <= now && (now - r.readyAt < DAY || old.includes(r)));
   const running = rows.filter((r) => r.readyAt > now);
   return { ready, running, list: [...ready, ...running] };
+}
+
+// The game's own picture for a row (app/item-icons.mjs): the resource for a node line, else what it
+// makes, else its name (a weather gap without its ": renew"); none → the row's emoji.
+const ICON_FOR = { tree: "Tree", stone: "Stone", iron: "Iron", gold: "Gold", crimstone: "Crimstone", sunstone: "Sunstone", oil: "Oil",
+  salt_farm: "Salt", beehive: "Honey", floating_island: "Love Charm", crab_trap: "Crab Pot", land_expansion: "Basic Land", pet_feed: "Pet Cookie" };
+export function gameIcon(r) {
+  for (const n of [ICON_FOR[r.cat], r.product, r.name, String(r.name || "").split(":")[0], String(r.name || "").replace(/^Myco Bin /, "")])
+    if (n && ITEM_ICONS[n]) return ITEM_ICONS[n];
+  return null;
 }
 
 const flower = (v) => (v == null ? "" : `${v.toFixed(2)} 🌸`);
@@ -80,9 +91,9 @@ export const farmTimers = {
     return {
       head: { value: ready.length, cap: `ready · ${running.length} running`, ring: all ? (100 * ready.length) / all : 0, tone: ready.length ? "ok" : "" },
       // the card's own rows (template timers-*); `items` feeds the catalogue's other looks
-      timers: list.map((r) => ({ icon: r.icon, name: r.name, count: r.count, flower: r.flower, at: r.readyAt })),
+      timers: list.map((r) => ({ icon: r.icon, img: gameIcon(r), name: r.name, count: r.count, flower: r.flower, at: r.readyAt })),
       summary: { ready: ready.length, running: running.length, waiting },
-      items: list.map((r) => ({ icon: `<span class="gx-emoji">${r.icon}</span>`, name: r.count > 1 ? `${r.name} ×${r.count}` : r.name, at: r.readyAt })),
+      items: list.map((r) => ({ icon: gameIcon(r) ? `<img class="gx-tm-img" src="${esc(gameIcon(r))}" alt="">` : `<span class="gx-emoji">${r.icon}</span>`, name: r.count > 1 ? `${r.name} ×${r.count}` : r.name, at: r.readyAt })),
     };
   },
 };
