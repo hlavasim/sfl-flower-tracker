@@ -32,7 +32,7 @@
   "functions": {
     "api/shot.mjs": {
       "maxDuration": 60,
-      "includeFiles": "api/node_modules/@sparticuz/chromium/bin/**"
+      "includeFiles": "{api/node_modules/@sparticuz/chromium/bin/**,api/fonts/**}"
     }
   }
 }

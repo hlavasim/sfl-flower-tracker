@@ -26,7 +26,16 @@ async function launch() {
   const puppeteer = (await import("puppeteer-core")).default;
   if (process.env.VERCEL) {
     const chromium = (await import("@sparticuz/chromium")).default;
-    return puppeteer.launch({ args: chromium.args, executablePath: await chromium.executablePath(), headless: true });
+    const executablePath = await chromium.executablePath();
+    // The Lambda Chromium ships no color-emoji font: Noto Color Emoji (OFL, api/fonts) goes into the
+    // directory its fontconfig reads (FONTCONFIG_PATH, /tmp/fonts) before the browser starts.
+    try {
+      const fs = await import("node:fs"), path = await import("node:path"), os = await import("node:os");
+      const dir = process.env.FONTCONFIG_PATH || path.join(os.tmpdir(), "fonts");
+      const dest = path.join(dir, "NotoColorEmoji.ttf");
+      if (!fs.existsSync(dest)) { fs.mkdirSync(dir, { recursive: true }); fs.copyFileSync(new URL("./fonts/NotoColorEmoji.ttf", import.meta.url), dest); }
+    } catch (e) { console.warn("[shot] emoji font:", e && e.message); }
+    return puppeteer.launch({ args: chromium.args, executablePath, headless: true });
   }
   // locally (dev-server.mjs): the installed Chrome
   return puppeteer.launch({ executablePath: process.env.CHROME_PATH || LOCAL_CHROME, headless: true, args: ["--no-sandbox"] });
