@@ -16151,8 +16151,8 @@ Script.complete();
       if (!widget) return;
       document.querySelectorAll(".w-iphone").forEach((x) => x.remove());
       const title = (item.settings && item.settings.title) || widget.title;
-      // a phone cannot reach this computer: a local page makes scripts for the live tracker
-      const origin = /^(localhost|127\.)/.test(location.hostname) ? "https://sunflower.sajmonium.quest" : location.origin;
+      // always the live tracker: a phone reaches neither this computer nor a preview behind Vercel's login
+      const origin = "https://sunflower.sajmonium.quest";
       const box = document.createElement("div");
       box.className = "w-iphone";
       box.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px";
