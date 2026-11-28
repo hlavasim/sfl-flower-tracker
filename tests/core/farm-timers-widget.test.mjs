@@ -32,3 +32,11 @@ test("its natural look is the farm card: ring, tally, READY and the countdown ov
   assert.match(html, /data-at="\d+">10m</);
   assert.match(html, /2\.30&nbsp;🌸/, "a space between the amount and the flower");
 });
+
+test("the last minute of a countdown is in seconds; before that minutes", async () => {
+  const { countdown } = await import("../../ui/glance-templates.mjs");
+  assert.strictEqual(countdown(NOW + 45000, NOW), "45s");
+  assert.strictEqual(countdown(NOW + 60000, NOW), "1m");
+  assert.strictEqual(countdown(NOW + 90 * 60000, NOW), "1h 30m");
+  assert.strictEqual(countdown(NOW - 1, NOW), "Ready");
+});

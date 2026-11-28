@@ -3302,6 +3302,10 @@
     .w-glance > .w-head { margin-bottom: 6px; gap: 6px; min-height: 22px; flex-wrap: nowrap; }
     .w-glance > .w-head .w-title { font-size: 12.5px; font-weight: 600; color: var(--c-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
     .w-glance > .w-head .w-fresh-ok, .w-glance > .w-head .w-fresh-loading { display: none; }
+    /* updating: the last data stays, a small ring spins in the header until the new data is in */
+    .w-fresh.w-fresh-busy { display: inline-block; width: 12px; height: 12px; padding: 0; font-size: 0; background: none; flex: none;
+      border: 2px solid var(--c-muted, #a39e96); border-right-color: transparent; border-radius: 50%; animation: w-spin 0.8s linear infinite; }
+    @keyframes w-spin { to { transform: rotate(360deg); } }
     /* the tools float over the corner (shown on hover), so the title keeps the whole width */
     .w-glance > .w-head .w-tools { position: absolute; top: 9px; right: 9px; z-index: 2; background: var(--c-card2); border-radius: 999px; padding: 1px 2px;
       box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
@@ -3669,6 +3673,7 @@
     const _widgetsReady = Promise.all([import("/app/widget-host.mjs"), import("/widgets/registry.mjs"), import("/ui/frame.mjs"), import("/ui/glance-templates.mjs")])
       .then(([host, reg, frame, looks]) => {
         const shot = window.__shotSpec;
+        window.__glanceCountdown = looks.countdown;
         window.__widgets = host.createHost({ registry: reg.WIDGETS, storage: shot ? _shotStorage : localStorage, onChange: () => window._wRerender && window._wRerender(),
           // ↻ on a widget: drop what the store holds for its needs, then the page loads them again
           onRefresh: (id, type, opts) => {
@@ -6471,7 +6476,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.09</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.10</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6499,6 +6504,9 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v7.10", items: [
+          { t: "feat", text: "Board widgets count down live, every second, in seconds for the last minute. A tapped iPhone widget opens with fresh data: the last data shows at once with a spinning ring until the update is in (elsewhere data older than 5 minutes updates the same way)." },
+        ] },
         { ver: "v7.09", items: [
           { t: "fix", text: "iPhone widget pictures read better: slightly bigger, bolder and lighter text (the page itself is unchanged)." },
         ] },
@@ -16017,22 +16025,26 @@
       _wOpenBoard(__widgets.doc().boards[0].id);
     };
     let _boardSeq = 0;
+    const _wBusy = new Set();        // board needs being fetched (JSON of the query) — their frames spin
+    const _wFocusFresh = new Set();  // ?focus= needs already forced once this page load
     // What every page does when the farm arrives (main): the bed count and the boosted grow times.
     function _wApplyFarmFlowers(farm) {
       if (!farm) return;
       FLOWER_BEDS = Math.max(1, Object.keys((farm.flowers && farm.flowers.flowerBeds) || {}).length);
       applyFlowerBoosts(computeFlowerMultiplier(detectFlowerBoosts(farm)));
     }
+    // Every glance countdown ticks each second (seconds under a minute), the same text as the templates'
+    // own countdown (ui/glance-templates.mjs).
     setInterval(() => {
+      if (!window.__glanceCountdown || document.hidden) return;
       let turned = false;
       for (const el of document.querySelectorAll(".g-at[data-at]")) {
-        const ms = Number(el.dataset.at) - Date.now(), was = el.textContent;
-        const m = Math.ceil(ms / 60000), h = Math.floor(m / 60), d = Math.floor(h / 24);
-        el.textContent = !(ms > 0) ? "Ready" : d >= 365 ? `${(d / 365).toFixed(1)}y` : d >= 60 ? `${Math.round(d / 30)}mo` : d >= 1 ? `${d}d ${h % 24}h` : h >= 1 ? `${h}h ${m % 60}m` : `${m}m`;
+        const was = el.textContent;
+        el.textContent = window.__glanceCountdown(Number(el.dataset.at));
         if (el.textContent === "Ready" && was !== "Ready") turned = true;
       }
       if (turned && getPage() === "board" && window._wRerender && !document.querySelector("[data-pop], .w-sheet")) window._wRerender();
-    }, 30000);
+    }, 1000);
     // − / ＋ Columns on a board: how many small widgets fit side by side (2-12), kept per board
     window._wSetCols = (d) => {
       const doc = __widgets.doc(), want = new URLSearchParams(window.location.search).get("board") || doc.last;
@@ -16120,7 +16132,10 @@
           const o = __widgets.itemOpts(it);   // this copy's options pick its data (needs(farm, opts))
           const p = __widgets.peekData(it.type, FARM_ID, __store, o);
           // a widget with no needs has no data age to show
-          const fresh = __widgets.needsOf(it.type, FARM_ID, o).length ? __widgets.freshOf(p.entries) : null;
+          const needs = __widgets.needsOf(it.type, FARM_ID, o);
+          // data shown while a newer copy loads: a spinning ring instead of its age
+          const busy = p.entries.length && needs.some((q) => _wBusy.has(JSON.stringify(q)));
+          const fresh = needs.length ? (busy ? { text: "updating…", level: "busy", title: "Showing the last data while it updates" } : __widgets.freshOf(p.entries)) : null;
           return { id: `b:${board.id}:${it.i}`, html: __widgets.renderItem(board.id, it, { data: p.data, ctx: _wCtx(it.type), fresh, pending: p.pending, cols: liveCols }) };
         });
         // Only the frames that changed are replaced: an open settings panel or a typed value survives a
@@ -16148,7 +16163,18 @@
         if (Object.keys(dashP2P).length === 0) extra.push(dashFetchP2P());
         if (dashRates.coinsPerSFL == null) extra.push(dashFetchRates());
       }
-      await Promise.all([...queries.map((q) => __store.get(q).then(paint)), ...extra.map((p) => p.then(paint))]);
+      // A tapped iPhone widget (?focus=) always loads fresh data; elsewhere what is older than 5 minutes
+      // reloads. Either way the last data paints at once with the spinner until the new one is in.
+      const focus = !!(window.__shotSpec && window.__shotSpec.mode === "focus");
+      const fetchOne = (q) => {
+        const k = JSON.stringify(q), e = __store.peek(q);
+        const force = focus && !_wFocusFresh.has(k);
+        if (force) _wFocusFresh.add(k);
+        if (force || !e || e.status !== "ok" || Date.now() - e.asOf > 5 * 60000) _wBusy.add(k);
+        if (_wBusy.has(k)) paint();
+        return __store.get(q, { force }).finally(() => { _wBusy.delete(k); }).then(paint);
+      };
+      await Promise.all([...queries.map(fetchOne), ...extra.map((p) => p.then(paint))]);
       if (window.__shotSpec && window.__shotSpec.mode === "shot") {
         paint();
         // the picture says when it was taken (top right of its header), so a stale one shows as stale

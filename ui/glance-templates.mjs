@@ -14,6 +14,7 @@ const pct = (p) => Math.min(100, Math.max(0, Number(p) || 0));
 export function countdown(at, now = Date.now()) {
   const ms = Number(at) - now;
   if (!(ms > 0)) return "Ready";
+  if (ms < 60000) return `${Math.ceil(ms / 1000)}s`;   // the last minute ticks in seconds
   const m = Math.ceil(ms / 60000), h = Math.floor(m / 60), d = Math.floor(h / 24);
   if (d >= 365) return `${(d / 365).toFixed(1)}y`;
   if (d >= 60) return `${Math.round(d / 30)}mo`;
