@@ -177,14 +177,16 @@ function createWidget(store, family) {
     row.layoutHorizontally(); row.centerAlignContent();
     row.backgroundColor = new Color(i % 2 ? C.bg : C.alt);
     row.setPadding(1, 12, 1, 8);
-    const left = row.addStack(); left.size = new Size(L.nameW, 0); left.centerAlignContent();
+    const left = row.addStack(); left.layoutHorizontally(); left.size = new Size(L.nameW, 0); left.centerAlignContent();
     const ic = left.addText(`${r.icon} `); ic.font = Font.systemFont(fs - 2);
     const nm = left.addText(`${r.name}${L.small && r.count > 1 ? ` x${r.count}` : ""}${L.small ? "" : valueTag(r)}${r.note === "🐝" ? " 🐝" : ""}`);
     nm.font = Font.mediumMonospacedSystemFont(fs); nm.textColor = new Color(C.text); nm.lineLimit = 1; nm.minimumScaleFactor = 0.6;
+    left.addSpacer(); // a fixed-width stack centres its content: the spacer keeps the name left-aligned
     if (!L.small) {
-      const mid = row.addStack(); mid.size = new Size(L.countW, 0); mid.centerAlignContent();
+      const mid = row.addStack(); mid.layoutHorizontally(); mid.size = new Size(L.countW, 0); mid.centerAlignContent();
       const cnt = mid.addText(r.count > 1 ? `x${r.count}` : ""); cnt.font = Font.mediumMonospacedSystemFont(fs); cnt.textColor = new Color(C.text);
       if (r.amount != null && r.amount > 0) { const y = mid.addText(` ${fmtNum(r.amount)}`); y.font = Font.mediumMonospacedSystemFont(Math.max(7, fs - 3)); y.textColor = new Color(C.dim); }
+      mid.addSpacer();
     }
     row.addSpacer();
     const left_ms = r.readyAt - now;
