@@ -6456,7 +6456,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.01</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.02</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6484,6 +6484,9 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v7.02", items: [
+          { t: "fix", text: "🌸 Farm card: lists everything that is ready (as the phone widget does — weather gaps too, not just four), runs to the bottom of the card, and its iPhone picture renders at 4× for sharper text." },
+        ] },
         { ver: "v7.01", items: [
           { t: "new", text: "<b>🌸 Farm</b> widget: every timer on the farm as one card — a ring of what is ready, then each row with its FLOWER value and READY or the countdown with the clock time; resource nodes one line per resource. Its 📱 picture is the iPhone home-screen card." },
           { t: "fix", text: "iPhone widget pictures show the widget's own look of that size and clock times in Prague time." },
@@ -16100,6 +16103,7 @@
         }
         app._wHead = head;
         _wFitBoard(grid, liveCols);
+        _wFitRows(grid);
         if (focusAt) __wRefocus(app, focusAt);
       };
       paint();
@@ -16158,6 +16162,15 @@ if (config.runsInWidget) Script.setWidget(w);
 else await w.present${Size}();
 Script.complete();
 `;
+    }
+    // A list that renders more rows than its card can hold (the farm card): rows past the bottom edge
+    // are dropped, so the list ends on a whole row instead of a half-cut one.
+    function _wFitRows(root) {
+      if (!root || !root.querySelectorAll) return;
+      for (const box of root.querySelectorAll(".gx-tm-rows")) {
+        const bottom = box.getBoundingClientRect().bottom + 1;
+        for (const row of [...box.children]) if (row.getBoundingClientRect().bottom > bottom) row.remove();
+      }
     }
     window._wIphone = function (frameId) {
       const m = String(frameId).match(/^b:([^:]+):(.+)$/);

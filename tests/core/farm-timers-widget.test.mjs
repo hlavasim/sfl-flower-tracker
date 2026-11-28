@@ -15,18 +15,19 @@ const timers = [
   t("oil", "Oil Reserve", NOW - 30 * 3600000),
 ];
 
-test("one line per resource, love hidden, ready rows from the last day first", () => {
-  const { ready, running, list } = farmTimerRows(timers, NOW);
-  assert.deepStrictEqual(ready.map((r) => r.name), ["Cluck Doll"], "the 30-hour-old oil and the love row are off the card");
+test("one line per resource, love hidden, every ready row (a day-old one too), weather gaps as rows", () => {
+  const alerts = [{ cat: "weather_protection", name: "Mangrove: renew", icon: "🌪️" }, { cat: "pet_neglect", name: "Burro" }];
+  const { ready, running, list } = farmTimerRows([...timers, t("crop", "Wheat", NOW - 2 * MIN), t("crop", "Kale", NOW - 8 * 86400000)], NOW, { alerts });
+  assert.deepStrictEqual(ready.map((r) => r.name), ["Oil", "Cluck Doll", "Wheat", "Mangrove: renew"], "the love row and the week-old row are off");
   assert.deepStrictEqual(running.map((r) => [r.name, r.count, r.amount, r.flower]), [["Stone", 16, 104, 2.3]]);
-  assert.deepStrictEqual(list.map((r) => r.name), ["Cluck Doll", "Stone"]);
+  assert.strictEqual(list.length, 5);
 });
 
 test("its natural look is the farm card: ring, tally, READY and the countdown over the clock time", () => {
   const m = farmTimers.glanceModel({ w: { timers } }, { now: NOW });
   assert.ok(looksFor(m).includes("timers-4"));
   const html = renderLook(m, "timers-4", { now: NOW }).html;
-  assert.match(html, /1 ready<\/b> · 1 running/);
+  assert.match(html, /2 ready<\/b> · 1 running/);
   assert.match(html, /READY/);
   assert.match(html, /data-at="\d+">10m</);
   assert.match(html, /2\.30🌸/);

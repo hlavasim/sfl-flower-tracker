@@ -26,12 +26,17 @@ export function byResource(rows) {
   return out;
 }
 
-// The rows the card lists: ready ones first (a day old at most, up to `readyMax` of them, the
-// oldest first), then the running ones, soonest first.
-export function farmTimerRows(timers, now, { readyMax = 4 } = {}) {
-  const rows = byResource((timers || []).filter((t) => !HIDDEN.has(t.cat) && now - t.readyAt < DAY));
-  const ready = rows.filter((r) => r.readyAt <= now), running = rows.filter((r) => r.readyAt > now);
-  return { ready, running, list: [...ready.slice(0, readyMax), ...running] };
+// The rows the card lists, as the phone widget lists them: everything ready (the oldest first) —
+// a day or more only the two newest of those, never a week — then the running ones, soonest first.
+// Weather gaps (alerts) are rows too, ready now.
+export function farmTimerRows(timers, now, { alerts = [] } = {}) {
+  const gaps = (alerts || []).filter((a) => a.cat === "weather_protection")
+    .map((a) => ({ cat: a.cat, name: a.name, icon: a.icon, readyAt: now, count: 1 }));
+  const rows = byResource([...(timers || []).filter((t) => !HIDDEN.has(t.cat) && now - t.readyAt < 7 * DAY), ...gaps]);
+  const old = rows.filter((r) => now - r.readyAt >= DAY).slice(-2);
+  const ready = rows.filter((r) => r.readyAt <= now && (now - r.readyAt < DAY || old.includes(r)));
+  const running = rows.filter((r) => r.readyAt > now);
+  return { ready, running, list: [...ready, ...running] };
 }
 
 const flower = (v) => (v == null ? "" : `${v.toFixed(2)} 🌸`);
@@ -60,7 +65,7 @@ export const farmTimers = {
   build({ w } = {}, ctx = {}) {
     if (!w || !Array.isArray(w.timers)) return { rows: [], footer: "", empty: (w && w.error) || "No timers yet." };
     const now = ctx.now || Date.now();
-    const { ready, running } = farmTimerRows(w.timers, now, { readyMax: Infinity });
+    const { ready, running } = farmTimerRows(w.timers, now, { alerts: w.alerts });
     const rows = [...ready, ...running].map((r) => ({ ...r, ready: r.readyAt <= now,
       countdown: r.readyAt > now && typeof ctx.countdown === "function" ? ctx.countdown(r.readyAt - now) : "" }));
     return { rows, footer: `<div style="color:var(--text-dim)">${ready.length} ready · ${running.length} running</div>`, empty: "Nothing running." };
@@ -69,7 +74,7 @@ export const farmTimers = {
   glanceModel({ w } = {}, ctx = {}) {
     if (!w || !Array.isArray(w.timers)) return { empty: (w && w.error) || "No timers yet." };
     const now = ctx.now || Date.now();
-    const { ready, running, list } = farmTimerRows(w.timers, now);
+    const { ready, running, list } = farmTimerRows(w.timers, now, { alerts: w.alerts });
     const all = ready.length + running.length;
     const waiting = ready.reduce((t, r) => t + (r.flower > 0 ? r.flower : 0), 0);
     return {

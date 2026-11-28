@@ -112,7 +112,9 @@ function nextBlock(it, now, wide) {
 }
 const foot = (m) => (m.foot ? `<div class="gx-foot">${esc(m.foot)}</div>` : "");
 // The farm timers card (widgets/farm-timers.mjs): ring with the ready count, the tally, then a row
-// per timer — icon, name ×N, its FLOWER value, READY or the countdown over the clock time.
+// per timer — icon, name ×N, its FLOWER value, READY or the countdown over the clock time. It renders
+// more rows than fit; the page drops the ones past the card's bottom edge (_wFitRows), so the list
+// runs to the bottom of whatever height the card has (a 2×2 board cell, the iPhone's large widget).
 const clock = (at) => new Date(Number(at)).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });   // 24 h everywhere (the server's Chromium is en-US)
 function timersBlock(m, n, now, top) {
   const s = m.summary || {}, rows = (m.timers || []).slice(0, n);
@@ -151,7 +153,7 @@ export const TEMPLATES = [
   T("number-tiles-2", "2x1", "number-tiles", ["head", "tiles"], () => 3, (m) => `<div class="gx-split"><div>${headBlock(m.head, { meter: true })}</div>${tilesBlock(tl(m), 3, 1, true)}</div>`, { fill: GRID, name: "Number + numbers" }),
   T("strip-2", "2x1", "strip", ["icons"], () => 6, (m, now) => iconsBlock(iconsOf(m), 6, Math.min(6, iconsOf(m).length), now), { fill: 0.6, name: "Icon strip" }),
   T("next-2", "2x1", "next-list", ["items"], () => 3, (m, now) => `<div class="gx-split">${nextBlock(it(m)[0], now, true)}${rowsBlock(it(m).slice(1), 2, now, 1, true)}</div>`, { name: "Next up + list" }),
-  T("timers-2", "2x1", "timers-rows", ["head", "timers"], () => 4, (m, now) => timersBlock(m, 4, now, false), { fill: 0, name: "Farm rows" }),
+  T("timers-2", "2x1", "timers-rows", ["head", "timers"], () => 4, (m, now) => timersBlock(m, 30, now, false), { fill: 0, name: "Farm rows" }),
   T("list-2", "2x1", "list", ["items"], () => 6, (m, now) => rowsBlock(it(m), 6, now, 2, true), { name: "List" }),
   T("chart-2", "2x1", "chart", ["head", "series"], null, (m) => `<div class="gx-split gx-split-chart"><div>${headBlock(m.head, { ring: false })}</div>${sparkSvg(m.series)}</div>`, { name: "Chart" }),
   // 1×2 — a column
@@ -166,7 +168,7 @@ export const TEMPLATES = [
   T("chart-4", "2x2", "chart-list", ["head", "series"], () => 3, (m, now) => headBlock(m.head, { ring: false }) + sparkSvg(m.series) + rowsBlock(it(m), 3, now), { fill: 0, name: "Chart + list" }),
   T("list-4", "2x2", "list", ["items"], () => 8, (m, now) => rowsBlock(it(m), 8, now), { name: "List" }),
   T("gauge-list-4", "2x2", "gauge-list", ["ring", "items"], () => 5, (m, now) => `<div class="gx-split gx-split-gauge">${`<div>${gaugeBlock(m.head)}</div>`}${rowsBlock(it(m), 5, now, 1, true)}</div>`, { name: "Gauge + list" }),
-  T("timers-4", "2x2", "timers-card", ["head", "timers"], () => 9, (m, now) => timersBlock(m, 9, now, true), { fill: 0, name: "Farm card" }),
+  T("timers-4", "2x2", "timers-card", ["head", "timers"], () => 9, (m, now) => timersBlock(m, 30, now, true), { fill: 0, name: "Farm card" }),
   T("bars-4", "2x2", "number-bars", ["head", "pct"], () => 6, (m, now) => headBlock(m.head, { top: true }) + barsBlock(it(m), 6, now), { name: "Number + bars" }),
   // 4×1 — a wide band (a narrow board shows its twin)
   T("strip-w", "4x1", "strip", ["icons"], () => 8, (m, now) => iconsBlock(iconsOf(m), 8, Math.min(8, iconsOf(m).length), now), { fill: 0.6, narrow: "icons-4", name: "Icon strip" }),

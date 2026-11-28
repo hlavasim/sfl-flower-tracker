@@ -56,7 +56,8 @@ export default async function handler(req, res) {
   try {
     browser = await launch();
     const page = await browser.newPage();
-    await page.setViewport({ width: w + 40, height: h + 40, deviceScaleFactor: 3 });
+    // 4× an iPhone's points: the phone scales the picture down a little, which reads sharper than 1:1
+    await page.setViewport({ width: w + 40, height: h + 40, deviceScaleFactor: 4 });
     // clock times in the picture are the phone's (the server runs in UTC): ?tz=, else Prague
     await page.emulateTimezone(typeof q.tz === "string" && /^[A-Za-z_]+(\/[A-Za-z_+-]+){0,2}$/.test(q.tz) ? q.tz : "Europe/Prague");
     await page.goto(page_url, { waitUntil: "domcontentloaded", timeout: 30000 });
