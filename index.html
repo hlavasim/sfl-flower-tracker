@@ -6458,7 +6458,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.04</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.05</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6486,6 +6486,9 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v7.05", items: [
+          { t: "feat", text: "🌸 Farm card on the web scrolls: the whole list (up to 60 timers) on the board and in the opened card; only the iPhone picture is cut to the rows that fit." },
+        ] },
         { ver: "v7.04", items: [
           { t: "new", text: "📱 iPhone widgets in the tall 2×3 size (iOS 26), and one script now serves every size: it asks for the picture of the size it is placed in." },
         ] },
@@ -16178,11 +16181,14 @@ Script.complete();
     // A list that renders more rows than its card can hold (the farm card): rows past the bottom edge
     // are hidden, so the list ends on a whole row instead of a half-cut one. Re-run when the card's
     // size settles (an opened sheet's zoom animation, a resized window): every row is shown, then measured.
+    // Only a picture (?shot=) is cut: on the page the list scrolls (CSS), every row kept.
     function _wFitRows(root) {
       if (!root || !root.querySelectorAll) return;
+      const shot = document.body.classList.contains("shot");
       for (const box of root.querySelectorAll(".gx-tm-rows")) {
         const rows = [...box.children];
         rows.forEach((r) => { r.style.display = ""; });
+        if (!shot) continue;
         const bottom = box.getBoundingClientRect().bottom + 1;
         const over = rows.filter((r) => r.getBoundingClientRect().bottom > bottom);
         over.forEach((r) => { r.style.display = "none"; });

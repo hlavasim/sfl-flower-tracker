@@ -168,3 +168,6 @@
 .w-in-sheet > .w-body:has(> .w-zoom) { container-type: inline-size; }
 .gcard.w-zoom { width: min(100cqw, 620px); aspect-ratio: var(--zw) / var(--zh); margin: 0 auto;
   --fs: calc(min(100cqw, 620px) * 13 * 186 / 170 / (var(--zw) + 16)); }
+
+/* on the page the farm card's list scrolls (a picture for the iPhone is cut to whole rows instead) */
+body:not(.shot) .gx-tm-rows { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
