@@ -3677,7 +3677,11 @@
         window.__widgets = host.createHost({ registry: reg.WIDGETS, storage: shot ? _shotStorage : localStorage, onChange: () => window._wRerender && window._wRerender(),
           // ↻ on a widget: drop what the store holds for its needs, then the page loads them again
           onRefresh: (id, type, opts) => {
-            if (window.__store && typeof FARM_ID !== "undefined") for (const q of window.__widgets.needsOf(type, FARM_ID, opts)) window.__store.invalidate(q);
+            const qs = window.__store && typeof FARM_ID !== "undefined" ? window.__widgets.needsOf(type, FARM_ID, opts) : [];
+            // on a board: reload those needs while their data stays on screen (the spinner shows); a
+            // page drops them and renders again
+            if (window._wRefresh == null && window._wForceNeeds && /^b:/.test(String(id))) return window._wForceNeeds(qs);
+            for (const q of qs) window.__store.invalidate(q);
             const again = window._wRefresh || window._wRerender;
             if (again) again();
           } });
@@ -6476,7 +6480,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.12</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.13</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6504,6 +6508,10 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v7.13", items: [
+          { t: "fix", text: "↻ on a board widget really reloads it (it kept serving the saved copy), without the card flashing: its data stays on screen with the spinning ring until the new one is in." },
+          { t: "new", text: "↻ Refresh on the board reloads every widget on it." },
+        ] },
         { ver: "v7.12", items: [
           { t: "fix", text: "Pet 🍖 on the farm timers (🌸 Farm, the phone widget) counts the pets not fed at all today — the ones a missed day counts against — not the pets with a request left." },
         ] },
@@ -16047,6 +16055,17 @@
     }
     const _wBusy = new Set();        // board needs being fetched (JSON of the query) — their frames spin
     const _wFocusFresh = new Set();  // ?focus= needs already forced once this page load
+    const _wForceNext = new Set();   // needs the next board render reloads whatever their age (↻)
+    // ↻ on a board widget / the board: those needs reload; the data on screen stays until the new one is in
+    window._wForceNeeds = (queries) => {
+      for (const q of queries) _wForceNext.add(JSON.stringify(q));
+      if (getPage() === "board") renderBoard();
+    };
+    window._wRefreshBoard = () => {
+      const d = __widgets.doc(), want = new URLSearchParams(window.location.search).get("board") || d.last;
+      const b = d.boards.find((x) => x.id === want) || d.boards[0];
+      if (b) window._wForceNeeds(b.items.flatMap((it) => __widgets.needsOf(it.type, FARM_ID, __widgets.itemOpts(it))));
+    };
     // What every page does when the farm arrives (main): the bed count and the boosted grow times.
     function _wApplyFarmFlowers(farm) {
       if (!farm) return;
@@ -16129,6 +16148,7 @@
       const head = '<div class="w-page-head"><h1>📌 ' + escHTML(board.name) + '</h1><div class="sub">Farm #' + escHTML(FARM_ID) +
           ' · your widgets, each with its own ⚙ settings</div>' + _wBoardSwitcher(boardId, `<span class="w-cols-ctl" title="how many small widgets fit side by side on this board">Columns ` +
           `<button type="button" onclick="_wSetCols(-1)" aria-label="fewer columns">−</button><b>${__widgets.colsOf(boardId)}</b>${_wColsFit(app, boardId)}<button type="button" onclick="_wSetCols(1)" aria-label="more columns">＋</button></span>` +
+          `<button class="dash-toggle-btn" title="reload every widget on this board" onclick="_wRefreshBoard()">↻ Refresh</button>` +
           `<button class="dash-toggle-btn w-add-btn" data-board="${escHTML(boardId)}" onclick="_wGallery(this.dataset.board)">＋ Add widget</button>`) + '</div>';
       if (!FARM_ID) { app.innerHTML = head + '<div class="pixel-panel" style="padding:12px;font-size:0.55rem">Enter your Farm ID above.</div>'; return; }
       if (!board.items.length) {
@@ -16189,8 +16209,8 @@
       const focus = !!(window.__shotSpec && window.__shotSpec.mode === "focus");
       const fetchOne = (q) => {
         const k = JSON.stringify(q), e = __store.peek(q);
-        const force = focus && !_wFocusFresh.has(k);
-        if (force) _wFocusFresh.add(k);
+        const force = (focus && !_wFocusFresh.has(k)) || _wForceNext.delete(k);
+        if (focus) _wFocusFresh.add(k);
         if (force || !e || e.status !== "ok" || Date.now() - e.asOf > 5 * 60000) _wBusy.add(k);
         if (_wBusy.has(k)) paint();
         return __store.get(q, { force }).finally(() => { _wBusy.delete(k); }).then(paint);
