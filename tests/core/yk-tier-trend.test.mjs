@@ -62,8 +62,8 @@ test("the tier chart is small multiples, never a second y-axis", () => {
    * panel, while #50 and #100 were crushed into one flat line. Four series spanning 17k..380k
    * get four panels — that is the only honest option, and a log scale is not a substitute.
    */
-  // The page's renderer moved into the YAKKAMON widget module; index.html (prod) still has its own.
-  for (const [name, fn] of [["widgets/yakkamon.mjs", "function ykTierSvg("], ["index.html", "function _ykTierSvg("]]) {
+  // The page's renderer is the YAKKAMON widget module's (index.html is the same page since v7.00).
+  for (const [name, fn] of [["widgets/yakkamon.mjs", "function ykTierSvg("]]) {
     const src = readFileSync(path.join(ROOT, name), "utf8");
     const start = src.indexOf(fn);
     assert.ok(start > 0, `${name}: the small-multiples renderer exists`);
