@@ -265,9 +265,10 @@ export function farmTimers(farm, G, { harvests = [], now = Date.now(), price = (
     if (!p || !(p.experience > 0)) continue;
     const name = p.name || (p.traits && p.traits.type) || "Pet";
     const req = p.requests || {};
+    // a pet not fed at all today is the one to see to (a day without food counts towards neglect);
+    // one fed at least once waits for tomorrow's requests, however many of today's are left
     const fedToday = (req.fedAt || 0) >= dayStart(now);
-    const allFed = fedToday && (req.food || []).every((f) => (req.foodFed || []).includes(f));
-    push("pet_feed", name, allFed ? dayStart(now) + DAY : dayStart(now), { group: "Pet 🍖" });
+    push("pet_feed", name, fedToday ? dayStart(now) + DAY : dayStart(now), { group: "Pet 🍖" });
     if (p.pettedAt) push("pet_caress", name, p.pettedAt + 2 * HOUR, { group: "Pet 💕" });
     const lastFed = Math.max(req.fedAt || 0, p.cheeredAt || 0);
     if (lastFed) alerts.push({ cat: "pet_neglect", key: name, name, icon: ICONS.pet_neglect, at: dayStart(lastFed) + ((nft ? 7 : 3) + 1) * DAY });

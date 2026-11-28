@@ -6476,7 +6476,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.11</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.12</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6504,6 +6504,9 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v7.12", items: [
+          { t: "fix", text: "Pet 🍖 on the farm timers (🌸 Farm, the phone widget) counts the pets not fed at all today — the ones a missed day counts against — not the pets with a request left." },
+        ] },
         { ver: "v7.11", items: [
           { t: "fix", text: "An opened widget no longer flashes closed and open again when its data updates." },
         ] },

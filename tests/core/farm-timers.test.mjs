@@ -99,3 +99,14 @@ test("rows of one name a minute apart are one row xN; another building's recipe 
   assert.strictEqual(wheat[0].flower, 0.3);
   assert.strictEqual(g.filter((r) => r.name === "Cake").length, 2);
 });
+
+test("Pet 🍖 counts the pets not fed at all today; one fed once today waits for tomorrow", () => {
+  const farm = clone();
+  const names = Object.keys(farm.pets.common).slice(0, 2);
+  farm.pets.common = Object.fromEntries(names.map((n, i) => [n, { ...farm.pets.common[n], experience: 100,
+    requests: { food: ["A", "B", "C"], foodFed: i ? [] : ["A"], fedAt: i ? NOW - DAY : NOW - HOUR } }]));
+  farm.pets.nfts = {};
+  const feed = rows(farm).timers.filter((r) => r.cat === "pet_feed");
+  const midnight = Math.floor(NOW / DAY) * DAY;
+  assert.deepStrictEqual(feed.map((r) => [r.readyAt, r.count]).sort(), [[midnight, 1], [midnight + DAY, 1]]);
+});
