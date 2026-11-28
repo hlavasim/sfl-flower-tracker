@@ -30,5 +30,5 @@ test("its natural look is the farm card: ring, tally, READY and the countdown ov
   assert.match(html, /2 ready<\/b> · 1 running/);
   assert.match(html, /READY/);
   assert.match(html, /data-at="\d+">10m</);
-  assert.match(html, /2\.30🌸/);
+  assert.match(html, /2\.30&nbsp;🌸/, "a space between the amount and the flower");
 });

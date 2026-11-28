@@ -124,7 +124,7 @@ function timersBlock(m, n, now, top) {
     const ready = Number(r.at) <= now;
     const ic = r.img ? `<img class="gx-tm-img" src="${esc(r.img)}" alt="">` : esc(r.icon);
     return `<div class="gx-tm-row"><span class="gx-tm-ic">${ic}</span><span class="gx-tm-n">${esc(r.name)}${r.count > 1 ? ` <small>×${esc(r.count)}</small>` : ""}</span>` +
-      (r.flower != null ? `<span class="gx-tm-v${r.flower < 0 ? " g-bad" : ""}">${esc(r.flower.toFixed(2))}🌸</span>` : "") +
+      (r.flower != null ? `<span class="gx-tm-v${r.flower < 0 ? " g-bad" : ""}">${esc(r.flower.toFixed(2))}&nbsp;🌸</span>` : "") +
       `<span class="gx-tm-t">${ready ? `<span class="gx-chip g-ok">READY</span>` : `<span class="g-at" data-at="${Number(r.at)}">${esc(countdown(r.at, now))}</span><span class="gx-tm-at">${esc(clock(r.at))}</span>`}</span></div>`;
   }).join("") + `</div>`;
 }
