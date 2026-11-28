@@ -63,13 +63,19 @@ test("a widget without a model is always the full table", () => {
   assert.deepStrictEqual(h.sizesOf("p"), []);
 });
 
-test("expand opens the full widget in a sheet over the board; collapse (or the ✕) closes it", () => {
+test("expand opens the same look zoomed in a sheet; ▦ switches it to the full table; collapse (or the ✕) closes it", () => {
   const { h, id } = hostWith();
   assert.ok(h.handle(id(), "expand", ""));
   const open = h.renderItem("main", item(h), { data: DATA });
   assert.match(open, /<div class="w-sheet" data-action="collapse" data-value=""><div class="w-sheet-card" data-action="noop" data-value="">/);
   const sheet = open.slice(open.indexOf('class="w-sheet"'));
-  assert.match(sheet, /<table/, "the sheet holds the full table");
+  assert.match(sheet, /class="gcard w-zoom"/, "the sheet holds the widget's own look, zoomed");
+  assert.doesNotMatch(sheet, /<table/, "not a different table");
+  assert.ok(h.handle(id(), "sheet-view", ""));
+  const tbl = h.renderItem("main", item(h), { data: DATA });
+  assert.match(tbl.slice(tbl.indexOf('class="w-sheet"')), /<table/, "▦: the full table");
+  assert.ok(h.handle(id(), "sheet-view", ""));
+  assert.doesNotMatch(h.renderItem("main", item(h), { data: DATA }).split('class="w-sheet"')[1], /<table/, "▣: back to the widget");
   assert.match(sheet, /data-action="collapse"[^>]*title="close"/);
   assert.ok(h.handle(id(), "collapse", ""));
   assert.doesNotMatch(h.renderItem("main", item(h), { data: DATA }), /w-sheet/);

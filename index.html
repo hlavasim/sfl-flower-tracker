@@ -6456,7 +6456,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.02</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.03</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6484,6 +6484,9 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v7.03", items: [
+          { t: "feat", text: "Opening a widget on a board (a click, or a tap on its iPhone widget) shows the same widget, just bigger — not a different table. ▦ in the opened card switches to the full table and back." },
+        ] },
         { ver: "v7.02", items: [
           { t: "fix", text: "🌸 Farm card: lists everything that is ready (as the phone widget does — weather gaps too, not just four), runs to the bottom of the card, and its iPhone picture renders at 4× for sharper text." },
         ] },
@@ -16164,14 +16167,20 @@ Script.complete();
 `;
     }
     // A list that renders more rows than its card can hold (the farm card): rows past the bottom edge
-    // are dropped, so the list ends on a whole row instead of a half-cut one.
+    // are hidden, so the list ends on a whole row instead of a half-cut one. Re-run when the card's
+    // size settles (an opened sheet's zoom animation, a resized window): every row is shown, then measured.
     function _wFitRows(root) {
       if (!root || !root.querySelectorAll) return;
       for (const box of root.querySelectorAll(".gx-tm-rows")) {
+        const rows = [...box.children];
+        rows.forEach((r) => { r.style.display = ""; });
         const bottom = box.getBoundingClientRect().bottom + 1;
-        for (const row of [...box.children]) if (row.getBoundingClientRect().bottom > bottom) row.remove();
+        const over = rows.filter((r) => r.getBoundingClientRect().bottom > bottom);
+        over.forEach((r) => { r.style.display = "none"; });
       }
     }
+    document.addEventListener("animationend", (e) => { if (e.target && e.target.closest && e.target.closest(".w-sheet")) _wFitRows(document.querySelector(".w-board")); }, true);
+    window.addEventListener("resize", () => _wFitRows(document.querySelector(".w-board")));
     window._wIphone = function (frameId) {
       const m = String(frameId).match(/^b:([^:]+):(.+)$/);
       const board = m && __widgets.doc().boards.find((b) => b.id === m[1]);

@@ -19,7 +19,8 @@ const ALIAS = { s: "1x1", m: "2x1", t: "1x2", l: "2x2" };   // the S / M / T / L
 export function createHost({ registry, storage, onChange = () => {}, onRefresh = () => {} }) {
   let doc = loadBoards(storage);
   const open = new Map();   // frame id → the popover's active tab
-  const expanded = new Set();   // board frames whose full widget is open in a sheet
+  const expanded = new Set();   // board frames opened in a sheet: the same look, zoomed
+  const asTable = new Set();    // …of those, the ones switched to their full table (▦)
   // A page variant ("page:<type>@<variant>", e.g. the DOLLS page's 🎯 Do limitu): options the page
   // fixes (force), kept so a pinned copy starts from them. Its settings live under "<type>@<variant>".
   const forced = new Map();   // frame id → forced opts
@@ -160,7 +161,7 @@ export function createHost({ registry, storage, onChange = () => {}, onRefresh =
     if (hasModel(widget)) {
       // a model widget: its look; ◀ n / total ▶ walks the offered looks, ▦ opens the picker with all of them
       const cols = liveCols || colsOf(boardId);
-      let html = loading, lookSize = "1x1", nav = null, m = null, offered = [], current = null;
+      let html = loading, lookSize = "1x1", nav = null, m = null, offered = [], current = null, zoom = "";
       if (!pending) {
         m = modelOf(widget, settings, data, ctx);
         if (m.error) html = `<div class="w-error">The widget failed: ${esc(m.error)}</div>`;
@@ -169,6 +170,8 @@ export function createHost({ registry, storage, onChange = () => {}, onRefresh =
           const pick = lookOf(widget, settings, m, cols), r = renderLook(m, pick.id, { cols });
           offered = pick.offered; current = r.id;
           html = r.html; lookSize = r.size;
+          // opened: the same look, rendered for a bigger card (the zoom sheet sizes it from --zw/--zh)
+          if (isOpen) { const [zw, zh] = r.size.split("x").map(Number); zoom = `<div class="gcard w-zoom" style="--zw:${zw * 186 - 16};--zh:${zh * 186 - 16}">${r.html}</div>`; }
           lastLooks.set(id, { offered, id: r.id });
           if (offered.length > 1) nav = { n: offered.indexOf(r.id) + 1 || "–", total: offered.length };
         }
@@ -182,7 +185,9 @@ export function createHost({ registry, storage, onChange = () => {}, onRefresh =
           pickerHtml(m, offered, current, cols) + `</div></div></section>`;
       }
       if (!isOpen) return face;
-      const sheet = renderFrame({ id, title, place: "sheet", body: b.html, fresh, cog: true, settingsHtml: b.settingsHtml, settingsOpen: open.has(id), looks: offered.length > 0 });
+      const table = asTable.has(id) || !zoom;
+      const sheet = renderFrame({ id, title, place: "sheet", body: table ? b.html : zoom, fresh, cog: true, settingsHtml: b.settingsHtml, settingsOpen: open.has(id), looks: offered.length > 0,
+        sheetView: zoom ? (table ? "table" : "look") : "" });
       return face.slice(0, -"</section>".length) +
         `<div class="w-sheet" data-action="collapse" data-value=""><div class="w-sheet-card" data-action="noop" data-value="">${sheet}</div></div></section>`;
     }
@@ -206,6 +211,11 @@ export function createHost({ registry, storage, onChange = () => {}, onRefresh =
       const next = at < 0 ? list[back ? list.length - 1 : 0] : list[((at + (back ? -1 : 1)) % list.length + list.length) % list.length];
       return save(updateItemSettings(doc, f.boardId, f.item.i, withLook(effective(f.widget, f.item.settings), next)), frameId);
     }
+    if (action === "sheet-view" && f.place === "board") {
+      if (!asTable.delete(frameId)) asTable.add(frameId);
+      onChange(frameId);
+      return true;
+    }
     if (action === "looks" && f.place === "board") { picking.add(frameId); open.delete(frameId); onChange(frameId); return true; }
     if (action === "look" && f.place === "board") {
       // a look picked in the picker ("full" = the table)
@@ -216,6 +226,7 @@ export function createHost({ registry, storage, onChange = () => {}, onRefresh =
       if (f.place !== "board") return false;
       if (action === "expand") expanded.add(frameId);
       else if (!expanded.delete(frameId) && !picking.delete(frameId)) return false;
+      if (action === "collapse") asTable.delete(frameId);
       else picking.delete(frameId);
       onChange(frameId);
       return true;

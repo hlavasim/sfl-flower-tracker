@@ -163,3 +163,8 @@
 .gx-tm-t { min-width: 4.4em; text-align: right; font-size: 0.9em; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .gx-tm-at { display: block; font-size: 0.8em; font-weight: 500; color: var(--c-muted, #a39e96); }
 .gx-tm-t .gx-chip { font-size: 0.85em; }
+
+/* an opened glance (app/widget-host): the same look, zoomed to the sheet; --zw/--zh its size at the board's 186 px pitch */
+.w-in-sheet > .w-body:has(> .w-zoom) { container-type: inline-size; }
+.gcard.w-zoom { width: min(100cqw, 620px); aspect-ratio: var(--zw) / var(--zh); margin: 0 auto;
+  --fs: calc(min(100cqw, 620px) * 13 * 186 / 170 / (var(--zw) + 16)); }
