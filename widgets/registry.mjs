@@ -10,6 +10,7 @@ import { dashActions } from "./dash-actions.mjs";
 import { farmTimers } from "./farm-timers.mjs";
 import { bumpkinLevel } from "./bumpkin-level.mjs";
 import { weatherProtection } from "./weather-protection.mjs";
+import { caveMerchant } from "./cave-merchant.mjs";
 import { beehives } from "./beehives.mjs";
 import { treasuryValue } from "./treasury-value.mjs";
 import { ticketChecklist } from "./ticket-checklist.mjs";
@@ -52,6 +53,7 @@ export const WIDGETS = {
   [farmTimers.type]: farmTimers,
   [bumpkinLevel.type]: bumpkinLevel,
   [weatherProtection.type]: weatherProtection,
+  [caveMerchant.type]: caveMerchant,
   [beehives.type]: beehives,
   [treasuryValue.type]: treasuryValue,
   [ticketChecklist.type]: ticketChecklist,
