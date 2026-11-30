@@ -23,17 +23,19 @@ export const ykSell = {
   rowClass: (r) => (r.verdict === "craft" ? "w-st-ready" : ""),
   columns: [
     { key: "item", label: "item", fmt: (v, r) => `<b>${esc(v)}</b><br><span class="v-dim">${r.coins} coins + ${Object.entries(r.inputs).map(([k, n]) => `${n} ${esc(k)}`).join(" + ")}</span>` },
-    { key: "market", label: "market", align: "right", fmt: (v, r) => `${num(v)}${r.F}` },
+    { key: "market", label: "market", align: "right", fmt: (v, r) => `${num(v)}${r.F}${r.marketGems != null ? `<br><span class="v-dim">≈ ${num(r.marketGems, 1)} gems</span>` : ""}` },
     { key: "net", label: "you get (−10%)", align: "right", fmt: (v, r) => `<b>${num(v)}</b>${r.F}` },
     { key: "perCoin", label: "market pays / coin", align: "right", fmt: (v, r) => `${num(v, 4)}${r.F}` },
-    { key: "coinCost", label: "bought coins cost", align: "right", fmt: (v, r) => `${num(v)}${r.F}` },
+    { key: "coinCost", label: "bought coins cost", align: "right", fmt: (v, r) => `${num(v)}${r.F}<br><span class="v-dim">= ${num(r.coinGems, 1)} gems</span>` },
     { key: "verdict", label: "verdict", fmt: (v) => `<span class="${VERDICT[v][0]}">${VERDICT[v][1]}</span>` },
   ],
 
   build(_, ctx = {}) {
     const s = ctx.settings || {}, F = ` ${ctx.flower || "FLOWER"}`;
     const c = ykCoinPrice(s.gemPack ?? 1, s.coinPack ?? 1, ctx.flowerUsd || 0);
-    const rows = ykSellRows(s.prices || YK_MARKET_SEEN, c.flower).map((r) => ({ ...r, F }));
+    const gemsPerFlower = ctx.flowerUsd > 0 ? ctx.flowerUsd / c.usdPerGem : null;
+    const rows = ykSellRows(s.prices || YK_MARKET_SEEN, c.flower).map((r) => ({ ...r, F,
+      marketGems: r.market != null && gemsPerFlower != null ? r.market * gemsPerFlower : null, coinGems: r.coins * c.gemsPerCoin }));
     const summary = note(`<b>1 coin</b> bought = <b>${(c.usd * 100).toFixed(2)} ¢</b>${c.flower != null ? ` = <b>${num(c.flower, 4)}${F}</b>` : ""}` +
       ` <span class="v-dim">(${c.gp.gems.toLocaleString("en-US")} gems for $${c.gp.usd} → ${c.cp.coins.toLocaleString("en-US")} coins for ${c.cp.gems.toLocaleString("en-US")} gems${ctx.flowerUsd ? ` · FLOWER $${num(ctx.flowerUsd, 4)}` : ""})</span>`);
     const best = rows.filter((r) => r.perCoin != null).sort((a, b) => b.perCoin - a.perCoin)[0];

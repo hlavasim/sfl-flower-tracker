@@ -47,3 +47,16 @@ test("yakkamon: the widget is registered, needs no farm and renders with and wit
   assert.match(out.summary, /1 coin/);
   assert.ok(ykSell.build({}, {}).rows.length === 3, "empty ctx still lists the recipes");
 });
+
+test("yakkamon: every coin-costing item also in gems — market price and the recipe's bought coins", () => {
+  const out = ykSell.build({}, { settings: { gemPack: 1, coinPack: 1, prices: PRICES }, flowerUsd: 0.114, flower: "F" });
+  const ore = out.rows.find((r) => r.item === "Iron Ore");
+  near(ore.marketGems, 0.446 * 0.114 / (2.97 / 650), "market price in gems");
+  near(ore.coinGems, 30 * 875 / 500, "30 coins = 52.5 gems");
+  const html = renderTable(ykSell.columns, out.rows, ykSell.defaults, { rowKey: ykSell.rowKey });
+  assert.match(html, /52\.5 gems/);
+  assert.match(html, /≈ 11\.1 gems/);
+  const bare = ykSell.build({}, {}).rows.find((r) => r.item === "Clay Brick");
+  near(bare.coinGems, 87.5, "coins in gems need no FLOWER price");
+  assert.strictEqual(bare.marketGems, null, "no FLOWER price → no market figure in gems");
+});
