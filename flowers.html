@@ -17187,271 +17187,59 @@ Script.complete();
     }
 
     /* ═══════════════════════════════════════════════════════════════════
-     *  YAKKAMON — Thought Farm's second game (the Sunflower Land studio).
-     *
-     *  Everything here is sourced from the official site/docs (yakkamon.com,
-     *  docs.yakkamon.com), read 2026-08-08 and re-checked 2026-09-17, plus the rank
-     *  ladder they re-cut on 2026-08-12 and the bonus shape MEASURED off the live
-     *  board (see ykBonus). The one figure that is NOT official is the end of the
-     *  deposit window (depositEnd) — only the fan site yakkamonworld.com states it.
-     *  The point of the page is the deposit decision: from 10 Aug 2026 you can
-     *  send $FLOWER for pre-registration points, and the question is whether
-     *  that is worth it.
+     *  YAKKAMON — is selling a crafted item worth it? (widgets/yakkamon.mjs, rules in
+     *  core/yakkamon.mjs). The gem/coin packs you buy with and the market prices you type are
+     *  remembered here; FLOWER's price is the game's own public /prices/flower. The market itself
+     *  is a private API, so its prices are typed in, never fetched.
      * ═══════════════════════════════════════════════════════════════════ */
-    // The rules (YK: the schedule, the multiplier, the bulk bonus, the points, the tables) are
-    // core/yakkamon.mjs; the widgets (widgets/yakkamon.mjs) read them there.
-    /*
-     * Yakkamon publishes two endpoints with no CORS headers, so they go through /api/proxy
-     * (allow-listed there): /signups is the live registration counter — which is what tells
-     * you the trainer number you would get and therefore your egg tier — and /leaderboard is
-     * the live top 100 WITH point totals. The site says rank is "revealed Q4 2026", but the
-     * top of the board is in fact readable today, and it is the only real evidence of what a
-     * placing costs.
-     */
-    /* ── Tier-threshold history ────────────────────────────────────────
-     *
-     * Yakkamon publishes no history: /leaderboard is a single top-100 snapshot rebuilt every
-     * 4 hours (01:00 / 05:00 / 09:00 / 13:00 / 17:00 / 21:00 UTC, measured — consecutive builds
-     * 4.00 h apart, both on the same :00:57 second). So the only way to know what a placing
-     * COSTS over time is to keep the snapshots ourselves. Every visit records the build it saw,
-     * keyed on the build's own timestamp, so re-reading the same build changes nothing and a
-     * gap only appears for a 4-hour window nobody was here for.
-     *
-     * The history lives in Postgres (`yk_leaderboard`, keyed on the build's own timestamp) and
-     * a GitHub Actions cron records every build 10 minutes after it lands — so the record grows
-     * whether or not anyone has the page open, and is the same on every device. Loading this
-     * page also records the build it sees, so a missed fire leaves no hole. localStorage stays
-     * as a third layer: if the API is down, the chart still has whatever this browser saw.
-     *
-     * Rows carrying `derived: true` have exact content — they are captured top-100 boards — but
-     * a reconstructed TIMESTAMP, worked back from an "updated N min ago" label and pinned to
-     * the nearest slot on the 4-hour grid. Flagged so a reconstruction is never mistaken for an
-     * observation.
-     */
-    /*
-     * FROZEN backfill — the builds recorded before any collector existed.
-     *
-     * This was deleted when the history moved to Postgres, on the argument that a copy of the
-     * data in the page would drift from the table. That argument holds for a GROWING copy and
-     * not for this one: these four builds are finished history, they will never gain a row, and
-     * the migration inserts the identical values — merging by build timestamp dedupes them. What
-     * deleting it actually bought was a blank chart the moment the endpoint was unavailable,
-     * which is exactly what shipped. Bedrock stays in the page; growth belongs in the table.
-     */
-    const ykBoardBackfill = [
-      { t: Date.UTC(2026, 7, 11, 9, 0, 57), players: 41305, p3: 380213, p10: 79075, p50: 18229, p100: 17176, derived: true },
-      { t: Date.UTC(2026, 7, 11, 17, 0, 57), players: 43330, p3: 380213, p10: 129117, p50: 19016, p100: 17213, derived: true },
-      { t: Date.UTC(2026, 7, 12, 5, 0, 57), players: 44811, p3: 380213, p10: 129126, p50: 19812, p100: 17226, derived: false },
-      { t: Date.UTC(2026, 7, 12, 9, 0, 57), players: 45291, p3: 380252, p10: 129126, p50: 20592, p100: 17251, derived: false },
-    ];
-    const YK_HIST_KEY = "sfl_yk_board_hist";
-    let _ykHistFile = null;                            // yk_leaderboard rows, once fetched
-    function _ykHistLoad() {
-      let saved = [];
-      try { saved = JSON.parse(localStorage.getItem(YK_HIST_KEY)) || []; } catch (e) { saved = []; }
-      const byT = new Map();
-      // Backfill, then the table, then what this browser saw — later wins on a tie, so a live
-      // read always supersedes the same build from a slower source, and the chart still draws
-      // when the table is unreachable.
-      for (const r of ykBoardBackfill.concat(_ykHistFile || [], Array.isArray(saved) ? saved : [])) {
-        if (r && isFinite(r.t) && isFinite(r.p50)) byT.set(r.t, r);
+    const YK_LS_KEY = "sfl_yakkamon_sell";
+    const _ykS = (() => { try { return JSON.parse(localStorage.getItem(YK_LS_KEY) || "{}") || {}; } catch (e) { return {}; } })();
+    let _ykCore = null, _ykFlowerUsd = null, _ykFlowerLoading = false;
+    function _ykLoad() {
+      if (!_ykCore) import("/core/yakkamon.mjs").then((m) => { _ykCore = m; if (window._wRerender) window._wRerender(); }).catch(() => {});
+      if (_ykFlowerUsd === null && !_ykFlowerLoading) {
+        _ykFlowerLoading = true;
+        fetch(`/api/proxy?url=${encodeURIComponent("https://api.yakkamon.com/prices/flower")}`).then((r) => (r.ok ? r.json() : null))
+          .then((d) => { _ykFlowerUsd = (d && +d.usd) || 0; }).catch(() => { _ykFlowerUsd = 0; })
+          .finally(() => { _ykFlowerLoading = false; if (window._wRerender) window._wRerender(); });
       }
-      return [...byT.values()].sort((a, b) => a.t - b.t);
-    }
-    /** Record the build we are looking at. No-op if this build is already stored. */
-    function _ykHistRecord(board) {
-      if (!board || !board.generatedAt || !Array.isArray(board.entries) || board.entries.length < 100) return;
-      const at = (r) => { const e = board.entries.find((x) => x.rank === r); return e ? e.points : null; };
-      const row = { t: board.generatedAt, players: board.playerCount || 0, p3: at(3), p10: at(10), p50: at(50), p100: at(100), derived: false };
-      if (!isFinite(row.p50)) return;
-      const cur = _ykHistLoad();
-      if (cur.some((r) => r.t === row.t && !r.derived)) return;
-      const keep = cur.filter((r) => r.t !== row.t).concat([row]).sort((a, b) => a.t - b.t);
-      // Seeded rows are re-added by _ykHistLoad on every read, so storing them again would grow
-      // the blob for nothing. Only what we actually observed goes to localStorage.
-      // Rows the backfill or the table already carry are re-read on every load, so storing them
-      // again would grow the blob for nothing. Only what neither source has is kept here.
-      const fileT = new Set(ykBoardBackfill.concat(_ykHistFile || []).map((r) => r.t));
-      try { localStorage.setItem(YK_HIST_KEY, JSON.stringify(keep.filter((r) => !fileT.has(r.t)))); } catch (e) {}
-    }
-
-    let _ykLive = null, _ykLiveErr = null, _ykLiveLoading = false;
-    async function _ykFetchLive() {
-      if (_ykLiveLoading) return;
-      _ykLiveLoading = true;
-      try {
-        const one = (u) => fetch(`/api/proxy?url=${encodeURIComponent(u)}`).then(r => r.ok ? r.json() : Promise.reject(r.status));
-        // FLOWER comes from the SAME source the rest of the app prices with
-        // (sfl.world exchange). CoinGecko's "sunflower-land" is a different, older
-        // token — using it would misprice the budget by ~2x.
-        const [signups, board, ex, btc, hist] = await Promise.all([
-          one("https://api.yakkamon.com/signups"),
-          one("https://api.yakkamon.com/leaderboard").catch(() => null),
-          one("https://sfl.world/api/v1.1/exchange").catch(() => null),
-          // CoinGecko's keyless API answers 403 since 2026-09: Coinbase spot instead.
-          one("https://api.coinbase.com/v2/prices/BTC-USD/spot").catch(() => null),
-          // Our own endpoint, so no proxy. collect=1 makes the visit itself record the build
-          // it is looking at, which fills any window the scheduled collector missed.
-          fetch("/api/farm-history?type=yk-board&collect=1").then((r) => (r.ok ? r.json() : null)).catch(() => null),
-        ]);
-        if (hist && Array.isArray(hist.snapshots)) _ykHistFile = hist.snapshots;
-        _ykLive = {
-          signups, board,
-          flowerUsd: (ex && ex.sfl && ex.sfl.usd) || 0,
-          btcUsd: (btc && btc.data && parseFloat(btc.data.amount)) || 0,
-        };
-        _ykHistRecord(board);
-        _ykLiveErr = null;
-      } catch (e) {
-        _ykLiveErr = String(e);
-      }
-      _ykLiveLoading = false;
-      if (window._wRerender) window._wRerender();
-    }
-
-    /*
-     * Everything the user types on this page is remembered — the planner is something you come
-     * back to as the leaderboard moves, and re-entering a budget and a target every visit is
-     * pure friction. One localStorage key, defaults applied per field so a partial or older
-     * saved blob still loads.
-     */
-    const YK_LS_KEY = "sfl_yakkamon_planner";
-    const _ykSaved = (() => { try { return JSON.parse(localStorage.getItem(YK_LS_KEY) || "{}") || {}; } catch (e) { return {}; } })();
-    const _ykNum = (v, dflt) => (typeof v === "number" && isFinite(v) && v >= 0) ? v : dflt;
-    function _ykPersist() {
-      try {
-        localStorage.setItem(YK_LS_KEY, JSON.stringify({
-          amount: _ykAmount, week: _ykWeek, roiDays: _ykRoiDays, lockDays: _ykLockDays,
-          btc: _ykBtc, launchWeeks: _ykLaunchWeeks, ptsPerWeek: _ykPtsPerWeek,
-          trackWeeks: _ykTrackWeeks, farmMode: _ykFarmMode, farmPerDay: _ykFarmPerDay,
-        }));
-      } catch (e) { /* private mode — settings just do not persist */ }
-    }
-    let _ykAmount = _ykNum(_ykSaved.amount, 500), _ykWeek = _ykNum(_ykSaved.week, 1),
-        _ykRoiDays = _ykNum(_ykSaved.roiDays, 120) || 120, _ykLockDays = _ykNum(_ykSaved.lockDays, 120) || 120;
-    // Budget planner state: how much you have, how far off the launch is, and how many
-    // weeks of the (resetting) reward track you want to buy.
-    // ptsPerWeek is a free target, not a box count — the weekly track has tiers from 10 points
-    // (Bronze loot box) to 50,000 (OG status), so aiming at 500 is as valid as aiming at 5,000.
-    let _ykBtc = _ykNum(_ykSaved.btc, 0.096),
-        _ykLaunchWeeks = _ykNum(_ykSaved.launchWeeks, 17) || 17,
-        _ykPtsPerWeek = _ykNum(_ykSaved.ptsPerWeek, 5000),
-        _ykTrackWeeks = _ykNum(_ykSaved.trackWeeks, 8);
-    // "Stop burning on SFL and funnel the farm's whole output into Yakkamon" mode. The rate
-    // is the farm's realistic FLOWER/day — the same figure ROADMAP leads with — pulled from
-    // section=power when a farm id is configured, and editable either way.
-    let _ykFarmMode = !!_ykSaved.farmMode, _ykFarmPerDay = _ykNum(_ykSaved.farmPerDay, 0), _ykFarmAuto = null;
-    window._ykToggleFarm = function (on) { _ykFarmMode = !!on; _ykPersist(); if (window._wRerender) window._wRerender(); };
-    async function _ykFetchFarmRate() {
-      if (_ykFarmAuto !== null || !FARM_ID) return;
-      _ykFarmAuto = 0;
-      try {
-        /*
-         * The SAME call the ROADMAP page makes, so the funnel uses the number the user reads
-         * off "YOUR INCOME RIGHT NOW". Anything less gives a different answer: power's
-         * totalBoostedSfl is the THEORETICAL ceiling (157/day on this farm) and a settings-less
-         * GET is 71/day, while the roadmap — with the saved product picks, the saved roadmap
-         * settings and the posted history snapshots that measure real harvest frequency —
-         * reports 94/day. Overstating the farm rate makes the funnel look better than it is.
-         */
-        if (!_roadmapSnapshotsCache) { try { _roadmapSnapshotsCache = await _roadmapFetchHistorySlim(); } catch (e) { _roadmapSnapshotsCache = []; } }
-        const q = `products=${encodeURIComponent(JSON.stringify(getSavedPowerProducts()))}&roadmap=${encodeURIComponent(_rmServerSettingsJson())}`;
-        const weeks = await _sideWeeks();
-        const r = await fetch(`/api/compute?farm=${FARM_ID}&section=roadmap&${q}`, {
-          method: "POST", headers: { "content-type": "application/json" },
-          body: JSON.stringify({ snapshots: _roadmapSnapshotsCache || [], weeks }),
-        });
-        if (!r.ok) return;
-        const d = (await r.json()).data || {};
-        const v = d.startIncome || (d.currentProd && d.currentProd.total) || 0;
-        if (v > 0) { _ykFarmAuto = v; if (!_ykFarmPerDay) _ykFarmPerDay = v; if (window._wRerender) window._wRerender(); }
-      } catch (e) { /* stays editable by hand */ }
     }
     window._ykSet = function (k, v) {
-      const n = parseFloat(v);
-      if (k === "amount") _ykAmount = isFinite(n) && n >= 0 ? n : 0;
-      if (k === "week") _ykWeek = Math.max(1, Math.min(15, parseInt(v) || 1));
-      if (k === "roi") _ykRoiDays = isFinite(n) && n > 0 ? n : 120;
-      if (k === "lock") _ykLockDays = isFinite(n) && n > 0 ? n : 120;
-      if (k === "btc") _ykBtc = isFinite(n) && n >= 0 ? n : 0;
-      if (k === "launch") _ykLaunchWeeks = Math.max(2, Math.min(30, parseInt(v) || 17));
-      if (k === "ptsweek") _ykPtsPerWeek = Math.max(0, isFinite(n) ? n : 0);
-      if (k === "trackw") _ykTrackWeeks = Math.max(0, Math.min(29, parseInt(v) || 0));
-      if (k === "farmday") _ykFarmPerDay = isFinite(n) && n >= 0 ? n : 0;
-      _ykPersist();
+      if (k === "gemPack" || k === "coinPack") _ykS[k] = parseInt(v) || 0;
+      else {
+        const n = parseFloat(v);
+        _ykS.prices = { ...(_ykS.prices || (_ykCore && _ykCore.YK_MARKET_SEEN) || {}) };
+        _ykS.prices[k] = isFinite(n) && n > 0 ? n : 0;
+      }
+      try { localStorage.setItem(YK_LS_KEY, JSON.stringify(_ykS)); } catch (e) { /* private mode — not remembered */ }
       if (window._wRerender) window._wRerender();
     };
-    /*
-     * The YAKKAMON page. Every data panel is a widget (widgets/yakkamon.mjs): they get the live data
-     * (signups, the top 100, prices), the leaderboard history and the planner/calculator settings saved
-     * here through ctx, so a pinned copy on a board reads the same. Reading `live` starts the fetch.
-     */
-    function _ykLiveGet() {
-      if (!_ykLive && !_ykLiveErr && !_ykLiveLoading) _ykFetchLive();
-      return _ykLive;
-    }
     function _ykCtx() {
-      _ykFetchFarmRate();   // best-effort: prefill the farm's FLOWER/day for the funnel toggle
-      return {
-        live: _ykLiveGet(), liveErr: _ykLiveErr, hist: _ykHistLoad(), histFile: (_ykHistFile || []).length,
-        settings: { amount: _ykAmount, week: _ykWeek, roiDays: _ykRoiDays, lockDays: _ykLockDays, btc: _ykBtc,
-          launchWeeks: _ykLaunchWeeks, ptsPerWeek: _ykPtsPerWeek, trackWeeks: _ykTrackWeeks,
-          farmMode: _ykFarmMode, farmPerDay: _ykFarmPerDay, farmAuto: _ykFarmAuto },
-        flower: typeof sflIcon === "function" ? sflIcon() : "FLOWER", now: Date.now(),
-      };
+      _ykLoad();
+      return { settings: { gemPack: _ykS.gemPack ?? 1, coinPack: _ykS.coinPack ?? 1, prices: _ykS.prices || (_ykCore && _ykCore.YK_MARKET_SEEN) },
+        flowerUsd: _ykFlowerUsd || 0, flower: typeof sflIcon === "function" ? sflIcon() : "FLOWER" };
     }
-    for (const t of ["yk-live", "yk-placing", "yk-facts", "yk-planner", "yk-calculator", "yk-tiers", "yk-sources", "yk-ranks", "yk-eggs", "yk-verdict"]) _wCtxMap[t] = _ykCtx;
+    _wCtxMap["yk-sell"] = _ykCtx;
 
     function renderYakkamon() {
       const app = document.getElementById("app");
       window._wRerender = () => { if (getPage() === "yakkamon") renderYakkamon(); };
-      window._wRefresh = () => { _ykLive = null; _ykLiveErr = null; renderYakkamon(); };
-      const w = (type) => (typeof __widgets === "undefined" ? _wMissing(type)
-        : __widgets.renderPage(type, { data: {}, ctx: _wCtx(type), fresh: null }));
-      const card = (title, body) => `<div class="w-frame pixel-panel v-yakkamon-card"><div class="w-head"><span class="w-title">${title}</span></div>${body}</div>`;
-      const num = (k, v, attrs) => `<input type="number" class="v-yakkamon-in" value="${escHTML(String(v))}" ${attrs} onchange="_ykSet('${k}',this.value)">`;
-      const fmt1 = (n) => (+n).toLocaleString("en-US", { maximumFractionDigits: 1 });
-      const fl = typeof sflIcon === "function" ? sflIcon() : "FLOWER";
-      const own = `<p class="v-yakkamon-note v-yakkamon-dim">These are the page's settings; a pinned copy can set its own in ⚙.</p>`;
-
-      let h = _wPageHead("🐲 Yakkamon", "Thought Farm's second game (the Sunflower Land studio) · pre-registration is live · no farm needed" +
-        `<div class="dash-toolbar" style="margin-top:10px"><button class="dash-toggle-btn" onclick="window._wRefresh && window._wRefresh()">↻ Refresh live data</button></div>`);
-      h += w("yk-live") + w("yk-placing");
-
-      h += card("What it is", `<div class="v-yakkamon-text">
-          <p><b>Creature collector meets idle farming automation.</b> You hunt and catch wild monsters out in the world, then put them to work farming, gathering and producing — and that keeps running while you are offline. On top of that: crafted gear (needed to track rarer monsters), a gym, and a <b>PvP arena</b> against other trainers.</p>
-          <p>Each region has its own resources (deserts, volcanoes, fire regions, waters), a <b>day/night</b> cycle runs, and every <b>3 months</b> a season brings new monsters into the wild.</p>
-          <p class="v-dim">Built by the Sunflower Land team: 1M+ players, 100+ open-source contributors, 5+ years of development. They say SFL is not slowing down because of it — the two share foundations built over those 5 years.</p></div>`);
-      h += w("yk-facts");
-
-      // The planner's and the calculator's inputs (the page's saved settings); the widgets below show the result.
-      h += card("🎯 Budget planner — your plan", `<p class="v-yakkamon-note v-yakkamon-dim" style="margin:0 0 10px">Splits a fixed budget between <b>one big week-1 deposit</b> (best multiplier + biggest bonus → cumulative leaderboard points) and the <b>weekly top-ups</b> that hit your weekly-track target (the track resets, so it cannot be bought ahead).</p>
-        <div class="v-yakkamon-form">
-          <label>I have ${num("btc", _ykBtc, 'min="0" step="0.001"')} BTC</label>
-          <label>launch in ${num("launch", _ykLaunchWeeks, 'min="2" max="30"')} weeks</label>
-          <label>want ${num("ptsweek", _ykPtsPerWeek, 'min="0" step="10"')} pts/week</label>
-          <label>for ${num("trackw", _ykTrackWeeks, 'min="0" max="29"')} weeks</label>
-        </div>
-        <label class="v-yakkamon-check"><input type="checkbox" ${_ykFarmMode ? "checked" : ""} onchange="_ykToggleFarm(this.checked)"> <b>Stop spending on SFL — funnel the farm's whole output here</b></label>
-        <p class="v-yakkamon-note v-yakkamon-dim">Burn nothing on the farm, withdraw what it earns and deposit it every week on top of the plan. Farm income
-          ${num("farmday", Math.round(_ykFarmPerDay), 'min="0" step="1"')} ${fl}/day${_ykFarmAuto > 0 ? ` (auto: ${fmt1(_ykFarmAuto)} — the same “YOUR INCOME RIGHT NOW” the ROADMAP page shows)` : " — take it from ROADMAP"}.</p>${own}`);
-      h += w("yk-planner");
-      h += card("💰 Deposit calculator — your deposit", `<p class="v-yakkamon-note v-yakkamon-dim" style="margin:0 0 10px">How many points you get and what it really costs you.</p>
-        <div class="v-yakkamon-form">
-          <label>deposit ${num("amount", _ykAmount, 'min="0" step="50"')} $FLOWER</label>
-          <label>week ${num("week", _ykWeek, 'min="1" max="15"')}</label>
-          <label>your buy payback ${num("roi", _ykRoiDays, 'min="1"')} days</label>
-          <label>locked for ${num("lock", _ykLockDays, 'min="1"')} days</label>
-        </div>${own}`);
-      h += w("yk-calculator");
-      h += w("yk-tiers") + w("yk-sources") + w("yk-ranks") + w("yk-eggs") + w("yk-verdict");
-
-      const links = [["yakkamon.com", "https://yakkamon.com/"], ["docs.yakkamon.com", "https://docs.yakkamon.com/"], ["FAQ", "https://docs.yakkamon.com/faq"], ["Deposits", "https://docs.yakkamon.com/pre-registration/flower-deposits"], ["Early access", "https://docs.yakkamon.com/pre-registration/early-access-airdrop"], ["Free mint", "https://docs.yakkamon.com/pre-registration/free-mint"], ["X @yakkamon_game", "https://x.com/yakkamon_game"], ["Discord", "https://discord.gg/yakkamon"], ["GitHub", "https://github.com/yakkamon/yakkamon"]];
-      h += card("Repo &amp; links", `<div class="v-yakkamon-text">
-          <p><b>There is no public code yet.</b> <code>github.com/yakkamon/yakkamon</code> exists but is an <b>empty placeholder</b> (2 commits, just a package.json and a README reading &ldquo;blank landing page project&rdquo;, MIT, 0 stars). Unlike Sunflower Land, which is fully open-source, there is <b>nothing to read</b> here — so none of the mechanics can be verified in source, only taken from marketing. A community site lives at <code>github.com/yakkamon-world/yakkamonworld</code>.</p>
-          <div class="v-yakkamon-chips">${links.map(([l, u]) => `<a class="v-yakkamon-chip" href="${u}" target="_blank" rel="noopener">${l} ↗</a>`).join("")}</div>
-          <p class="v-yakkamon-note v-yakkamon-warn">⚠ <b>Scam warning:</b> the team says their <b>previous X account was compromised</b>. Only <b>@yakkamon_game</b> is official. Never sign anything from a link that did not come from these domains.</p></div>`);
-      h += `<p class="v-yakkamon-note v-yakkamon-dim v-pol-note" style="text-align:center;margin-bottom:12px">Source: yakkamon.com + docs.yakkamon.com, read 8 Aug 2026; rank ladder re-cut 12 Aug 2026; signup counter, leaderboard and prices are live. The bulk-bonus shape is <b>measured off the live board</b>, not interpolated — the four amounts Yakkamon publishes are exact and the rate is flat between them.</p>`;
+      window._wRefresh = () => { _ykFlowerUsd = null; renderYakkamon(); };
+      const ctx = _ykCtx();
+      let h = _wPageHead("🐲 Yakkamon", "Is selling a crafted item worth it? · no farm needed");
+      if (_ykCore) {
+        const s = ctx.settings, fmtN = (n) => n.toLocaleString("en-US");
+        const sel = (k, list, cur, label) => `<select class="v-yakkamon-in" style="width:auto" onchange="_ykSet('${k}',this.value)">${list.map((p, i) => `<option value="${i}"${i === cur ? " selected" : ""}>${label(p)}</option>`).join("")}</select>`;
+        const price = (it) => `<label>${escHTML(it.item)} <input type="number" class="v-yakkamon-in" min="0" step="0.001" value="${escHTML(String((s.prices || {})[it.item] || ""))}" onchange="_ykSet(${escHTML(JSON.stringify(it.item))},this.value)"></label>`;
+        h += `<div class="w-frame pixel-panel v-yakkamon-card"><div class="w-head"><span class="w-title">Your prices</span></div>
+          <div class="v-yakkamon-form">
+            <label>gems ${sel("gemPack", _ykCore.YK_GEM_PACKS, s.gemPack, (p) => `${fmtN(p.gems)} for $${p.usd}`)}</label>
+            <label>coins ${sel("coinPack", _ykCore.YK_COIN_PACKS, s.coinPack, (p) => `${fmtN(p.coins)} for ${fmtN(p.gems)} gems`)}</label>
+          </div>
+          <div class="v-yakkamon-form" style="margin-top:10px">market (cheapest listing, FLOWER): ${_ykCore.YK_RECIPES.map(price).join("")}</div>
+          <p class="v-yakkamon-note v-yakkamon-dim">Prices from the game on 30 Nov 2026 (gems with the Early Access 30% discount). Type the market's “From … each” as it moves — it is remembered in this browser.</p></div>`;
+      }
+      h += typeof __widgets === "undefined" ? _wMissing("yk-sell") : __widgets.renderPage("yk-sell", { data: {}, ctx: _wCtx("yk-sell"), fresh: null });
       app.innerHTML = h;
     }
 
@@ -19341,8 +19129,7 @@ Script.complete();
       dashP2P = {};
       dashRates = { coinsPerSFL: null, gemsPerSFL: null };
       for (const g of Object.keys(_satsCache)) delete _satsCache[g];
-      _ykLive = null;
-      _ykLiveErr = null;
+      _ykFlowerUsd = null;
       _diffTd = null;
       _diffTdError = null;
       _insState = null;

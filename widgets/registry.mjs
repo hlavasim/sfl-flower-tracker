@@ -26,7 +26,7 @@ import { ascensionStatus, ascensionOutlook, ascensionIsland, ascensionSteps } fr
 import { ticketsSummary, ticketsGoal, ticketsToday, ticketsItems, ticketsSchedule, ticketsDecide, ticketsThisAuction, ticketsNextChapter, ticketsHistory, ticketsSources, ticketsReference } from "./tickets.mjs";
 import { worldEffLevel, worldCurrentExpansion, worldReach, worldNodes, worldAscension, worldBanStatus, worldVerified } from "./world-dist.mjs";
 import { worldSummary, worldDataset, worldPriority } from "./world.mjs";
-import { ykLive, ykPlacing, ykFacts, ykPlanner, ykCalculator, ykTiers, ykSources, ykRanks, ykEggs, ykVerdict } from "./yakkamon.mjs";
+import { ykSell } from "./yakkamon.mjs";
 import { specCalendar, specTrades, specSkim, specEggs } from "./speculation.mjs";
 import { decSummary, decColours, decGrow } from "./decorations.mjs";
 // ROADMAP, BUDS, PETS
@@ -83,8 +83,7 @@ export const WIDGETS = {
   [worldSummary.type]: worldSummary, [worldPriority.type]: worldPriority, [worldDataset.type]: worldDataset,
   [worldEffLevel.type]: worldEffLevel, [worldCurrentExpansion.type]: worldCurrentExpansion, [worldReach.type]: worldReach,
   [worldNodes.type]: worldNodes, [worldAscension.type]: worldAscension, [worldBanStatus.type]: worldBanStatus, [worldVerified.type]: worldVerified,
-  [ykLive.type]: ykLive, [ykPlacing.type]: ykPlacing, [ykFacts.type]: ykFacts, [ykPlanner.type]: ykPlanner, [ykCalculator.type]: ykCalculator,
-  [ykTiers.type]: ykTiers, [ykSources.type]: ykSources, [ykRanks.type]: ykRanks, [ykEggs.type]: ykEggs, [ykVerdict.type]: ykVerdict,
+  [ykSell.type]: ykSell,
   [specCalendar.type]: specCalendar, [specTrades.type]: specTrades, [specSkim.type]: specSkim, [specEggs.type]: specEggs,
   [decSummary.type]: decSummary, [decColours.type]: decColours, [decGrow.type]: decGrow,
   // ROADMAP, BUDS, PETS

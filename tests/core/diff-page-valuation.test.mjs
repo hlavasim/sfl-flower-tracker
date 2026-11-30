@@ -98,8 +98,8 @@ function page(opts = {}) {
      // spyMain: a loaded farm, and main() counted instead of run — main() is what re-ran renderDiff.
      ${opts.spyMain ? "cachedFarmData = { farm: {} }; main = function () { window.__mainCalls = (window.__mainCalls || 0) + 1; };" : ""}
      // The page-lifetime caches REFRESH is meant to drop: fill them, read them back.
-     const fillCaches = () => { _satsCache["1d"] = [{ time: 1, value: 200 }]; _dashTdPromise = Promise.resolve({}); _ykLive = { flowerUsd: 0.15, btcUsd: 86000 }; };
-     const readCaches = () => ({ sats: Object.keys(_satsCache).length, dashTd: _dashTdPromise, ykLive: _ykLive,
+     const fillCaches = () => { _satsCache["1d"] = [{ time: 1, value: 200 }]; _dashTdPromise = Promise.resolve({}); _ykFlowerUsd = 0.15; };
+     const readCaches = () => ({ sats: Object.keys(_satsCache).length, dashTd: _dashTdPromise, ykLive: _ykFlowerUsd,
        diffTd: typeof _diffTd === "undefined" ? "n/a" : _diffTd });
      return { renderDiff, refresh, fillCaches, readCaches, api: window };`
   );
@@ -124,7 +124,7 @@ test("F: one section=treasury per Diff load, and the trace arrival repaints with
 });
 
 // F — before: REFRESH cleared the farm and the price maps but kept the dashboard's treasury
-// rates, the SATS/FLOWER series and the Yakkamon FLOWER/BTC prices for the page's lifetime.
+// rates, the SATS/FLOWER series and the Yakkamon FLOWER price for the page's lifetime.
 test("F: REFRESH drops every rate / price cache", async () => {
   const p = page({ spyMain: true });
   await p.renderDiff({ farm: farmAt(0) });
