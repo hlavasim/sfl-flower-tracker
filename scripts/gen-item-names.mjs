@@ -81,6 +81,12 @@ const header = [
   "",
 ].join("\n");
 fs.writeFileSync(dest, `${header}export default ${JSON.stringify(out, null, 1)};\n`);
+// The Azure orderbook collector names catalogue items sfl.world does not know (its nfts feed
+// has no chapter resources: Pig Bristles, Truffle, the beetles). It deploys only the
+// azure-functions directory, so it gets its own copy of the same table.
+const azureDest = path.resolve(here, "../azure-functions/shared/item-names.generated.json");
+fs.writeFileSync(azureDest, `${JSON.stringify({ _generated: "by scripts/gen-item-names.mjs — do not hand-edit", collectibles, wearables }, null, 1)}\n`);
+console.log(`wrote ${azureDest}`);
 
 console.log(`wrote ${dest}`);
 console.log(`  collectibles: ${Object.keys(collectibles).length} ids`);

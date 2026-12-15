@@ -151,3 +151,13 @@ test("cleanup cuts at a day boundary and never retains a second snapshot for a d
   assert.ok(del.includes(`captured_at < ${cutoff}`), "delete uses the same cutoff");
   assert.match(mark, /NOT EXISTS \( SELECT 1 FROM farm_snapshots k WHERE k\.farm_id = s\.farm_id AND k\.is_retained/);
 });
+
+test("pass 1 names items sfl.world does not know from the game's own id table", async () => {
+  cur.pool = obPool();
+  // sfl.world knows nothing (its nfts feed has no chapter resources); 3089 = Pig Bristles.
+  cur.activity = oneReport({ "collectibles-3089": { floor: 0.3, bestOffer: 0.27, listingCount: 5, offerCount: 2 } });
+  await orderbookSnapshot(fakeContext());
+  const up = cur.pool.sqlMatching(/INSERT INTO ob_last/).find((c) => c.params[1] === 3089);
+  assert.ok(up, "ob_last upserted");
+  assert.equal(up.params[2], "Pig Bristles");
+});

@@ -19,6 +19,9 @@
 //
 // `balance` is gone for good: the public view never reports what a particular farm owns, so
 // the column is written null by pass 1 and left untouched by pass 2.
+// sfl.world's nfts feed has no chapter resources (Pig Bristles, Truffle, the beetles…), so
+// names it lacks come from the game's own id table (scripts/gen-item-names.mjs).
+const ITEM_NAMES = require("../shared/item-names.generated.json");
 const { getPool } = require("../shared/db");
 const { fetchNfts, fetchMarketplaceActivity, fetchCollectionItem } = require("../shared/api");
 const { parseItemKey } = require("../shared/market-key");
@@ -222,7 +225,9 @@ module.exports = async function (context) {
              best_offer = EXCLUDED.best_offer, best_listing = EXCLUDED.best_listing,
              spread = EXCLUDED.spread, spread_pct = EXCLUDED.spread_pct,
              offer_count = EXCLUDED.offer_count, listing_count = EXCLUDED.listing_count`,
-          [parsed.collection, parsed.id, (nm && nm.name) || null, (nm && nm.boost_text) || null,
+          [parsed.collection, parsed.id,
+           (nm && nm.name) || (ITEM_NAMES[parsed.collection] || {})[parsed.id] || null,
+           (nm && nm.boost_text) || null,
            m.bestListing, m.lastSale, m.bestOffer, m.bestListing, m.spread, m.spreadPct,
            m.offerCount, m.listingCount]
         );
