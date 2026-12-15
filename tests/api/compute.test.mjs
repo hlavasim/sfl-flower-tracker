@@ -647,3 +647,26 @@ test("section=power prices at MEASURED throughput when snapshots are posted", as
     globalThis.fetch = orig;
   }
 });
+
+test("section=widget reports how many sats one FLOWER buys, to one decimal", async () => {
+  const orig = globalThis.fetch;
+  const nfts = readFileSync(new URL("../fixtures/nfts-sample.json", import.meta.url), "utf8");
+  globalThis.fetch = async (url) => {
+    const u = decodeURIComponent(String(url));
+    if (u.includes("v1/prices")) return { ok: true, status: 200, json: async () => ({ data: { p2p: JSON.parse(p2pText) } }) };
+    if (u.includes("v1/nfts")) return { ok: true, status: 200, json: async () => JSON.parse(nfts) };
+    if (u.includes("exchange-rates")) return { ok: true, status: 200, json: async () => ({ data: { rates: { CZK: "22.5" } } }) };
+    if (u.includes("v1.1/exchange")) return { ok: true, status: 200, json: async () => ({ sfl: { usd: 0.0768 } }) };
+    if (u.includes("BTC-USD")) return { ok: true, status: 200, json: async () => ({ data: { amount: "90000" } }) };
+    return { ok: true, status: 200, json: async () => JSON.parse(fixtureText) };
+  };
+  try {
+    const res = mockRes();
+    await handler({ query: { farm: "155498", section: "widget" } }, res);
+    assert.equal(res._status, 200);
+    // 0.0768 USD / 90 000 USD per BTC × 1e8 sats = 85.33… → 85.3
+    assert.equal(res._json.data.rates.satsPerFlower, 85.3);
+  } finally {
+    globalThis.fetch = orig;
+  }
+});

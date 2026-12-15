@@ -672,10 +672,10 @@ async function _handler(req, res) {
      */
     else if (section === "widget") {
       // The upstream fetches run while the harvests replay (I/O under the CPU-bound replay).
-      const upstream = Promise.all([fetchNfts(), fetchExchange(), fetchUsdCzk()]);
+      const upstream = Promise.all([fetchNfts(), fetchExchange(), fetchUsdCzk(), fetchBtc()]);
       const now = Date.now();
       const { harvests, cache: harvestCache } = await cachedHarvests(farm, Number(farmId), now);
-      const [nftResult, exchange, usdCzk] = await upstream;
+      const [nftResult, exchange, usdCzk, btcUsd] = await upstream;
       const sflUsd = (exchange && (exchange.sfl?.usd || exchange.data?.sfl?.usd)) || 0;
       const kc = (flower) => (flower != null && sflUsd > 0 && usdCzk > 0 ? +(flower * sflUsd * usdCzk).toFixed(2) : null);
       // POWER's price map: the feed plus what it derives (Oil from its production cost).
@@ -710,7 +710,9 @@ async function _handler(req, res) {
         timersOut = farmTimers(farm, G, { harvests: items, now, price, recipeValue });
         for (const t of timersOut.timers) t.czk = kc(t.flower);
       } catch (e) { timersOut = { error: String((e && e.message) || e) }; }
-      data = { now, rates: { sflUsd, usdCzk }, items, pigLevels, recipes, ...timersOut,
+      // satsPerFlower: what one FLOWER buys in BTC satoshis (null without both prices).
+      const satsPerFlower = sflUsd > 0 && btcUsd > 0 ? +((sflUsd / btcUsd) * 1e8).toFixed(1) : null;
+      data = { now, rates: { sflUsd, usdCzk, satsPerFlower }, items, pigLevels, recipes, ...timersOut,
         manualPrices: cavePigs ? cavePigs.manualPrices : null,
         status: { pricesOk: Object.keys(p2p).length > 0, nftsOk: !!nftResult.ok, rateOk: sflUsd > 0 && usdCzk > 0, harvestCache } };
     }
