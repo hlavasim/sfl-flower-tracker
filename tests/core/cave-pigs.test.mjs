@@ -159,3 +159,21 @@ test("the farm's pigs and cave as they stand", () => {
   assert.equal(now.cave.bins.length, 1);
   assert.ok(isFinite(now.pigsNet) && isFinite(now.cave.net));
 });
+
+test("fish, mushrooms and crustaceans make a Slop too, one each (types/pigFeeds.ts)", () => {
+  // L10 favourite Gourmet (80 XP): a Tuna at 0.05 beats a Grape at 0.3; Rich via 1 Anchovy (0.03) beats 6 Eggplant (0.12).
+  const pr = { Grape: 0.3, Eggplant: 0.02, Tuna: 0.05, Anchovy: 0.03, Potato: 0.0002 };
+  const c = ctx(farm(), { prices: pr }), st = sideState(c);
+  const l10 = sideCavePigsNow(c).levels[10].feedPick;
+  assert.deepEqual([l10.slop, l10.crop, l10.cropQty], ["Gourmet Slop", "Tuna", 1]);
+  const l6 = sideCavePigsNow(c).levels[6].feedPick;
+  assert.deepEqual([l6.slop, l6.crop, l6.cropQty], ["Rich Slop", "Anchovy", 1]);
+  // Tier 3 crustaceans (Isopod, Barnacle) and Wild Mushroom are Rich; the other pot catches and Magic Mushroom Gourmet.
+  const only = (item, price) => sideCavePigsNow(ctx(farm(), { prices: { [item]: price } })).levels[10].feedPick.slop;
+  assert.equal(only("Isopod", 0.01), "Rich Slop");
+  assert.equal(only("Wild Mushroom", 0.01), "Rich Slop");
+  assert.equal(only("Lobster", 0.01), "Gourmet Slop");
+  assert.equal(only("Magic Mushroom", 0.01), "Gourmet Slop");
+  assert.equal(only("Weakfish", 0.01), "Gourmet Slop");
+  assert.equal(only("Muskellunge", 0.01), "Rich Slop");
+});

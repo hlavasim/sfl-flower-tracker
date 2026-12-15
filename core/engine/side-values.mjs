@@ -356,11 +356,24 @@ export const SLOP_XP = [   // [from level, XP of Basic / Hearty / Rich / Gourmet
   [6, { "Basic Slop": 10, "Hearty Slop": 20, "Rich Slop": 60, "Gourmet Slop": 30 }],
   [10, { "Basic Slop": 10, "Hearty Slop": 20, "Rich Slop": 30, "Gourmet Slop": 80 }],
 ];
+// types/pigFeeds.ts: every basic fish, Wild Mushroom, Isopod and Barnacle is one Rich Slop; every
+// advanced / expert fish, Magic Mushroom and the other pot catches one Gourmet Slop.
+const slopOne = (names) => Object.fromEntries(names.map((n) => [n, 1]));
+const SLOP_BASIC_FISH = ["Anchovy", "Butterflyfish", "Blowfish", "Clownfish", "Sea Bass", "Sea Horse", "Horse Mackerel",
+  "Halibut", "Squid", "Porgy", "Muskellunge"];
+const SLOP_GOURMET_FISH = ["Red Snapper", "Moray Eel", "Olive Flounder", "Napoleanfish", "Surgeonfish", "Angelfish",
+  "Zebra Turkeyfish", "Ray", "Hammerhead shark", "Barred Knifejaw", "Walleye", "Rock Blackfish", "Tilapia", "Tuna",
+  "Mahi Mahi", "Blue Marlin", "Oarfish", "Football fish", "Sunfish", "Coelacanth", "Parrotfish", "Whale Shark",
+  "Saw Shark", "White Shark", "Cobia", "Trout", "Weakfish"];
+const SLOP_GOURMET_CRUSTACEANS = ["Blue Crab", "Lobster", "Hermit Crab", "Shrimp", "Mussel", "Oyster", "Anemone",
+  "Sea Slug", "Sea Snail", "Garden Eel", "Sea Grapes", "Octopus", "Sea Urchin", "Horseshoe Crab"];
 export const SLOP_CROPS = {
   "Basic Slop": { Sunflower: 800, Potato: 150, Rhubarb: 100, Pumpkin: 60, Zucchini: 60, Carrot: 25, Yam: 25, Cabbage: 15, Broccoli: 15, Soybean: 9 },
   "Hearty Slop": { Beetroot: 15, Pepper: 15, Cauliflower: 8, Parsnip: 5, Tomato: 20, Lemon: 4, Blueberry: 4 },
-  "Rich Slop": { Eggplant: 6, Wheat: 6, Turnip: 6, Corn: 5, Onion: 5, Radish: 5, Kale: 4, Artichoke: 4, Barley: 3, Orange: 3, Apple: 2, Banana: 2 },
-  "Gourmet Slop": { Rice: 1, Olive: 1, Grape: 1, Celestine: 1, Lunara: 1, Duskberry: 1 },
+  "Rich Slop": { Eggplant: 6, Wheat: 6, Turnip: 6, Corn: 5, Onion: 5, Radish: 5, Kale: 4, Artichoke: 4, Barley: 3, Orange: 3, Apple: 2, Banana: 2,
+    ...slopOne([...SLOP_BASIC_FISH, "Wild Mushroom", "Isopod", "Barnacle"]) },
+  "Gourmet Slop": { Rice: 1, Olive: 1, Grape: 1, Celestine: 1, Lunara: 1, Duskberry: 1,
+    ...slopOne([...SLOP_GOURMET_FISH, "Magic Mushroom", ...SLOP_GOURMET_CRUSTACEANS]) },
 };
 const MUD_COAT = 25;                 // lib/animals.ts MUD_COAT_COST, one claim (Vibraphone: two)
 const MUD_XP = 1.25;
