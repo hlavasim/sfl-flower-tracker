@@ -6480,7 +6480,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.18</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.19</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6508,6 +6508,9 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v7.19", items: [
+          { t: "fix", text: "<b>🐷 Pig feed</b> prices the fish the market does not list at one plain reel each (rod + worm over the fish a cast yields, as BUMPKIN's \"reels only\") and crustaceans at their trap, so the pigs now eat Anchovy from L6 and Moray Eel / Olive Flounder from L10 instead of Bananas and Grapes — a far cheaper feed." },
+        ] },
         { ver: "v7.18", items: [
           { t: "fix", text: "<b>🐷 Pig feed</b> now knows every Slop ingredient the game takes — <b>fish, Wild / Magic Mushrooms and crustaceans</b> (one each, a basic fish or Isopod / Barnacle = Rich Slop, the rest Gourmet), so the cheapest feed and the pig numbers use them when they beat crops." },
         ] },
