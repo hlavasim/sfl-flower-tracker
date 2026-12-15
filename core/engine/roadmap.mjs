@@ -38,7 +38,7 @@ import {
 } from "./crop-machine.mjs";
 import { decodeBud, budSetSfl, budBoostText } from "./buds.mjs";
 import { CHAPTER_RESOURCE_PRICES } from "../data/chapter-items.mjs";
-import { SIDE_MODELS, sideValue, sideRankDelta, sideState, pigSlot, farmPigs, caveDay, caveBatch, farmBins, sideCavePigsNow } from "./side-values.mjs";
+import { SIDE_MODELS, sideValue, sideRankDelta, sideState, pigSlot, farmPigs, caveDay, caveBatch, farmBins, sideCavePigsNow, slopFeedPrices } from "./side-values.mjs";
 
 // Deviation 1: the page global, module-scoped. Set before any calc.
 let powerState = null;
@@ -1032,7 +1032,11 @@ function _setRoadmapState(rs) { roadmapState = rs; } // deviation 3: eff arrives
           return cropMachineMix(f2, crops, cm.p2p, cm.er, cm.opts).net;
         };
       }
-      return { farm, prices: prices || roadmapPrices(settings), coinsPerSFL: (exchangeRates && exchangeRates.coinsPerSFL) || 0,
+      const ctxPrices = prices || roadmapPrices(settings), ctxCoins = (exchangeRates && exchangeRates.coinsPerSFL) || 0;
+      let feedPrices = null;
+      return { farm, prices: ctxPrices, coinsPerSFL: ctxCoins,
+        // Fish / crustaceans the market does not price, for the pigs' Slop (built on first use).
+        get feedPrices() { return feedPrices || (feedPrices = slopFeedPrices(farm, ctxPrices, ctxCoins)); },
         coinsFree: roadmapCoinsFree(settings), activity: powerState.sideActivity || null, sflPerXP, xpBoost, animalHarvests, machineNet,
         // A category's net with extra effects minus without (power skills' extra cycles), on the
         // owned setup — the roadmap's own category engine, so costs come with it.

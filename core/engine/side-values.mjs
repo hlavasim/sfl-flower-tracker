@@ -18,6 +18,9 @@
 
 import { FISH_BASE_XP, GAME_FISH_SPELLING, getAgingSaltCost, getAgingMaxXP } from "../data/cooking.mjs";
 import { dashHasVipAccess } from "./gifts-deliveries.mjs";
+import { itemProductionCost } from "./item-value.mjs";
+import { computeFishYieldPerCast } from "./cooking-cost.mjs";
+import { findCollectible } from "../derive/items.mjs";
 
 const DAY_MS = 86400000;
 
@@ -435,14 +438,37 @@ function bundleCost(ctx, b) {
   }
   return v;
 }
-/** The cheapest crop route to one Slop (crops without a price are skipped). */
+/**
+ * What a Slop ingredient the market does not price costs this farm (ctx.feedPrices): a fish is one
+ * plain reel — rod + the cheapest no-chum worm, over the fish a cast yields (BUMPKIN's "reels only")
+ * — and a crustacean its trap and chum. Mushrooms stay unpriced (the cave values them as Slop).
+ */
+export function slopFeedPrices(farm, prices, coinsPerSFL) {
+  const pr = prices || {}, out = {};
+  const extras = {
+    fishReelsOnly: true,
+    fishYieldByTier: { basic: computeFishYieldPerCast(farm, "basic"), advanced: computeFishYieldPerCast(farm, "advanced"),
+      expert: computeFishYieldPerCast(farm, "expert") },
+    freeWaterTraps: findCollectible(farm, "Royal Crab Pot").length > 0,
+  };
+  const skills = (farm && farm.bumpkin && farm.bumpkin.skills) || {};
+  for (const slop of Object.values(SLOP_CROPS)) for (const item of Object.keys(slop)) {
+    if (pr[item] > 0 || item in out) continue;
+    let r = null;
+    try { r = itemProductionCost(item, pr, coinsPerSFL || 0, skills, null, extras); } catch { r = null; }
+    if (r && r.price > 0) out[item] = r.price;
+  }
+  return out;
+}
+/** The cheapest crop route to one Slop (crops without a price are skipped; ctx.feedPrices fills the rest). */
 function slopCost(ctx, slop) { return slopPick(ctx, slop).cost; }
 /** Which crop makes one Slop cheapest: { cost, crop, qty } (cost 0 when none has a price). */
 function slopPick(ctx, slop) {
-  const pr = ctx.prices || {};
+  const pr = ctx.prices || {}, fp = ctx.feedPrices || {};
   let best = { cost: 0, crop: null, qty: 0 };
   for (const [crop, q] of Object.entries(SLOP_CROPS[slop])) {
-    if (pr[crop] > 0 && (!best.crop || q * pr[crop] < best.cost)) best = { cost: q * pr[crop], crop, qty: q };
+    const p = pr[crop] > 0 ? pr[crop] : fp[crop];
+    if (p > 0 && (!best.crop || q * p < best.cost)) best = { cost: q * p, crop, qty: q };
   }
   return best;
 }

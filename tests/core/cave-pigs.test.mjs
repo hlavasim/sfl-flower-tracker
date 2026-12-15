@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert";
-import { sideValue, sideState, pigDay, pigSlot, truffleValue, caveBatch, caveDay, farmPigs, farmBins, sideCavePigsNow, pigBeetle } from "../../core/engine/side-values.mjs";
+import { sideValue, sideState, pigDay, pigSlot, truffleValue, caveBatch, caveDay, farmPigs, farmBins, sideCavePigsNow, pigBeetle, slopFeedPrices } from "../../core/engine/side-values.mjs";
 
 /*
  * Cave Dwellers (game source 2026-11-02): pigs give Truffles for Slop, the cave's Myco Bins dig a
@@ -176,4 +176,21 @@ test("fish, mushrooms and crustaceans make a Slop too, one each (types/pigFeeds.
   assert.equal(only("Magic Mushroom", 0.01), "Gourmet Slop");
   assert.equal(only("Weakfish", 0.01), "Gourmet Slop");
   assert.equal(only("Muskellunge", 0.01), "Rich Slop");
+});
+
+test("fish without a market price feed pigs at one plain reel each; a market price still wins", () => {
+  // The p2p feed has no fish: slopFeedPrices prices them like BUMPKIN's "reels only" (rod + worm / fish per cast).
+  const p2p = { Wood: 0.0135, Stone: 0.0202, Iron: 0.07325, Gold: 0.2705, Leather: 0.073, Egg: 0.0259, Feather: 0.0056,
+    "Merino Wool": 0.009, Sunflower: 0.0003, Potato: 0.0003, Grape: 0.2481, Banana: 0.0226,
+    Rhubarb: 0.0007, Carrot: 0.0015, Zucchini: 0.0007, Pepper: 0.006, Yam: 0.0031, Cabbage: 0.0014 };
+  const fp = slopFeedPrices(farm(), p2p, 1127.85);
+  assert.ok(fp.Anchovy > 0 && fp["Olive Flounder"] > 0, "fish get a reel price");
+  assert.equal(fp.Grape, undefined, "a priced crop is left to the market");
+  const c = ctx(farm(), { prices: p2p, feedPrices: fp });
+  const l10 = sideCavePigsNow(c).levels[10].feedPick;
+  assert.equal(l10.slop, "Gourmet Slop");
+  assert.ok(["Olive Flounder", "Moray Eel"].includes(l10.crop), l10.crop);
+  // A market price beats the fallback.
+  const c2 = ctx(farm(), { prices: { ...p2p, Tuna: 0.001 }, feedPrices: { ...fp, Tuna: 5 } });
+  assert.equal(sideCavePigsNow(c2).levels[10].feedPick.crop, "Tuna");
 });
