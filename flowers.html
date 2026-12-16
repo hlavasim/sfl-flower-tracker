@@ -6480,7 +6480,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.20</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.21</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6508,6 +6508,9 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v7.21", items: [
+          { t: "new", text: "<b>📱 Phone widget data</b> carries <code>balance</code>: the FLOWER on the farm now (<code>flower</code>) and <code>peakPct</code> — the share of the BTC ledger's peak that balance would pay back if withdrawn (the DIFF page's \"% out\" denominator), to three decimals." },
+        ] },
         { ver: "v7.20", items: [
           { t: "new", text: "<b>📱 Phone widget data</b> (section=widget) carries <code>rates.satsPerFlower</code>: how many BTC satoshis one FLOWER buys, to one decimal." },
         ] },

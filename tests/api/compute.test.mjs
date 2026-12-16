@@ -2,6 +2,7 @@ import { test, beforeEach } from "node:test";
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
 import handler, { _clearCacheForTests } from "../../api/compute.mjs";
+import { getPool } from "../../api/_db.js";
 
 const fixtureText = readFileSync(new URL("../fixtures/farm-155498.json", import.meta.url), "utf8");
 const p2pText = readFileSync(new URL("../fixtures/p2p-prices.json", import.meta.url), "utf8");
@@ -668,5 +669,42 @@ test("section=widget reports how many sats one FLOWER buys, to one decimal", asy
     assert.equal(res._json.data.rates.satsPerFlower, 85.3);
   } finally {
     globalThis.fetch = orig;
+  }
+});
+
+test("section=widget shows the farm's FLOWER and what share of the BTC peak it would pay back", async () => {
+  const orig = globalThis.fetch;
+  const nfts = readFileSync(new URL("../fixtures/nfts-sample.json", import.meta.url), "utf8");
+  globalThis.fetch = async (url) => {
+    const u = decodeURIComponent(String(url));
+    if (u.includes("v1/prices")) return { ok: true, status: 200, json: async () => ({ data: { p2p: JSON.parse(p2pText) } }) };
+    if (u.includes("v1/nfts")) return { ok: true, status: 200, json: async () => JSON.parse(nfts) };
+    if (u.includes("exchange-rates")) return { ok: true, status: 200, json: async () => ({ data: { rates: { CZK: "22.5" } } }) };
+    if (u.includes("v1.1/exchange")) return { ok: true, status: 200, json: async () => ({ sfl: { usd: 0.08 } }) };
+    if (u.includes("BTC-USD")) return { ok: true, status: 200, json: async () => ({ data: { amount: "100000" } }) };
+    return { ok: true, status: 200, json: async () => JSON.parse(fixtureText) };
+  };
+  const pool = getPool();
+  const origQuery = pool.query;
+  // ledger: in 0.3, out 0.05, in 0.05 → peak 0.30 ₿
+  pool.query = async (sql) => /btc_transactions/.test(String(sql))
+    ? { rows: [
+        { tx_date: "2026-01-01", direction: "deposit", btc_amount: "0.3", venue: "sfl" },
+        { tx_date: "2026-02-01", direction: "withdrawal", btc_amount: "0.05", venue: "sfl" },
+        { tx_date: "2026-03-01", direction: "deposit", btc_amount: "0.05", venue: "sfl" },
+      ] }
+    : { rows: [] };
+  try {
+    const res = mockRes();
+    await handler({ query: { farm: "155498", section: "widget" } }, res);
+    assert.equal(res._status, 200);
+    const b = res._json.data.balance;
+    // the fixture farm holds 510.3786 FLOWER
+    assert.equal(b.flower, 510.38);
+    // 510.3786 × 0.08 / 100 000 = 0.000408303 ₿ of a 0.30 ₿ peak = 0.136 %
+    assert.equal(b.peakPct, 0.136);
+  } finally {
+    globalThis.fetch = orig;
+    pool.query = origQuery;
   }
 });

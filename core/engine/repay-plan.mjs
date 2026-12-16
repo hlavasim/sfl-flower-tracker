@@ -150,3 +150,24 @@ export function repayPlanStats(plan, transactions, ctx) {
     series, future,
   };
 }
+
+/*
+ * The BTC ledger's PEAK — the high-water mark of the running net (deposits − withdrawals), the
+ * denominator of the DIFF page's RECOVERED "x % out" (flowers.html invAggregate). Same-day rows
+ * take withdrawals first, so a withdraw-and-redeposit day never inflates it; cbBTC rows only date
+ * on-chain BTC and stay out, as on the page.
+ */
+export function ledgerPeakBtc(transactions) {
+  const rank = (t) => (t.direction === "withdrawal" ? 0 : 1);
+  const rows = (transactions || []).filter((t) => t.venue !== "cbbtc")
+    .sort((a, b) => String(a.tx_date).slice(0, 10).localeCompare(String(b.tx_date).slice(0, 10)) || rank(a) - rank(b) ||
+      String(a.created_at).localeCompare(String(b.created_at)));
+  let net = 0, peak = 0;
+  for (const t of rows) {
+    const btc = parseFloat(t.btc_amount) || 0;
+    if (t.direction === "deposit") net += btc;
+    else if (t.direction === "withdrawal") net -= btc;
+    if (net > peak) peak = net;
+  }
+  return peak;
+}

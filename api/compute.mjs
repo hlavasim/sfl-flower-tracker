@@ -712,7 +712,21 @@ async function _handler(req, res) {
       } catch (e) { timersOut = { error: String((e && e.message) || e) }; }
       // satsPerFlower: what one FLOWER buys in BTC satoshis (null without both prices).
       const satsPerFlower = sflUsd > 0 && btcUsd > 0 ? +((sflUsd / btcUsd) * 1e8).toFixed(1) : null;
-      data = { now, rates: { sflUsd, usdCzk, satsPerFlower }, items, pigLevels, recipes, ...timersOut,
+      /*
+       * balance: the FLOWER on the farm now (not the harvests still to collect) and the share of the
+       * BTC ledger's peak it would pay back if withdrawn — the same denominator as the DIFF page's
+       * "x % out". Only that percentage leaves the ledger; null when there is no ledger or no rate.
+       */
+      const flowerBal = parseFloat(farm.balance) || 0;
+      let peakPct = null;
+      try {
+        const [{ ledgerPeakBtc }, { getPool }] = await Promise.all([import("../core/engine/repay-plan.mjs"), import("./_db.js")]);
+        const r = await getPool().query("SELECT tx_date, direction, btc_amount, venue, created_at FROM btc_transactions WHERE farm_id = $1", [Number(farmId)]);
+        const peakBtc = ledgerPeakBtc(r.rows);
+        if (peakBtc > 0 && sflUsd > 0 && btcUsd > 0) peakPct = +((flowerBal * sflUsd / btcUsd) / peakBtc * 100).toFixed(3);
+      } catch { peakPct = null; }
+      const balance = { flower: +flowerBal.toFixed(2), peakPct };
+      data = { now, rates: { sflUsd, usdCzk, satsPerFlower }, balance, items, pigLevels, recipes, ...timersOut,
         manualPrices: cavePigs ? cavePigs.manualPrices : null,
         status: { pricesOk: Object.keys(p2p).length > 0, nftsOk: !!nftResult.ok, rateOk: sflUsd > 0 && usdCzk > 0, harvestCache } };
     }
