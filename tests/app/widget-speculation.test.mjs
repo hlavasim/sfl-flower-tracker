@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
-import { specCalendar, specTrades, specSkim, specEggs, tradeStats, skimStats, eggChart, kitchenWeek, positions, sellPreview, planSell, seasonTarget, buyLimit, resourceTax, feeInfo, shrinePayoff, SPECULATION_WIDGETS } from "../../widgets/speculation.mjs";
+import { specCalendar, specTrades, specSkim, specEggs, tradeStats, skimStats, eggChart, kitchenWeek, positions, sellPreview, planSell, seasonTarget, buyLimit, sellLimit, resourceTax, feeInfo, shrinePayoff, SPECULATION_WIDGETS } from "../../widgets/speculation.mjs";
 import { renderLook, looksFor } from "../../ui/glance-templates.mjs";
 
 // SPECULATION as widgets: the owner-only reads come from the page (ctx.spec), the farm from the store.
@@ -101,6 +101,14 @@ test("buyLimit: the dearest buy that still pays — the expected sell-season pri
   assert.strictEqual(+k.max.toFixed(6), 0.013214);
   assert.strictEqual(+buyLimit(potato, 0.1).even.toFixed(6), 0.001976);   // 0.0021955 × 0.9
   assert.strictEqual(buyLimit(wheat, 0.075), null);
+});
+
+test("sellLimit: the cheapest offer that still pays — your average buy after the fee, with and without a 5 % margin", () => {
+  // 1000 bought at 0.002; 7.5 % fee → break-even 0.002 / 0.925 = 0.002162; +5 % → 0.00227
+  const l = sellLimit({ avg: 0.002 }, 0.075);
+  assert.strictEqual(+l.even.toFixed(6), 0.002162);
+  assert.strictEqual(+l.min.toFixed(6), 0.00227);
+  assert.strictEqual(sellLimit({ avg: 0 }, 0.075), null);
 });
 
 test("resourceTax: the game's resource fee — by island, halved by VIP, minus 2.5 points for an active Trading Shrine", () => {
@@ -203,6 +211,11 @@ test("calendar: your positions — the sell sentence on the button, break-even, 
   // 1000 bought for 2; now 0.0021 × 0.925 × 1000 = 1.9425 → −0.06 (−2.9 %); at a loss → not the green button
   assert.match(card, /class="v-spec-btn ghost" data-act="sell" data-item="Potato" onclick="_specTradeOpen\(this\)">💰 Sell 1,000 · −0\.06 🌸 \(−2\.9 %\)/);
   assert.match(card, /bought 0\.002 · break-even 0\.002162 · now 0\.0021/);
+  // the floor to list at: today's 0.0021 is under break-even → ✗
+  assert.match(card, /🎯 sell from <b>0\.00227<\/b> \(≥ \+5 %\) · break-even 0\.002162 · now <b style="color:var\(--c-red\)">0\.0021 ✗<\/b>/);
+  // the SELL to-do row carries the same floor
+  const sellTodo = html.slice(html.indexOf('class="v-spec-todo sell"'));
+  assert.match(sellTodo.slice(0, sellTodo.indexOf("v-spec-acts")), /🎯 sell from <b>0\.00227<\/b>/);
   assert.match(card, /class="v-spec-track"/);
   // the table shows the logged position next to what the farm holds
   const row = html.slice(html.indexOf('data-i="Potato"><b>Potato'));
@@ -338,6 +351,8 @@ test("the trade dialog saves a partial sale safely: the open remainder first, sa
   // the buy dialog checks the typed price against the ceiling (the farm's fee)
   assert.match(calc, /const lim = m\.buyLimit\(x, d\.fee\)/);
   assert.match(calc, /🎯 Your limit/);
+  assert.match(calc, /const fl0 = m\.sellLimit\(pos, d\.fee\)/);
+  assert.match(calc, /🎯 Your floor/);
   assert.doesNotMatch(calc, /expectedNet/);
   assert.match(src, /Sale price \/ unit — NET, after the fee \(empty = open position\):/);
 });

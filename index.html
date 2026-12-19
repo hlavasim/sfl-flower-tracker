@@ -6586,7 +6586,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.30</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.31</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6614,6 +6614,9 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v7.31", items: [
+          { t: "new", text: "<b>🎯 Sell floor</b> in the SPECULATION calendar, the mirror of the buy limit: the cheapest price a sale of your position still pays at - your average buy grossed up by your fee, with a 5 % margin (and the break-even without it), next to where the sell season usually takes the price. On each position card and SELL to-do (today's price ✓ / ~ / ✗ against it) and live in the Sell dialog as you type the price." },
+        ] },
         { ver: "v7.30", items: [
           { t: "new", text: "<b>🎯 Buy limit</b> in the SPECULATION calendar: the dearest price a buy still pays at - the crop's expected sell-season price after your fee, with a 5 % margin (and the break-even without it). On each BUY in the to-do list (today's price ✓ / ~ / ✗ against it), in the table under the price, and live in the Buy dialog as you type the price - so an offer of 200 at one price and 500 at a dearer one can be checked against it at a glance." },
         ] },
@@ -19987,6 +19990,11 @@ Script.complete();
         const v = m.sellPreview(pos, qty, pr, d.fee);
         h = `You receive <b>${m.fmt(v.proceeds, 2)} ${fl}</b> <span class="v-dim">(net ${m.fmt(v.net, 8)} / unit after your ${m.fmt(d.fee * 100, 1)} % fee, bought for ${m.fmt(v.cost, 2)})</span><br>
           Profit <span class="big" style="color:${col(v.pnl)}">${sg(v.pnl, 2)} ${fl}</span> <b style="color:${col(v.pnl)}">(${m.pct(v.pnlPct, 1)})</b>`;
+        const fl0 = m.sellLimit(pos, d.fee);
+        if (fl0) {
+          const ok = pr >= fl0.min, even = pr >= fl0.even;
+          h += `<br>🎯 Your floor <b>${m.fmt(fl0.min, 6)}</b> <span class="v-dim">(≥ +5 %) · break-even ${m.fmt(fl0.even, 6)}</span> — <b style="color:${ok ? "var(--c-green)" : even ? "var(--c-yellow)" : "var(--c-red)"}">${ok ? "✓ above the floor, worth selling" : even ? "~ under the floor, only a thin margin left" : "✗ under break-even, a loss"}</b>`;
+        }
         if (x && x.signal !== "sell" && target) { const w = m.sellPreview(pos, qty, target, d.fee); h += `<br><span class="v-dim">vs waiting for ${x.sell} (~${m.fmt(target, 6)}): ≈</span> <b style="color:${col(w.pnl)}">${sg(w.pnl, 2)} ${fl}</b> <span class="v-dim">— estimate</span>`; }
         // which lots this closes, oldest first
         let left = qty; const closes = [];

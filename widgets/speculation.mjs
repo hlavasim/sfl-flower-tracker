@@ -154,6 +154,13 @@ export function buyLimit(x, fee) {
   const even = sell * (1 - fee);
   return { sell, even, max: even / (1 + BUY_MARGIN) };
 }
+// The cheapest offer that still pays for a held position: the average buy grossed up by the fee
+// (break-even), and with the same 5 % margin. List at or above min; below even you sell at a loss.
+export function sellLimit(pos, fee) {
+  if (!pos || !(pos.avg > 0)) return null;
+  const even = pos.avg / (1 - fee);
+  return { even, min: even * (1 + BUY_MARGIN) };
+}
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : "?");
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const actBtn = (act, item, label, cls) => `<button type="button" class="v-spec-btn ${cls || act}" data-act="${act}" data-item="${esc(item)}" onclick="_specTradeOpen(this)">${label}</button>`;
@@ -225,6 +232,15 @@ export const specCalendar = {
     }
 
     // B. the positions: what the log says is bought and still open
+    // the price floor for a sale: compare the offers you could list at against it
+    const floorLine = (p, x, price) => {
+      const l = sellLimit(p, fee);
+      if (!l) return "";
+      const ok = price >= l.min, even = price >= l.even, tgt = seasonTarget(x);
+      const col = ok ? "var(--c-green)" : even ? "var(--c-yellow)" : "var(--c-red)";
+      return `<div class="v-spec-small v-spec-limit">🎯 sell from <b>${fmt(l.min, 6)}</b> (≥ +5 %) · break-even ${fmt(l.even, 6)}${price ? ` · now <b style="color:${col}">${fmt(price, 6)} ${ok ? "✓" : even ? "~" : "✗"}</b>` : ""}
+        <span class="v-dim">— list at or above ${fmt(l.min, 6)} for at least +5 % after your ${feePct} % fee${tgt ? `; ${x.sell} prices usually reach ~${fmt(tgt, 6)}` : ""}</span></div>`;
+    };
     const open = pos ? Object.values(pos) : [];
     if (open.length) {
       const rows = open.map((p) => {
@@ -250,6 +266,7 @@ export const specCalendar = {
           <div class="v-spec-pnl" style="color:${tone(pv && pv.pnl)}">${pv ? `${signedFl(pv.pnl, ctx)} <small>(${pct(pv.pnlPct, 1)}) if sold now</small>` : "— <small>no price</small>"}</div>
           ${est ? `<div class="v-spec-est">at ${x.sell} prices ≈ <b style="color:${tone(est.pnl)}">${signedFl(est.pnl, ctx)} (${pct(est.pnlPct, 1)})</b> — estimate</div>` : ""}
           ${track}<div class="v-dim v-spec-small">bought ${fmt(p.avg, 6)} · break-even ${fmt(be, 6)} · now ${fmt(price, 6)}${p.lots.length > 1 ? ` · ${p.lots.length} buys` : ""}</div>
+          ${floorLine(p, x, price)}
           ${x && p.qty > x.maxQtyPerDay ? `<div class="v-dim v-spec-small">≈ ${Math.ceil(p.qty / x.maxQtyPerDay)} days to sell without moving the price</div>` : ""}
           <div class="v-spec-acts">${sellBtn(p, x, pv)}${actBtn("buy", p.item, "🛒 More", "ghost slim")}</div></div>`;
       }).join("") + `</div>`;
@@ -277,7 +294,7 @@ export const specCalendar = {
         return `<div class="v-spec-todo ${buy ? "buy" : "sell"}"><div class="v-spec-todo-t"><b>${buy ? "🛒 BUY" : "💰 SELL"} ${icon(ctx, x.item)}${esc(x.item)}</b>${kChip(x)}
           <div class="v-dim v-spec-small">${buy ? `cheap now (${x.buy}) → sell in ${season(x.sell)} from ${date(x.nextSell)}` : `dear now (${x.sell}), cheap again in ${x.buy} from ${date(x.nextBuy)}`}
           · net <b style="color:var(--c-green)">${pct(x.expectedNet)}</b> / cycle (oos ${pct(x.oosNet)}) · ${fmt(x.price, 6)} ${fl(ctx)} (${pct(x.nowVsTrend)} vs trend)
-          · ${buy ? `the market takes ~<b>${fmt(x.maxQtyPerDay)}</b> / day ≈ <b>${fmt(x.maxFlowerPerDay, 1)}</b> ${fl(ctx)} / day` : `you hold <b>${fmt(p.qty, 4)}</b>`}</div>${buy ? limitLine(x) : ""}</div>
+          · ${buy ? `the market takes ~<b>${fmt(x.maxQtyPerDay)}</b> / day ≈ <b>${fmt(x.maxFlowerPerDay, 1)}</b> ${fl(ctx)} / day` : `you hold <b>${fmt(p.qty, 4)}</b>`}</div>${buy ? limitLine(x) : floorLine(p, x, x.price)}</div>
           <div class="v-spec-acts">${buy ? actBtn("buy", x.item, "🛒 Buy") : sellBtn(p, x, pv)}</div></div>`;
       }).join("") + `</div>`;
     } else {
