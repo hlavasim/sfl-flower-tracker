@@ -11,8 +11,8 @@ const _holdCache = { at: 0, prices: null, egg: null };
 const ALLOWED_FARMS = new Set([155498, 1260204733777858]);
 // A venue is a key the page matches and renders (the WHERE chip) — a short slug, nothing else.
 const VENUE_RE = /^[a-z0-9_-]{1,32}$/;
-// The SPECULATION page is the owner's alone.
-const SPEC_FARMS = new Set([155498]);
+// The SPECULATION page: the owner's farm and Vítek's. Each trade log is keyed by farm_id.
+const SPEC_FARMS = new Set([155498, 1260204733777858]);
 // Crops and fruits the seasonal calendar covers (the p2p feed prices all of them).
 const SPEC_CROPS = ["Sunflower", "Potato", "Rhubarb", "Pumpkin", "Zucchini", "Carrot", "Yam", "Cabbage", "Broccoli", "Soybean",
   "Beetroot", "Pepper", "Cauliflower", "Parsnip", "Eggplant", "Corn", "Onion", "Radish", "Wheat", "Turnip", "Kale", "Artichoke",

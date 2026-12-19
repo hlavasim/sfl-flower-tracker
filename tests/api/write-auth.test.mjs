@@ -139,6 +139,21 @@ test("owner-private reads answer 200 with the token", async () => {
   }
 });
 
+test("SPECULATION is open to Vítek's farm too, and his trade log reads only his farm_id", async () => {
+  const VITEK = "1260204733777858";
+  const seen = [];
+  const prev = pool.query;
+  pool.query = async (sql, params) => { seen.push({ sql, params }); return { rows: [], rowCount: 1 }; };
+  try {
+    assert.equal((await call(farmHistory, { query: { type: "spec", what: "calendar", farm: VITEK } }))._status, 200);
+    assert.equal((await call(farmHistory, { query: { type: "spec", what: "trades", farm: VITEK }, token: TOKEN }))._status, 200);
+    const read = seen.find((q) => /FROM spec_trades/.test(q.sql));
+    assert.ok(read, "the trade log was read");
+    assert.deepEqual(read.params, [Number(VITEK)], "his log, not the owner's");
+    assert.equal((await call(farmHistory, { query: { type: "spec", what: "trades", farm: "42" }, token: TOKEN }))._status, 400);
+  } finally { pool.query = prev; }
+});
+
 test("a disallowed farm still gets its 400/403, not a token prompt", async () => {
   assert.equal((await call(farmHistory, { query: { type: "btc-tx", farm: "42" } }))._status, 400);
   assert.equal((await call(orderbook, { method: "POST", query: { wishlist: "1" }, body: { farm: 42, key: "a:b" } }))._status, 403);

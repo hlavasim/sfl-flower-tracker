@@ -6350,7 +6350,7 @@
         { id: "world", label: "🌍 WORLD" },
       ];
       const overflow = [
-        ...(FARM_ID === "155498" ? [{ id: "speculation", label: "🎲 SPECULATION" }] : []),
+        ...(["155498", "1260204733777858"].includes(FARM_ID) ? [{ id: "speculation", label: "🎲 SPECULATION" }] : []),
         { id: "tickets", label: "🎟️ TICKETS" },
         { id: "leveling", label: "📈 LEVELING" },
         { id: "yakkamon", label: "🐲 YAKKAMON" },
@@ -6480,7 +6480,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.22</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.23</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6508,6 +6508,9 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v7.23", items: [
+          { t: "new", text: "<b>🎲 SPECULATION</b> is open on Vítek's farm too: the seasonal crop calendar (with his stock), his own trade log (kept apart by farm) and skimming to BTC. The Genesis eggs tile stays on the owner's farm only." },
+        ] },
         { ver: "v7.22", items: [
           { t: "fix", text: "<b>🌾 Seasonal crop calendar</b> (SPECULATION) no longer fails with <i>Calendar did not load: 500</i>: it reads one price per crop and day by an index lookup instead of sorting every recorded price change (~620k rows), which ran past the database's 20 s limit under load. Same data, 0.2 s instead of 1.3-1.7 s." },
         ] },
@@ -19308,7 +19311,7 @@ Script.complete();
     const _specIcon = (n) => `<img src="${getItemIcon(n)}" onerror="this.style.display='none'" alt="" style="height:1.2em;vertical-align:-0.25em;margin-right:3px">`;
     let _specEnsured = false;
     function _specCtx() {
-      if (FARM_ID !== "155498") {
+      if (!["155498", "1260204733777858"].includes(FARM_ID)) {
         const no = "the owner's farm only";
         return { spec: { err: { cal: no, trades: no, eggs: no, ledger: no } }, icon: _specIcon, flower: sflIcon("0.8em"), now: Date.now() };
       }
@@ -19333,7 +19336,7 @@ Script.complete();
         get("cal", _specApi("calendar"), (j) => { if (!j || !j.current || !Array.isArray(j.items)) throw new Error((j && j.error) || "invalid answer"); return j; }),
         // Owner-only reads (the write token): refused, the panel shows the error instead of data.
         get("trades", _specApi("trades"), (j) => { if (!j || !Array.isArray(j.trades)) throw new Error((j && j.error) || "invalid answer"); return j.trades; }, (u) => writeFetch(u, undefined, true)),
-        get("eggs", _specApi("eggs"), (j) => { if (!j || !Array.isArray(j.snapshots)) throw new Error((j && j.error) || "invalid answer"); return j.snapshots; }, (u) => writeFetch(u, undefined, true)),
+        FARM_ID !== "155498" ? (_spec.err.eggs = "the owner's eggs only", null) : get("eggs", _specApi("eggs"), (j) => { if (!j || !Array.isArray(j.snapshots)) throw new Error((j && j.error) || "invalid answer"); return j.snapshots; }, (u) => writeFetch(u, undefined, true)),
         // The ledger is an owner-only read; refused, the skim tile shows a 🔒 link instead of 0.
         get("ledger", `/api/farm-history?type=btc-tx&farm=${FARM_ID}`, (j) => j.transactions || [], (u) => writeFetch(u, undefined, true)),
         get("btc", `/api/proxy?url=${encodeURIComponent("https://api.exchange.coinbase.com/products/BTC-USD/stats")}`, (j) => {
@@ -19695,7 +19698,7 @@ Script.complete();
 
     async function renderSpeculation(data) {
       const app = document.getElementById("app");
-      if (FARM_ID !== "155498") {
+      if (!["155498", "1260204733777858"].includes(FARM_ID)) {
         app.innerHTML = _wPageHead("🎲 Speculation") + `<div class="w-frame pixel-panel">This page is private — speculation is for the owner's farm only.</div>`;
         return;
       }
@@ -19711,12 +19714,12 @@ Script.complete();
     function _specRender() {
       const app = document.getElementById("app");
       const data = window._specData || {};
-      let h = _wPageHead("🎲 Speculation", `Farm ${escHTML(FARM_ID)} only · seasonal crop calendar · trade log · skimming to BTC · Genesis eggs`);
+      let h = _wPageHead("🎲 Speculation", `Farm ${escHTML(FARM_ID)} only · seasonal crop calendar · trade log · skimming to BTC${FARM_ID === "155498" ? " · Genesis eggs" : ""}`);
       if (typeof __widgets === "undefined") { app.innerHTML = h + _wMissing("Speculation"); return; }
       const fresh = __wFresh(__store.peek({ res: "farm", farm: FARM_ID }));
       // the calendar and the skim read the farm (stock, balance); the log and the eggs only the owner data
       const frame = (t) => __widgets.renderPage(t, { data: { farm: data.farm }, ctx: _wCtx(t), fresh: t === "spec-calendar" || t === "spec-skim" ? fresh : null });
-      h += frame("spec-calendar") + _specTradeFormHtml() + frame("spec-trades") + frame("spec-skim") + frame("spec-eggs");
+      h += frame("spec-calendar") + _specTradeFormHtml() + frame("spec-trades") + frame("spec-skim") + (FARM_ID === "155498" ? frame("spec-eggs") : "");
       app.innerHTML = h;
     }
     window._specRefresh = async function () { await _specLoad(true); _specRepaint(); };
