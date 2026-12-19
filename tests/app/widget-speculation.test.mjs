@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
-import { specCalendar, specTrades, specSkim, specEggs, tradeStats, skimStats, eggChart, SPECULATION_WIDGETS } from "../../widgets/speculation.mjs";
+import { specCalendar, specTrades, specSkim, specEggs, tradeStats, skimStats, eggChart, kitchenWeek, SPECULATION_WIDGETS } from "../../widgets/speculation.mjs";
 import { renderLook, looksFor } from "../../ui/glance-templates.mjs";
 
 // SPECULATION as widgets: the owner-only reads come from the page (ctx.spec), the farm from the store.
@@ -65,6 +65,46 @@ test("calendar: week chips, signal cards with icons, the coloured season table",
   assert.match(html, /<tr class="w-st-done">[\s\S]*Wheat/);     // unstable dimmed
   assert.match(html, /v-pill v-bad">SELL/);
   assert.doesNotMatch(html, /jaro|léto|podzim|zima|KUPUJ/);
+});
+
+test("kitchen: each faction's fixed 12-week request cycle, anchored on observed weeks", () => {
+  // observed in the game: week of 14 Dec 2026 (and 21 Sep, 12 weeks x 7 earlier)
+  for (const wk of [Date.UTC(2026, 11, 14), Date.UTC(2026, 8, 21)]) {
+    const k = kitchenWeek(wk + 3 * DAY);
+    assert.deepStrictEqual(k.Sunflower, ["Nightshades"]);
+    assert.deepStrictEqual(k.Carrot, ["Goblins"]);
+    assert.deepStrictEqual(k.Pumpkin, ["Sunflorians"]);
+    assert.deepStrictEqual(k.Potato, ["Bumpkins"]);
+  }
+  // week of 23 Nov: Radish/Grape/Egg, Eggplant/Rice/Barley, Kale/Honey/Milk, Parsnip/Olive/Wood
+  const k = kitchenWeek(NOW);
+  assert.deepStrictEqual(k.Kale, ["Sunflorians"]);
+  assert.deepStrictEqual(k.Rice, ["Goblins"]);
+  assert.strictEqual(k.Potato, undefined);
+  assert.deepStrictEqual(kitchenWeek(NOW + 7 * DAY).Cabbage, ["Nightshades"]);
+  // the week turns at Monday 00:00 UTC
+  assert.deepStrictEqual(kitchenWeek(Date.UTC(2026, 10, 29, 23, 59)).Kale, ["Sunflorians"]);
+  assert.strictEqual(kitchenWeek(Date.UTC(2026, 10, 30)).Kale, undefined);
+});
+
+test("calendar: which faction kitchen wants each crop now and next week, with the measured price move", () => {
+  const { html } = specCalendar.view({ farm: FARM }, ctx());
+  assert.match(html, /🍳 Faction kitchens this week: <b>Kale<\/b> \(Sunflorians\)/);
+  assert.match(html, /<th>🍳 kitchen<\/th>/);
+  const kale = html.slice(html.indexOf('data-i="Kale"><b>Kale'));
+  assert.match(kale.slice(0, kale.indexOf("</tr>")), /now: Sunflorians[\s\S]*week before −2 % · request week \+3 %/);
+  const potato = html.slice(html.indexOf('data-i="Potato"><b>Potato'));
+  assert.doesNotMatch(potato.slice(0, potato.indexOf("</tr>")), /now:|next wk:/);
+});
+
+test("calendar: a crop wanted next week gets a buy-now price and the request-week estimate after the fee", () => {
+  // a week earlier Kale is wanted NEXT week (Sunflorians): price 0.01, week before −1.8 %, request week +3.0 %
+  const { html } = specCalendar.view({ farm: FARM }, ctx({ now: NOW - 7 * DAY }));
+  const kale = html.slice(html.indexOf('data-i="Kale"><b>Kale'));
+  const row = kale.slice(0, kale.indexOf("</tr>"));
+  assert.match(row, /next wk: Sunflorians/);
+  // sell ≈ 0.01 × (1 + 0.030 + 0.018) = 0.01048; × 0.9 fee = −5.7 %
+  assert.match(row, /buy now ≤ 0\.01 → request week ~0\.01048 \(\+4\.8 %, after fee −5\.7 %\) · at most ~10\.5 🌸 over the week/);
 });
 
 test("calendar: nothing loaded asks the page to load, an error is shown", () => {

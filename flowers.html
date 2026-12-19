@@ -6480,7 +6480,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.23</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.24</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6508,6 +6508,9 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v7.24", items: [
+          { t: "new", text: "<b>🌾 Seasonal crop calendar</b>: new <b>🍳 kitchen</b> column - which faction kitchen asks for each crop this week and next (each faction runs a fixed 12-week cycle), with the measured price move (week before / request week). A crop wanted next week also gets a buy-now ceiling, the expected request-week price with the result after the fee, and how much the market takes over the week." },
+        ] },
         { ver: "v7.23", items: [
           { t: "new", text: "<b>🎲 SPECULATION</b> is open on Vítek's farm too: the seasonal crop calendar (with his stock), his own trade log (kept apart by farm) and skimming to BTC. The Genesis eggs tile stays on the owner's farm only." },
         ] },

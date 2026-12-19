@@ -33,6 +33,29 @@ function waiting(ctx, key, what) {
   return { empty: `Loading the ${what.toLowerCase()}…` };
 }
 
+// ── faction kitchens ───────────────────────────────────────────────────
+// Each faction's kitchen asks for one of the same 12 sets each week, on a fixed 12-week cycle in its own
+// order (observed: Nightshades every week since Feb 2026, all four over Sep–Dec 2026). The week turns
+// Monday 00:00 UTC; index 0 = the week of 21 Sep 2026.
+const KITCHEN_ANCHOR = Date.UTC(2026, 8, 21);
+const KITCHEN_SETS = [["Sunflower", "Tomato", "Leather"], ["Eggplant", "Rice", "Barley"], ["Soybean", "Apple", "Honey"], ["Potato", "Rice", "Oil"],
+  ["Carrot", "Lemon", "Feather"], ["Cauliflower", "Blueberry", "Olive"], ["Parsnip", "Olive", "Wood"], ["Beetroot", "Banana", "Grape"],
+  ["Pumpkin", "Egg", "Wool"], ["Radish", "Grape", "Egg"], ["Cabbage", "Orange", "Rice"], ["Kale", "Honey", "Milk"]];
+const KITCHEN_ORDER = {
+  Nightshades: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], Goblins: [4, 9, 7, 8, 0, 10, 11, 2, 3, 1, 5, 6],
+  Sunflorians: [8, 6, 5, 0, 3, 7, 9, 10, 4, 11, 2, 1], Bumpkins: [3, 11, 10, 4, 8, 2, 1, 5, 0, 6, 7, 9],
+};
+// Measured Feb–Dec 2026 (price vs its 28-day trend, season effect removed, ~14 request weeks each):
+// [week before the request, the request week]; only items where one of them was significant (|t| ≥ 2).
+const KITCHEN_IMPACT = { Cabbage: [-0.059, 0.058], Beetroot: [-0.036, 0.032], Cauliflower: [-0.040, 0.032], Radish: [-0.020, 0.031],
+  Kale: [-0.018, 0.030], Parsnip: [-0.022, 0.028], Soybean: [-0.029, 0.026], Orange: [-0.042, 0.019], Apple: [-0.022, 0.013], Blueberry: [-0.036, 0.005] };
+// item → the factions asking for it in the week that contains ms
+export function kitchenWeek(ms) {
+  const i = ((Math.floor((ms - KITCHEN_ANCHOR) / (7 * 86400000)) % 12) + 12) % 12, out = {};
+  for (const [f, order] of Object.entries(KITCHEN_ORDER)) for (const it of KITCHEN_SETS[order[i]]) (out[it] = out[it] || []).push(f);
+  return out;
+}
+
 // ── 1. the seasonal crop calendar ──────────────────────────────────────
 export const specCalendar = {
   type: "spec-calendar",
@@ -57,6 +80,22 @@ export const specCalendar = {
     const badge = (x) => x.signal === "buy" ? pill("BUY", "idle") : x.signal === "sell" ? pill("SELL", "bad")
       : x.signal === "hold" ? `<span class="v-dim">hold / wait</span>` : `<span class="v-dim">noise</span>`;
     const act = c.items.filter((x) => x.signal === "buy" || x.signal === "sell");
+    const kNow = kitchenWeek(now), kNext = kitchenWeek(now + 7 * 86400000);
+    const kList = (k) => c.items.filter((x) => k[x.item]).map((x) => `<b>${esc(x.item)}</b> (${k[x.item].join(", ")})`).join(", ") || "none of these crops";
+    const kCell = (x) => {
+      const imp = KITCHEN_IMPACT[x.item], n = kNow[x.item], nx = kNext[x.item];
+      if (!n && !nx) return `<td class="v-dim">—</td>`;
+      let t = [n ? `now: ${n.join(", ")}` : "", nx ? `next wk: ${nx.join(", ")}` : ""].filter(Boolean).join("<br>");
+      if (imp) {
+        t += `<br><span class="v-dim">week before ${pct(imp[0])} · request week ${pct(imp[1])}</span>`;
+        // the week before is the dip: buy now at today's price at most, sell into the request week
+        if (nx && !n && x.price) {
+          const up = imp[1] - imp[0], sell = x.price * (1 + up);
+          t += `<br><span class="v-dim">buy now ≤ ${fmt(x.price, 6)} → request week ~${fmt(sell, 6)} (${pct(up, 1)}, after fee ${pct((1 + up) * (1 - SPEC_FEE) - 1, 1)}) · at most ~${fmt(x.maxFlowerPerDay * 7, 1)} ${fl(ctx)} over the week</span>`;
+        }
+      }
+      return `<td class="nw">${t}</td>`;
+    };
     let h = `<div class="v-dim v-spec-note">The game turns the season every week (Monday 00:00 UTC) and crops only grow in some of them, so supply and price swing in a 28-day cycle. Colour = how much dearer (<span style="color:var(--c-red)">red</span>) or cheaper (<span style="color:var(--c-blue)">blue</span>) the crop is in that season than its own trend. A signal shows only for crops whose pattern held <b>in both halves of the history</b> (stable) with a net return above 5 % after the ${Math.round(SPEC_FEE * 100)} % fee. “Max / day” = a tenth of what trades daily — more and you move the price yourself.</div>`;
     h += `<div class="v-spec-weeks">${c.weeks.map((w, i) => `<div class="v-spec-week${i === 0 ? " on" : ""}"><span>${i === 0 ? "NOW" : "from " + date(w.start)}</span><b>${season(w.season)}</b></div>`).join("")}</div>`;
     h += `<div class="v-spec-line">It is <b>${season(cur)}</b> now, the next season in <b>${days} d</b> (${date(nextChange)}).</div>`;
@@ -73,8 +112,9 @@ export const specCalendar = {
     } else {
       h += `<div class="v-dim v-spec-line">No stable crop is in its buying or selling season this week — wait for the next one.</div>`;
     }
+    h += `<div class="v-spec-line">🍳 Faction kitchens this week: ${kList(kNow)} · next week: ${kList(kNext)}. A requested crop trades a few % above its trend that week and below it the week before (measured since Feb 2026) — a small edge next to the ${Math.round(SPEC_FEE * 100)} % fee.</div>`;
     h += `<div class="v-spec-scroll"><table class="w-table v-spec-table"><tr><th>crop</th>${SEASONS.map((s) => `<th class="v-spec-c${s === cur ? " v-spec-cur" : ""}">${season(s)}${s === cur ? " ◀" : ""}</th>`).join("")}
-      <th>buy → sell</th><th class="r">net / cycle</th><th class="r">out of sample</th><th>signal</th><th>next buy / sell</th><th class="r">price</th><th class="r">held</th><th class="r">max / day</th></tr>`;
+      <th>buy → sell</th><th class="r">net / cycle</th><th class="r">out of sample</th><th>signal</th><th>next buy / sell</th><th class="r">price</th><th class="r">held</th><th class="r">max / day</th><th>🍳 kitchen</th></tr>`;
     for (const x of c.items) {
       h += `<tr${x.stable ? "" : ` class="w-st-done"`}>
         <td><div class="v-name">${icon(ctx, x.item)}<b>${esc(x.item)}</b>${x.stable ? ` <span title="the pattern held in both halves of the history" style="color:var(--c-green)">✓</span>` : ""}</div></td>
@@ -86,7 +126,7 @@ export const specCalendar = {
         <td class="nw">🛒 ${date(x.nextBuy)} · 💰 ${date(x.nextSell)}</td>
         <td class="r">${fmt(x.price, 6)}</td>
         <td class="r">${fmt(count(inv, x.item))}</td>
-        <td class="r nw">${fmt(x.maxQtyPerDay)}<br><span class="v-dim">${fmt(x.maxFlowerPerDay, 1)} ${fl(ctx)}</span></td></tr>`;
+        <td class="r nw">${fmt(x.maxQtyPerDay)}<br><span class="v-dim">${fmt(x.maxFlowerPerDay, 1)} ${fl(ctx)}</span></td>${kCell(x)}</tr>`;
     }
     h += `</table></div><div class="v-dim v-spec-note">Prices = the tracker's p2p feed since 24 Feb 2026 (daily). “Net / cycle” = the whole history, “out of sample” = the rule set on the first half and measured on the second. Volume = the last 28 days of the marketplace. The ${Math.round(SPEC_FEE * 100)} % fee is on the sale only. The past is no guarantee — new recipes or a chapter can change the pattern.</div>`;
     return { html: h };
