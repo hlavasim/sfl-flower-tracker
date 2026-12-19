@@ -6480,7 +6480,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.21</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.22</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6508,6 +6508,9 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v7.22", items: [
+          { t: "fix", text: "<b>🌾 Seasonal crop calendar</b> (SPECULATION) no longer fails with <i>Calendar did not load: 500</i>: it reads one price per crop and day by an index lookup instead of sorting every recorded price change (~620k rows), which ran past the database's 20 s limit under load. Same data, 0.2 s instead of 1.3-1.7 s." },
+        ] },
         { ver: "v7.21", items: [
           { t: "new", text: "<b>📱 Phone widget data</b> carries <code>balance</code>: the FLOWER on the farm now (<code>flower</code>) and <code>peakPct</code> — the share of the BTC ledger's peak that balance would pay back if withdrawn (the DIFF page's \"% out\" denominator), to three decimals." },
         ] },
