@@ -33,14 +33,21 @@ export function feeInfo(farm, now = Date.now()) {
 export const resourceTax = (farm, now) => { const f = feeInfo(farm, now); return f ? f.fee : null; };
 // What a Trading Shrine costs at p2p prices, and the resource sales over its 30 days that its 2.5 points pay back.
 const SHRINE_RECIPE = { Acorn: 15, Moonfur: 5, Obsidian: 3 };
+// Acorn does not trade: a pet fetches it for 100 energy where these tradable pet resources take 200
+// (sunflower-land PET_RESOURCES), so one Acorn is worth half of one of them — their median price.
+const PET_200 = ["Ruffroot", "Chewed Bone", "Heart leaf", "Frost Pebble", "Wild Grass", "Ribbon", "Dewberry"];
 export function shrinePayoff(p2p) {
+  const priceOf = (item) => { const r = (p2p || []).find((x) => x.item_name === item); return r && Number(r.price) > 0 ? Number(r.price) : null; };
+  const pet = PET_200.map(priceOf).filter((v) => v != null).sort((a, b) => a - b);
+  const median = pet.length ? (pet.length % 2 ? pet[(pet.length - 1) / 2] : (pet[pet.length / 2 - 1] + pet[pet.length / 2]) / 2) : null;
+  const acorn = priceOf("Acorn") ?? (median != null ? Math.round((median / 2) * 1e6) / 1e6 : null);
   let cost = 0; const unpriced = [];
   for (const [item, n] of Object.entries(SHRINE_RECIPE)) {
-    const r = (p2p || []).find((x) => x.item_name === item), pr = r ? Number(r.price) : 0;
-    if (pr > 0) cost += n * pr; else unpriced.push(`${n} ${item}`);
+    const pr = item === "Acorn" ? acorn : priceOf(item);
+    if (pr != null) cost += n * pr; else unpriced.push(`${n} ${item}`);
   }
   cost = Math.round(cost * 100) / 100;
-  return { cost, volume: Math.round(cost / 0.025), unpriced };
+  return { cost, volume: Math.round(cost / 0.025), unpriced, acorn };
 }
 const SEASONS = ["spring", "summer", "autumn", "winter"];
 const SEASON_ICON = { spring: "🌱", summer: "☀️", autumn: "🍂", winter: "❄️" };
@@ -205,7 +212,7 @@ export const specCalendar = {
       const sold = (spec.trades || []).filter((t) => t.currency === "FLOWER" && t.sell_price != null && Date.parse(day(t.sell_date)) >= since)
         .reduce((a, t) => a + (Number(t.qty) * Number(t.sell_price)) / (1 - fee), 0);
       h += `<div class="v-spec-fee">🏷 Your resource fee <b>${feePct} %</b> — ${esc(fi.island)} ${fmt(fi.base * 100, 1)} %${fi.vip ? ", VIP halves it" : ""}${fi.shrineUntil ? `, Trading Shrine −2.5 until ${date(fi.shrineUntil)}` : ""}
-        <span class="v-dim">· 🛕 Trading Shrine (−2.5 points for 30 days): ${sp.cost ? `≈ ${fmt(sp.cost)} ${fl(ctx)}` : "?"}${sp.unpriced.length ? ` + ${sp.unpriced.join(" + ")}` : ""} → pays off above <b>~${fmt(sp.volume)} ${fl(ctx)}</b> of resource sales in 30 days${spec.trades ? ` · your logged sales, last 30 days: ~${fmt(sold, 1)} ${fl(ctx)}` : ""}</span></div>`;
+        <span class="v-dim">· 🛕 Trading Shrine (−2.5 points for 30 days): ${sp.cost ? `≈ ${fmt(sp.cost)} ${fl(ctx)}` : "?"}${sp.acorn != null ? ` <span title="5 Moonfur + 3 Obsidian at p2p + 15 Acorn at ~${fmt(sp.acorn, 3)} each (Acorn does not trade: a pet fetches it for half the energy of a tradable pet resource, so half their median price)">ⓘ</span>` : ""}${sp.unpriced.length ? ` + ${sp.unpriced.join(" + ")}` : ""} → pays off above <b>~${fmt(sp.volume)} ${fl(ctx)}</b> of resource sales in 30 days${spec.trades ? ` · your logged sales, last 30 days: ~${fmt(sold, 1)} ${fl(ctx)}` : ""}</span></div>`;
     }
 
     // B. the positions: what the log says is bought and still open

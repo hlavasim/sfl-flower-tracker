@@ -111,12 +111,16 @@ test("fee line: where the fee comes from and the 30-day resource sales a Trading
   const T = Date.UTC(2026, 11, 19);
   const f = feeInfo({ island: { type: "volcano" }, vip: { expiresAt: T + DAY } }, T);
   assert.deepStrictEqual(f, { fee: 0.075, island: "volcano", base: 0.15, vip: true, shrineUntil: null });
-  // 5 Moonfur × 3 + 3 Obsidian × 15 = 60 FLOWER; Acorn does not trade → listed apart; 60 / 0.025 = 2,400
-  const p2p = [{ item_name: "Moonfur", price: 3 }, { item_name: "Obsidian", price: 15 }];
-  assert.deepStrictEqual(shrinePayoff(p2p), { cost: 60, volume: 2400, unpriced: ["15 Acorn"] });
+  // Acorn does not trade: a pet fetches it for 100 energy, half of a 200-energy pet resource → half their median
+  // (0.40, 0.44, 0.48 → 0.44 → Acorn 0.22). 5 Moonfur × 3 + 3 Obsidian × 15 + 15 Acorn × 0.22 = 63.3 → / 0.025 = 2,532
+  const p2p = [{ item_name: "Moonfur", price: 3 }, { item_name: "Obsidian", price: 15 },
+    { item_name: "Ruffroot", price: 0.48 }, { item_name: "Ribbon", price: 0.40 }, { item_name: "Wild Grass", price: 0.44 }];
+  assert.deepStrictEqual(shrinePayoff(p2p), { cost: 63.3, volume: 2532, unpriced: [], acorn: 0.22 });
+  // no pet resource priced either: Acorn stays unpriced and is named
+  assert.deepStrictEqual(shrinePayoff(p2p.slice(0, 2)), { cost: 60, volume: 2400, unpriced: ["15 Acorn"], acorn: null });
   const { html } = specCalendar.view({ farm: FARM }, ctx({ spec: { ...SPEC, p2p: [...SPEC.p2p, ...p2p] } }));
   assert.match(html, /🏷 Your resource fee <b>7\.5 %<\/b> — volcano 15 %, VIP halves it/);
-  assert.match(html, /🛕 Trading Shrine \(−2\.5 points for 30 days\): ≈ 60 🌸 \+ 15 Acorn → pays off above <b>~2,400 🌸<\/b> of resource sales in 30 days/);
+  assert.match(html, /🛕 Trading Shrine \(−2\.5 points for 30 days\): ≈ 63 🌸 <span title="[^"]*15 Acorn at ~0\.22 each[^"]*">ⓘ<\/span> → pays off above <b>~2,532 🌸<\/b> of resource sales in 30 days/);
   // the log's sales in the last 30 days (Kale 100 × 0.012 net on 1 Nov is within 30 days of 26 Nov), as listed (gross)
   assert.match(html, /your logged sales, last 30 days: ~1\.3 🌸/);
 });

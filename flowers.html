@@ -6586,7 +6586,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.28</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.29</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6614,6 +6614,9 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v7.29", items: [
+          { t: "fix", text: "<b>🛕 Trading Shrine</b> cost (SPECULATION calendar) now includes its 15 Acorn: Acorn does not trade, but a pet fetches it for 100 energy where the tradable pet resources take 200, so it is valued at half their median p2p price (ⓘ shows the breakdown)." },
+        ] },
         { ver: "v7.28", items: [
           { t: "fix", text: "<b>🎲 SPECULATION</b> uses the farm's real resource fee instead of a flat 10 %: the game's rule - by island (Petal Paradise 55 %, Desert 25 %, Volcano / Swamp / later islands 15 %), halved by VIP, 2.5 points off while a Trading Shrine stands. Signals, net / cycle, positions, the trade log's open values, the kitchen tip and the Buy / Sell dialog all follow it (7.5 % on a VIP volcano or crystal farm), and it switches by itself when VIP runs out." },
           { t: "new", text: "<b>🌾 Calendar</b>: a fee line - where your fee comes from, and what a <b>🛕 Trading Shrine</b> costs (5 Moonfur + 3 Obsidian at p2p, + 15 Acorn) against the resource sales over its 30 days that its 2.5 points pay back, next to your logged sales of the last 30 days." },
