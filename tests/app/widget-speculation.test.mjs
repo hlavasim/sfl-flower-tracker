@@ -357,6 +357,20 @@ test("the trade dialog saves a partial sale safely: the open remainder first, sa
   assert.match(src, /Sale price \/ unit — NET, after the fee \(empty = open position\):/);
 });
 
+test("trade dialog on a phone: scrolls inside the screen, compact two columns, the buy asks quantity and total first", () => {
+  const src = readFileSync(new URL("../../flowers.html", import.meta.url), "utf8");
+  const dlg = src.slice(src.indexOf("async function _specTradeDialog("), src.indexOf("window._specTradeCalc = function"));
+  // a bulk buy is known by what it cost: total paid sits right after the quantity, the unit price below
+  assert.ok(dlg.indexOf('id="sd-qty"') < dlg.indexOf('id="sd-total"') && dlg.indexOf('id="sd-total"') < dlg.indexOf('id="sd-price"'));
+  const css = src.slice(src.indexOf("/* SPECULATION widgets ("), src.indexOf("</style>", src.indexOf("/* SPECULATION widgets (")));
+  // the overlay scrolls (the keyboard takes half the screen) and the form never outgrows it
+  assert.match(css, /\.v-spec-modal \{[^}]*overflow-y: auto/);
+  assert.match(css, /\.v-spec-dlg \{[^}]*max-height: calc\(100dvh - 24px\)[^}]*overflow-y: auto/);
+  const mobile = css.slice(css.indexOf("@media (max-width: 640px)"));
+  assert.doesNotMatch(mobile, /\.v-spec-dlg \.v-spec-dlg-g \{ grid-template-columns: 1fr; \}/, "no one-column stretch on a phone");
+  assert.match(mobile, /\.v-spec-modal \{[^}]*align-items: flex-start/);
+});
+
 test("the buy dialog takes the total paid too: total ÷ quantity is the price per unit, and the other way", () => {
   const src = readFileSync(new URL("../../flowers.html", import.meta.url), "utf8");
   const dlg = src.slice(src.indexOf("async function _specTradeDialog("), src.indexOf("window._specTradeCalc = function"));
