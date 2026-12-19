@@ -30,6 +30,34 @@ test("calendar reads one price per item per UTC day, by one index probe per day,
   assert.match(sql, /price > 0/);
 });
 
+test("calendar covers every tradable resource (the game's TRADE_LIMITS), not just crops; new ones without p2p ticks use the market's daily floor", async () => {
+  const DAY = 86400000, t0 = Date.UTC(2026, 9, 23);
+  const fake = usePool((sql, params) => {
+    if (/FROM price_changes/.test(sql)) return [];   // nothing in the p2p feed history
+    if (/SELECT item_id, \(EXTRACT/.test(sql))          // the daily floor for the rest
+      return params[0].includes(3090) ? Array.from({ length: 60 }, (_, i) => ({ item_id: 3090, t: String(t0 + i * DAY), price: 0.05 + (i % 28 < 7 ? 0.01 : 0) })) : [];
+    return [];
+  });
+  const res = mockRes();
+  await handler({ method: "GET", query: { type: "spec", what: "calendar", farm: "155498" } }, res);
+  const names = fake.sqlMatching(/FROM price_changes/)[0].params[0];
+  for (const n of ["Wood", "Stone", "Iron", "Gold", "Crimstone", "Milk", "Wool", "Merino Wool", "Green Beetle", "Pig Bristles", "Truffle", "Heart Leaf", "Potato"])
+    assert.ok(names.includes(n), n);
+  assert.ok(!names.includes("Heart leaf"), "the p2p feed spells it Heart Leaf");
+  const fb = fake.sqlMatching(/SELECT item_id, \(EXTRACT/)[0];
+  assert.match(fb.sql.replace(/\s+/g, " "), /FROM marketplace_daily WHERE collection = 'collectibles' AND item_id = ANY\(\$1\) AND floor > 0/);
+  assert.ok(fb.params[0].includes(3090) && fb.params[0].includes(601), "items with no p2p history (Truffle, here Wood too) fall back");
+  assert.ok(res._json.items.some((x) => x.item === "Truffle" && x.days >= 56), "Truffle is in the calendar from the floor history");
+});
+
+test("buildSeasonCalendar lists what is too new for a pattern (under two cycles) instead of dropping it silently", () => {
+  const DAY = 86400000, t0 = Date.UTC(2026, 9, 1);
+  const pts = (n) => Array.from({ length: n }, (_, i) => [t0 + i * DAY, 1 + (i % 28) / 100]);
+  const c = buildSeasonCalendar({ Old: pts(80), "Pig Bristles": pts(40) }, { now: t0 + 80 * DAY });
+  assert.deepEqual(c.items.map((x) => x.item), ["Old"]);
+  assert.deepEqual(c.tooNew, [{ item: "Pig Bristles", days: 40 }]);
+});
+
 test("calendar takes the farm's resource fee (&fee=), bounded; without it 10 %", async () => {
   usePool(() => []);
   const call = async (fee) => { const res = mockRes(); await handler({ method: "GET", query: { type: "spec", what: "calendar", farm: "155498", ...(fee === undefined ? {} : { fee }) } }, res); return res; };

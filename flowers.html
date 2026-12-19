@@ -6596,7 +6596,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.32</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.33</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6624,6 +6624,9 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v7.33", items: [
+          { t: "new", text: "<b>🌾 SPECULATION calendar covers every tradable resource</b>, not just the 32 crops: all 67 the game counts as resources (its trade limits - the items that pay the resource fee): wood, stone, iron, gold, crimstone, salt, eggs, feathers, honey, milk, leather, wool, merino wool, the pet resources, baits, the beetles, Pig Bristles and Truffle. Each gets the same season pattern, stability test, signal, buy limit and sell floor; most non-crops show no pattern (Merino Wool and Crimson Baitfish do). The Chapter 16 items the p2p feed never priced use the marketplace's daily floor; ones with under 56 days of prices are listed as too new." },
+        ] },
         { ver: "v7.32", items: [
           { t: "fix", text: "<b>🎲 SPECULATION</b> Buy / Sell dialog on a phone: it scrolls inside the screen (the keyboard no longer hides the fields or the button), stays a compact two-column dialog instead of a stretched one, and the buy asks <b>quantity and total paid</b> first, the price per unit under them; number keypad on the fields." },
         ] },

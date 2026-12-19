@@ -13,10 +13,16 @@ const ALLOWED_FARMS = new Set([155498, 1260204733777858]);
 const VENUE_RE = /^[a-z0-9_-]{1,32}$/;
 // The SPECULATION page: the owner's farm and Vítek's. Each trade log is keyed by farm_id.
 const SPEC_FARMS = new Set([155498, 1260204733777858]);
-// Crops and fruits the seasonal calendar covers (the p2p feed prices all of them).
+// Every tradable resource the seasonal calendar covers: the game's TRADE_LIMITS (sunflower-land
+// src/features/game/actions/tradeLimits.ts) — the items that pay the resource fee. Spelled as the
+// p2p feed spells them ("Heart Leaf"; the game writes "Heart leaf").
 const SPEC_CROPS = ["Sunflower", "Potato", "Rhubarb", "Pumpkin", "Zucchini", "Carrot", "Yam", "Cabbage", "Broccoli", "Soybean",
   "Beetroot", "Pepper", "Cauliflower", "Parsnip", "Eggplant", "Corn", "Onion", "Radish", "Wheat", "Turnip", "Kale", "Artichoke",
-  "Barley", "Tomato", "Lemon", "Blueberry", "Orange", "Apple", "Banana", "Rice", "Olive", "Grape"];
+  "Barley", "Saltwort", "Crystal Leaf", "Tomato", "Lemon", "Blueberry", "Orange", "Apple", "Banana", "Celestine", "Lunara",
+  "Duskberry", "Grape", "Rice", "Olive", "Wood", "Stone", "Iron", "Gold", "Crimstone", "Salt", "Egg", "Feather", "Honey", "Milk",
+  "Leather", "Wool", "Merino Wool", "Ruffroot", "Chewed Bone", "Heart Leaf", "Frost Pebble", "Wild Grass", "Ribbon", "Dewberry",
+  "Moonfur", "Capsule Bait", "Umbrella Bait", "Crimson Baitfish", "Green Beetle", "Blue Beetle", "Pink Beetle", "Amber Beetle",
+  "Pig Bristles", "Truffle"];
 
 /*
  * include=game_value — the part of game_data a farm VALUATION reads, instead of the whole
@@ -84,10 +90,23 @@ async function handleSpec(pool, req, res) {
         ORDER BY i.item_name, p.t`, [SPEC_CROPS]);
     const daily = {};
     for (const r of rows) (daily[r.item_name] = daily[r.item_name] || []).push([Number(r.t), Number(r.price)]);
-    // Traded volume over the last 28 days. marketplace_daily is cumulative per item, so the
-    // window's quantity/volume is last minus first; resources trade under "collectibles".
+    // Resources trade under "collectibles"; the game spells a few differently (Heart leaf).
     const idOf = {};
-    for (const [id, name] of Object.entries(ITEM_NAMES.collectibles || {})) if (SPEC_CROPS.includes(name)) idOf[name] = parseInt(id, 10);
+    const lc = Object.fromEntries(SPEC_CROPS.map((n) => [n.toLowerCase(), n]));
+    for (const [id, name] of Object.entries(ITEM_NAMES.collectibles || {})) if (lc[String(name).toLowerCase()]) idOf[lc[String(name).toLowerCase()]] = parseInt(id, 10);
+    // Items the p2p collector never priced (the Chapter 16 beetles, Pig Bristles, Truffle) get the
+    // marketplace's daily floor instead — one row per day, at noon UTC.
+    const missing = SPEC_CROPS.filter((n) => !daily[n] && idOf[n] != null);
+    if (missing.length) {
+      const nameOfId = Object.fromEntries(missing.map((n) => [idOf[n], n]));
+      const fb = await pool.query(
+        `SELECT item_id, (EXTRACT(EPOCH FROM date::timestamp) * 1000)::bigint + 43200000 AS t, floor AS price
+           FROM marketplace_daily WHERE collection = 'collectibles' AND item_id = ANY($1) AND floor > 0
+          ORDER BY item_id, date`, [missing.map((n) => idOf[n])]);
+      for (const r of fb.rows) { const n = nameOfId[r.item_id]; if (n) (daily[n] = daily[n] || []).push([Number(r.t), Number(r.price)]); }
+    }
+    // Traded volume over the last 28 days. marketplace_daily is cumulative per item, so the
+    // window's quantity/volume is last minus first.
     const ids = Object.values(idOf);
     const liq = {};
     if (ids.length) {

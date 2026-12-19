@@ -78,6 +78,13 @@ test("calendar: season hero, a compact to-do list, the season table split stable
   assert.doesNotMatch(html, /jaro|léto|podzim|zima|KUPUJ/);
 });
 
+test("calendar: every tradable resource, not only crops; the ones too new for a pattern are named", () => {
+  const { html } = specCalendar.view({ farm: FARM }, ctx({ spec: { ...SPEC, cal: { ...CAL, tooNew: [{ item: "Pig Bristles", days: 40 }, { item: "Blue Beetle", days: 55 }] } } }));
+  assert.match(html, /All resources <span class="v-dim">— 2 stable/);
+  assert.match(html, /<th class="v-spec-crop">resource<\/th>/);
+  assert.match(html, /Too new for a pattern \(under 56 days of prices\): <b>Pig Bristles<\/b> 40 d · <b>Blue Beetle<\/b> 55 d/);
+});
+
 test("calendar: a SELL signal with nothing logged is one dim line, not a card", () => {
   const { html } = specCalendar.view({ farm: FARM }, ctx({ spec: { ...SPEC, trades: [] } }));
   assert.doesNotMatch(html, /class="v-spec-todo sell"/);

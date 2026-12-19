@@ -90,10 +90,10 @@ export function buildSeasonCalendar(dailyByItem, opts = {}) {
   const fee = opts.fee == null ? 0.10 : opts.fee;
   const liq = opts.liquidity || {};
   const cur = seasonAt(now);
-  const items = [];
+  const items = [], tooNew = [];
   for (const [item, points] of Object.entries(dailyByItem || {})) {
     const daily = toDaily(points);
-    if (daily.length < 56) continue;                 // fewer than two full cycles says nothing
+    if (daily.length < 56) { tooNew.push({ item, days: daily.length }); continue; }   // fewer than two full cycles says nothing
     const dev = deviations(daily);
     const half = Math.floor(daily.length / 2);
     const full = seasonMeans(daily, dev, 0, daily.length);
@@ -128,5 +128,5 @@ export function buildSeasonCalendar(dailyByItem, opts = {}) {
   items.sort((a, b) => (b.stable - a.stable) || (b.expectedNet - a.expectedNet));
   const weeks = [];
   for (let k = 0; k < 8; k++) { const t = cur.startedAt + k * WEEK; weeks.push({ start: t, season: seasonAt(t).season }); }
-  return { current: cur, weeks, fee, items };
+  return { current: cur, weeks, fee, items, tooNew };
 }
