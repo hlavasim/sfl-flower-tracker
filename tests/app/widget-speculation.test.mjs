@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
-import { specCalendar, specTrades, specSkim, specEggs, tradeStats, skimStats, eggChart, kitchenWeek, SPECULATION_WIDGETS } from "../../widgets/speculation.mjs";
+import { specCalendar, specTrades, specSkim, specEggs, tradeStats, skimStats, eggChart, kitchenWeek, positions, sellPreview, planSell, SPECULATION_WIDGETS } from "../../widgets/speculation.mjs";
 import { renderLook, looksFor } from "../../ui/glance-templates.mjs";
 
 // SPECULATION as widgets: the owner-only reads come from the page (ctx.spec), the farm from the store.
@@ -52,19 +52,87 @@ test("four widgets on the SPECULATION page", () => {
   assert.deepStrictEqual(specCalendar.optional, ["farm"]);
 });
 
-test("calendar: week chips, signal cards with icons, the coloured season table", () => {
+test("calendar: season hero, signal cards with icons and trade buttons, the coloured season table", () => {
   const { html } = specCalendar.view({ farm: FARM }, ctx());
-  assert.match(html, /It is <b>🍂 autumn<\/b> now, the next season in <b>4 d<\/b> \(30 Nov\)/);
+  assert.match(html, /<b>Autumn now<\/b>/);
+  assert.match(html, /❄️ winter in <b>4 d<\/b> · Mon 30 Nov/);
+  assert.match(html, /class="v-spec-bar"><i style="width:50%">/);          // 3.5 of 7 days gone
   assert.match(html, /🛒 BUY <img data-i="Kale">Kale/);
   assert.match(html, /💰 SELL <img data-i="Potato">Potato/);
-  // Potato: held 1683 × 0.0021 × 0.9
-  assert.match(html, /you hold <b>1,683<\/b> ≈ 3\.18 🌸 after the fee/);
+  assert.match(html, /data-act="buy" data-item="Kale" onclick="_specTradeOpen\(this\)">🛒 Buy/);
   assert.match(html, /the market takes ~<b>150<\/b> \/ day ≈ <b>1\.5<\/b> 🌸/);
   assert.match(html, /rgba\(224,108,95,0\.532\)">\+15 %/);   // dearer: red, a = 0.75
   assert.match(html, /rgba\(106,167,224,0\.395\)">−10 %/);   // cheaper: blue, a = 0.5
   assert.match(html, /<tr class="w-st-done">[\s\S]*Wheat/);     // unstable dimmed
   assert.match(html, /v-pill v-bad">SELL/);
   assert.doesNotMatch(html, /jaro|léto|podzim|zima|KUPUJ/);
+});
+
+test("positions: open FLOWER lots per item from the logged buys, oldest first", () => {
+  const p = positions(TRADES);
+  assert.deepStrictEqual(Object.keys(p).sort(), ["Barley", "Potato"]);     // Kale is closed, the egg is in RON
+  assert.strictEqual(p.Potato.qty, 1000);
+  assert.strictEqual(+p.Potato.cost.toFixed(6), 2);
+  assert.deepStrictEqual(p.Potato.lots.map((l) => l.id), [2]);
+  const two = positions([
+    { id: 7, item: "Onion", currency: "FLOWER", qty: "4000", buy_price: "0.0012", sell_price: null, buy_date: "2026-12-10T00:00:00.000Z" },
+    { id: 5, item: "Onion", currency: "FLOWER", qty: "6000", buy_price: "0.001", sell_price: null, buy_date: "2026-12-01T00:00:00.000Z" },
+  ]).Onion;
+  assert.strictEqual(two.qty, 10000);
+  assert.strictEqual(+two.avg.toFixed(6), 0.00108);
+  assert.deepStrictEqual(two.lots.map((l) => l.id), [5, 7]);
+});
+
+test("sellPreview: what a sale at the market price leaves after the fee, cost taken oldest lot first", () => {
+  const pos = positions([
+    { id: 5, item: "Onion", currency: "FLOWER", qty: "6000", buy_price: "0.001", sell_price: null, buy_date: "2026-12-01T00:00:00.000Z" },
+    { id: 7, item: "Onion", currency: "FLOWER", qty: "4000", buy_price: "0.0012", sell_price: null, buy_date: "2026-12-10T00:00:00.000Z" },
+  ]).Onion;
+  const all = sellPreview(pos, 10000, 0.0013);
+  assert.strictEqual(+all.net.toFixed(8), 0.00117);
+  assert.strictEqual(+all.proceeds.toFixed(6), 11.7);
+  assert.strictEqual(+all.cost.toFixed(6), 10.8);
+  assert.strictEqual(+all.pnl.toFixed(6), 0.9);
+  assert.strictEqual(+all.pnlPct.toFixed(4), 0.0833);
+  assert.strictEqual(+sellPreview(pos, 7000, 0.0013).cost.toFixed(6), 7.2);  // 6000 × 0.001 + 1000 × 0.0012
+});
+
+test("planSell: closes the oldest lots, splits the last one and keeps the rest open", () => {
+  const lots = [
+    { id: 5, item: "Onion", currency: "FLOWER", qty: "6000", buy_price: "0.001", buy_date: "2026-12-01T00:00:00.000Z", notes: "a" },
+    { id: 7, item: "Onion", currency: "FLOWER", qty: "4000", buy_price: "0.0012", buy_date: "2026-12-10T00:00:00.000Z", notes: null },
+  ];
+  const part = planSell(lots, 7000, 0.00117, "2026-12-19");
+  assert.deepStrictEqual(part.patch, [
+    { id: 5, body: { sell_price: 0.00117, sell_date: "2026-12-19" } },
+    { id: 7, body: { qty: 1000, sell_price: 0.00117, sell_date: "2026-12-19" } },
+  ]);
+  assert.deepStrictEqual(part.post, { item: "Onion", currency: "FLOWER", qty: 3000, buy_price: 0.0012, buy_date: "2026-12-10", notes: null });
+  const all = planSell(lots, 10000, 0.00117, "2026-12-19");
+  assert.strictEqual(all.patch.length, 2);
+  assert.strictEqual(all.post, null);
+  assert.throws(() => planSell(lots, 10001, 0.001, "2026-12-19"), /more than you hold/);
+  assert.throws(() => planSell(lots, 0, 0.001, "2026-12-19"), /quantity/);
+});
+
+test("calendar: your positions from the logged buys, valued if sold now, with a sell button", () => {
+  const { html } = specCalendar.view({ farm: FARM }, ctx());
+  assert.match(html, /📦 Your positions/);
+  // Potato: 1000 bought for 2; now 0.0021 × 0.9 × 1000 = 1.89 → −0.11 (−5.5 %); it is the sell season
+  const card = html.slice(html.indexOf('class="v-spec-card pos'));
+  assert.match(card, /<img data-i="Potato">Potato[\s\S]*1,000/);
+  assert.match(card, /−0\.11 🌸 <small>\(−5\.5 %\)<\/small>/);
+  assert.match(card, /✓ its sell season now/);
+  assert.match(card, /data-act="sell" data-item="Potato" onclick="_specTradeOpen\(this\)">💰 Sell 1,000/);
+  // the table shows the logged position next to what the farm holds
+  const row = html.slice(html.indexOf('data-i="Potato"><b>Potato'));
+  assert.match(row.slice(0, row.indexOf("</tr>")), /1,000[\s\S]*farm 1,683/);
+});
+
+test("calendar: positions need the trade log; refused, a lock hint shows instead", () => {
+  const { html } = specCalendar.view({ farm: FARM }, ctx({ spec: { ...SPEC, trades: null, err: { trades: "401" } } }));
+  assert.doesNotMatch(html, /📦 Your positions/);
+  assert.match(html, /🔒 Your positions need the write token/);
 });
 
 test("kitchen: each faction's fixed 12-week request cycle, anchored on observed weeks", () => {
@@ -92,7 +160,7 @@ test("calendar: which faction kitchen wants each crop now and next week, with th
   assert.match(html, /🍳 Faction kitchens this week: <b>Kale<\/b> \(Sunflorians\)/);
   assert.match(html, /<th>🍳 kitchen<\/th>/);
   const kale = html.slice(html.indexOf('data-i="Kale"><b>Kale'));
-  assert.match(kale.slice(0, kale.indexOf("</tr>")), /now: Sunflorians[\s\S]*week before −2 % · request week \+3 %/);
+  assert.match(kale.slice(0, kale.indexOf("</tr>")), /now: Sunflorians[\s\S]*wk before −2 % · request wk \+3 %/);
   const potato = html.slice(html.indexOf('data-i="Potato"><b>Potato'));
   assert.doesNotMatch(potato.slice(0, potato.indexOf("</tr>")), /now:|next wk:/);
 });
@@ -104,7 +172,7 @@ test("calendar: a crop wanted next week gets a buy-now price and the request-wee
   const row = kale.slice(0, kale.indexOf("</tr>"));
   assert.match(row, /next wk: Sunflorians/);
   // sell ≈ 0.01 × (1 + 0.030 + 0.018) = 0.01048; × 0.9 fee = −5.7 %
-  assert.match(row, /buy now ≤ 0\.01 → request week ~0\.01048 \(\+4\.8 %, after fee −5\.7 %\) · at most ~10\.5 🌸 over the week/);
+  assert.match(row, /at most ~10\.5 FLOWER over the week[\s\S]*🛒 ≤ 0\.01 → ~0\.01048 \(\+4\.8 %\) · after fee <b[^>]*>−5\.7 %/);
 });
 
 test("calendar: nothing loaded asks the page to load, an error is shown", () => {
