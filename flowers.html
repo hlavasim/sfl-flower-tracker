@@ -6586,7 +6586,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.29</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.30</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6614,6 +6614,9 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v7.30", items: [
+          { t: "new", text: "<b>🎯 Buy limit</b> in the SPECULATION calendar: the dearest price a buy still pays at - the crop's expected sell-season price after your fee, with a 5 % margin (and the break-even without it). On each BUY in the to-do list (today's price ✓ / ~ / ✗ against it), in the table under the price, and live in the Buy dialog as you type the price - so an offer of 200 at one price and 500 at a dearer one can be checked against it at a glance." },
+        ] },
         { ver: "v7.29", items: [
           { t: "fix", text: "<b>🛕 Trading Shrine</b> cost (SPECULATION calendar) now includes its 15 Acorn: Acorn does not trade, but a pet fetches it for 100 energy where the tradable pet resources take 200, so it is valued at half their median p2p price (ⓘ shows the breakdown)." },
         ] },
@@ -19968,6 +19971,11 @@ Script.complete();
       if (mode === "buy") {
         const cost = qty * pr;
         h = `Cost <span class="big">${m.fmt(cost, 2)} ${fl}</span> <span class="v-dim">· to break even it must sell at ≥ ${m.fmt(pr / keep, 6)}</span>`;
+        const lim = m.buyLimit(x, d.fee);
+        if (lim) {
+          const ok = pr <= lim.max, even = pr <= lim.even;
+          h += `<br>🎯 Your limit <b>${m.fmt(lim.max, 6)}</b> <span class="v-dim">(≥ +5 %) · break-even ${m.fmt(lim.even, 6)}</span> — <b style="color:${ok ? "var(--c-green)" : even ? "var(--c-yellow)" : "var(--c-red)"}">${ok ? "✓ under the limit, worth buying" : even ? "~ above the limit, only a thin margin left" : "✗ above break-even, skip"}</b>`;
+        }
         if (target) {
           const pnl = qty * (target * keep - pr), r = (target * keep) / pr - 1;
           h += `<br><span class="v-dim">Sold at ${x.sell} prices (~${m.fmt(target, 6)}) you'd net ≈</span> <b style="color:${col(pnl)}">${sg(pnl, 2)} ${fl} (${m.pct(r, 1)})</b> <span class="v-dim">after the fee — estimate${pnl < 0 ? ", <span style=\"color:var(--c-red)\">a loss from today's price</span>" : ""}</span>`;

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
-import { specCalendar, specTrades, specSkim, specEggs, tradeStats, skimStats, eggChart, kitchenWeek, positions, sellPreview, planSell, seasonTarget, resourceTax, feeInfo, shrinePayoff, SPECULATION_WIDGETS } from "../../widgets/speculation.mjs";
+import { specCalendar, specTrades, specSkim, specEggs, tradeStats, skimStats, eggChart, kitchenWeek, positions, sellPreview, planSell, seasonTarget, buyLimit, resourceTax, feeInfo, shrinePayoff, SPECULATION_WIDGETS } from "../../widgets/speculation.mjs";
 import { renderLook, looksFor } from "../../ui/glance-templates.mjs";
 
 // SPECULATION as widgets: the owner-only reads come from the page (ctx.spec), the farm from the store.
@@ -63,8 +63,11 @@ test("calendar: season hero, a compact to-do list, the season table split stable
   assert.match(kale, /🛒 BUY <img data-i="Kale">Kale/);
   assert.match(kale, /the market takes ~<b>150<\/b> \/ day ≈ <b>1\.5<\/b> 🌸/);
   assert.match(kale, /data-act="buy" data-item="Kale" onclick="_specTradeOpen\(this\)">🛒 Buy/);
+  // the price ceiling to compare the market's offers against; today's 0.01 is under it
+  assert.match(kale, /🎯 buy up to <b>0\.013214<\/b> \(≥ \+5 %\) · break-even 0\.013875 · now <b style="color:var\(--c-green\)">0\.01 ✓<\/b>/);
   // SELL only where a position exists (Potato is held)
   assert.match(html, /class="v-spec-todo sell"[\s\S]*💰 SELL <img data-i="Potato">Potato/);
+  assert.match(html, /<td class="r nw" data-l="price">0\.01<div class="v-dim">max 150 \/ day<\/div><div class="v-dim" title="[^"]*">🎯 ≤ 0\.013214<\/div>/);
   assert.match(html, /rgba\(224,108,95,0\.532\)">\+15 %/);   // dearer: red, a = 0.75
   assert.match(html, /rgba\(106,167,224,0\.395\)">−10 %/);   // cheaper: blue, a = 0.5
   assert.match(html, /<tbody class="rest">[\s\S]*Wheat/);     // unstable: folded away by default
@@ -87,6 +90,17 @@ test("seasonTarget: today's price carried to the sell season's level against the
   assert.strictEqual(+seasonTarget(kale).toFixed(6), 0.015);              // 0.01 × 1.2 / 0.8
   assert.strictEqual(+seasonTarget(potato).toFixed(7), 0.0021955);        // 0.0021 × 1.15 / 1.1
   assert.strictEqual(seasonTarget(wheat), null);                          // no season figure
+});
+
+test("buyLimit: the dearest buy that still pays — the expected sell-season price after the fee, with and without a 5 % margin", () => {
+  const [potato, kale, wheat] = CAL.items;
+  // Kale sells ~0.015 in spring; × 0.925 (7.5 % fee) = 0.013875 break-even; / 1.05 = 0.013214 for at least +5 %
+  const k = buyLimit(kale, 0.075);
+  assert.strictEqual(+k.sell.toFixed(6), 0.015);
+  assert.strictEqual(+k.even.toFixed(6), 0.013875);
+  assert.strictEqual(+k.max.toFixed(6), 0.013214);
+  assert.strictEqual(+buyLimit(potato, 0.1).even.toFixed(6), 0.001976);   // 0.0021955 × 0.9
+  assert.strictEqual(buyLimit(wheat, 0.075), null);
 });
 
 test("resourceTax: the game's resource fee — by island, halved by VIP, minus 2.5 points for an active Trading Shrine", () => {
@@ -321,6 +335,9 @@ test("the trade dialog saves a partial sale safely: the open remainder first, sa
   assert.match(dlg, /const today = _localIsoDate\(new Date\(\)\)/);
   const calc = src.slice(src.indexOf("window._specTradeCalc = function"), src.indexOf("window._specTradeSave = function"));
   assert.match(calc, /m\.seasonTarget\(x\)/);
+  // the buy dialog checks the typed price against the ceiling (the farm's fee)
+  assert.match(calc, /const lim = m\.buyLimit\(x, d\.fee\)/);
+  assert.match(calc, /🎯 Your limit/);
   assert.doesNotMatch(calc, /expectedNet/);
   assert.match(src, /Sale price \/ unit — NET, after the fee \(empty = open position\):/);
 });

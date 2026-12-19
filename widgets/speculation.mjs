@@ -145,6 +145,15 @@ export function seasonTarget(x) {
   if (!x || !(x.price > 0) || s == null || x.nowVsTrend == null || !(1 + x.nowVsTrend > 0)) return null;
   return x.price * (1 + s) / (1 + x.nowVsTrend);
 }
+// The dearest buy that still pays: the expected sell-season price after the fee (break-even), and with the
+// 5 % margin the signals ask for. Compare the market's offers against it — under max, buy; over even, skip.
+export const BUY_MARGIN = 0.05;
+export function buyLimit(x, fee) {
+  const sell = seasonTarget(x);
+  if (sell == null) return null;
+  const even = sell * (1 - fee);
+  return { sell, even, max: even / (1 + BUY_MARGIN) };
+}
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : "?");
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const actBtn = (act, item, label, cls) => `<button type="button" class="v-spec-btn ${cls || act}" data-act="${act}" data-item="${esc(item)}" onclick="_specTradeOpen(this)">${label}</button>`;
@@ -251,6 +260,15 @@ export const specCalendar = {
     // C. this week: only what can be acted on — BUY signals, SELL where something is held
     const todo = items.filter((x) => x.signal === "buy" || (x.signal === "sell" && pos && pos[x.item]));
     const idle = items.filter((x) => x.signal === "sell" && !(pos && pos[x.item]));
+    // the price ceiling for a buy: compare each offer on the market against it
+    const limitLine = (x) => {
+      const l = buyLimit(x, fee);
+      if (!l) return "";
+      const ok = x.price <= l.max, even = x.price <= l.even;
+      const col = ok ? "var(--c-green)" : even ? "var(--c-yellow)" : "var(--c-red)";
+      return `<div class="v-spec-small v-spec-limit">🎯 buy up to <b>${fmt(l.max, 6)}</b> (≥ +5 %) · break-even ${fmt(l.even, 6)} · now <b style="color:${col}">${fmt(x.price, 6)} ${ok ? "✓" : even ? "~" : "✗"}</b>
+        <span class="v-dim">— offers under ${fmt(l.max, 6)} pay off at ${x.sell} prices (~${fmt(l.sell, 6)}) after your ${feePct} % fee; estimate</span></div>`;
+    };
     h += `<div class="v-spec-sec">⚡ To do this week</div>`;
     if (todo.length) {
       h += `<div class="v-spec-todos">` + todo.map((x) => {
@@ -259,7 +277,7 @@ export const specCalendar = {
         return `<div class="v-spec-todo ${buy ? "buy" : "sell"}"><div class="v-spec-todo-t"><b>${buy ? "🛒 BUY" : "💰 SELL"} ${icon(ctx, x.item)}${esc(x.item)}</b>${kChip(x)}
           <div class="v-dim v-spec-small">${buy ? `cheap now (${x.buy}) → sell in ${season(x.sell)} from ${date(x.nextSell)}` : `dear now (${x.sell}), cheap again in ${x.buy} from ${date(x.nextBuy)}`}
           · net <b style="color:var(--c-green)">${pct(x.expectedNet)}</b> / cycle (oos ${pct(x.oosNet)}) · ${fmt(x.price, 6)} ${fl(ctx)} (${pct(x.nowVsTrend)} vs trend)
-          · ${buy ? `the market takes ~<b>${fmt(x.maxQtyPerDay)}</b> / day ≈ <b>${fmt(x.maxFlowerPerDay, 1)}</b> ${fl(ctx)} / day` : `you hold <b>${fmt(p.qty, 4)}</b>`}</div></div>
+          · ${buy ? `the market takes ~<b>${fmt(x.maxQtyPerDay)}</b> / day ≈ <b>${fmt(x.maxFlowerPerDay, 1)}</b> ${fl(ctx)} / day` : `you hold <b>${fmt(p.qty, 4)}</b>`}</div>${buy ? limitLine(x) : ""}</div>
           <div class="v-spec-acts">${buy ? actBtn("buy", x.item, "🛒 Buy") : sellBtn(p, x, pv)}</div></div>`;
       }).join("") + `</div>`;
     } else {
@@ -279,14 +297,16 @@ export const specCalendar = {
 
     // D. every crop: the stable ones first, the rest folded away
     const stable = items.filter((x) => x.stable), rest = items.filter((x) => !x.stable);
+    const limitTip = (l, x) => `buy up to ${fmt(l.max, 6)} for at least +5 % after your ${feePct} % fee, break-even ${fmt(l.even, 6)} — from ~${fmt(l.sell, 6)} in ${x.sell} (estimate)`;
     const row = (x) => {
+      const lim = buyLimit(x, fee);
       const p = pos && pos[x.item], pv = p && x.price ? sellPreview(p, p.qty, x.price, fee) : null;
       return `<tr${x.stable ? "" : ` class="w-st-done"`}>
         <td class="v-spec-crop"><div class="v-name">${icon(ctx, x.item)}<b>${esc(x.item)}</b>${x.stable ? ` <span title="the pattern held in both halves of the history" style="color:var(--c-green)">✓</span>` : ""}${kChip(x)}</div></td>
         ${SEASONS.map((s) => cell(x.bySeason[s], s)).join("")}
         <td class="nw" data-l="signal">${badge(x)}<div class="v-dim">${season(x.buy)} → ${season(x.sell)}</div><div class="v-dim">🛒 ${date(x.nextBuy)} · 💰 ${date(x.nextSell)}</div></td>
         <td class="r" data-l="net / cycle" style="color:${x.expectedNet > 0 ? "var(--c-green)" : "var(--c-red)"}">${pct(x.expectedNet)}<div class="v-dim" title="out of sample">oos ${pct(x.oosNet)}</div></td>
-        <td class="r nw" data-l="price">${fmt(x.price, 6)}<div class="v-dim">max ${fmt(x.maxQtyPerDay)} / day</div></td>
+        <td class="r nw" data-l="price">${fmt(x.price, 6)}<div class="v-dim">max ${fmt(x.maxQtyPerDay)} / day</div>${lim ? `<div class="v-dim" title="${limitTip(lim, x)}">🎯 ≤ ${fmt(lim.max, 6)}</div>` : ""}</td>
         <td class="r nw" data-l="position">${p ? `<b>${fmt(p.qty, 4)}</b>${pv ? `<div style="color:${tone(pv.pnl)}">${signedFl(pv.pnl, ctx)}</div>` : ""}` : "—"}<div class="v-dim">farm ${fmt(count(inv, x.item))}</div></td>
         <td class="nw v-spec-rowacts">${actBtn("buy", x.item, "Buy", "ghost slim")}${p ? " " + actBtn("sell", x.item, "Sell", "ghost slim") : ""}</td></tr>`;
     };
