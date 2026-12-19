@@ -16,15 +16,18 @@ function usePool(answer) {
   return fake;
 }
 
-test("calendar reads one price per item per UTC day, not every change", async () => {
+test("calendar reads one price per item per UTC day, by one index probe per day, not every change", async () => {
+  // DISTINCT ON still sorted all ~620k crop ticks (1.3-1.7 s, growing) and hit the 20 s statement
+  // timeout under load (2026-12-19). One LIMIT 1 probe per item and day: 0.2 s, the same 9,440 rows.
   const fake = usePool((sql) => (/FROM price_changes/.test(sql) ? [] : []));
   const res = mockRes();
   await handler({ method: "GET", query: { type: "spec", what: "calendar", farm: "155498" } }, res);
   assert.equal(res._status, 200);
   const sql = fake.sqlMatching(/FROM price_changes/)[0].sql.replace(/\s+/g, " ");
-  assert.match(sql, /DISTINCT ON \(item_name, date_trunc\('day', captured_at AT TIME ZONE 'UTC'\)\)/);
+  assert.doesNotMatch(sql, /DISTINCT ON/, "no sort over the whole history");
+  assert.match(sql, /generate_series\(date_trunc\('day', f\.captured_at AT TIME ZONE 'UTC'\)/);
+  assert.match(sql, /ORDER BY captured_at DESC LIMIT 1\) p/, "the day's last price, one probe");
   assert.match(sql, /price > 0/);
-  assert.match(sql, /captured_at DESC/);
 });
 
 test("ticket-weeks picks the week's last snapshot by time first, and builds the slim farm only for those rows", async () => {

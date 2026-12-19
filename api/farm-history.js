@@ -68,11 +68,20 @@ async function handleSpec(pool, req, res) {
     // ever recorded. buildSeasonCalendar reduces the points to exactly that (toDaily: filter
     // price > 0, keep the last point of each UTC day, forward-fill), so the result is identical
     // while the read stays bounded by items × days rather than growing with every p2p tick.
+    // One LIMIT 1 probe of idx_pc_item_time per item and day: DISTINCT ON sorted every tick
+    // (~620k rows, 1.3-1.7 s and growing) and hit the 20 s statement timeout under load.
     const { rows } = await pool.query(
-      `SELECT DISTINCT ON (item_name, date_trunc('day', captured_at AT TIME ZONE 'UTC'))
-              item_name, (EXTRACT(EPOCH FROM captured_at) * 1000)::bigint AS t, price
-         FROM price_changes WHERE item_name = ANY($1) AND price > 0
-        ORDER BY item_name, date_trunc('day', captured_at AT TIME ZONE 'UTC'), captured_at DESC`, [SPEC_CROPS]);
+      `SELECT i.item_name, p.t, p.price
+         FROM unnest($1::text[]) AS i(item_name)
+         CROSS JOIN LATERAL (SELECT captured_at FROM price_changes
+                              WHERE item_name = i.item_name AND price > 0 ORDER BY captured_at LIMIT 1) f
+         CROSS JOIN LATERAL generate_series(date_trunc('day', f.captured_at AT TIME ZONE 'UTC'),
+                                            date_trunc('day', now() AT TIME ZONE 'UTC'), interval '1 day') AS d(day)
+         CROSS JOIN LATERAL (SELECT (EXTRACT(EPOCH FROM captured_at) * 1000)::bigint AS t, price FROM price_changes
+                              WHERE item_name = i.item_name AND price > 0
+                                AND captured_at >= d.day AT TIME ZONE 'UTC' AND captured_at < (d.day + interval '1 day') AT TIME ZONE 'UTC'
+                              ORDER BY captured_at DESC LIMIT 1) p
+        ORDER BY i.item_name, p.t`, [SPEC_CROPS]);
     const daily = {};
     for (const r of rows) (daily[r.item_name] = daily[r.item_name] || []).push([Number(r.t), Number(r.price)]);
     // Traded volume over the last 28 days. marketplace_daily is cumulative per item, so the
