@@ -2915,6 +2915,64 @@
     .v-spec-kitchen { font-size: 12.5px; color: var(--c-muted); }
     .v-spec-help { margin-top: 10px; }
     .v-spec-help summary { cursor: pointer; color: var(--c-muted); font-size: 12.5px; margin-bottom: 6px; }
+    .v-spec-hero { grid-template-columns: auto minmax(0, 1fr); }
+    .v-spec-hero .v-spec-weeks { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
+    .v-spec-hero .v-spec-week { min-width: 0; flex: 0 0 auto; padding: 4px 9px; }
+    .v-spec-st { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 1px 9px; margin: 2px 0 4px; align-self: flex-start; }
+    .v-spec-st.ok { background: rgba(110,190,120,.16); color: var(--c-green); }
+    .v-spec-st.wait { background: rgba(230,190,90,.14); color: var(--c-yellow); }
+    .v-spec-est { font-size: 13px; margin-bottom: 4px; }
+    .v-spec-small { font-size: 12px; }
+    .v-spec-pnl small { color: var(--c-muted); font-weight: 500; }
+    .v-spec-track { position: relative; height: 6px; background: var(--c-line); border-radius: 3px; margin: 8px 4px 6px; }
+    .v-spec-track i { position: absolute; top: -3px; width: 4px; height: 12px; border-radius: 2px; transform: translateX(-2px); }
+    .v-spec-track i.b { background: var(--c-dim); } .v-spec-track i.e { background: var(--c-yellow); }
+    .v-spec-track i.n { background: var(--c-text); } .v-spec-track i.t { background: var(--c-green); opacity: .7; }
+    .v-spec-acts .v-spec-btn { flex: 1 1 auto; padding: 9px 12px; font-size: 13.5px; min-height: 40px; }
+    .v-spec-acts .v-spec-btn.slim, .v-spec-btn.slim { flex: 0 0 auto; padding: 5px 10px; min-height: 0; font-size: 12.5px; }
+    .v-spec-todos { display: flex; flex-direction: column; gap: 8px; margin: 6px 0; }
+    .v-spec-todo { display: flex; gap: 12px; align-items: center; background: var(--c-card2); border-radius: 10px; padding: 9px 12px; border-left: 3px solid var(--c-blue); }
+    .v-spec-todo.sell { border-left-color: var(--c-green); }
+    .v-spec-todo-t { flex: 1; min-width: 0; line-height: 1.55; }
+    .v-spec-todo-t img { height: 1.2em; vertical-align: -0.25em; }
+    .v-spec-todo .v-spec-acts { margin: 0; padding: 0; flex: 0 0 auto; }
+    .v-spec-chip { display: inline-block; font-size: 11px; font-weight: 600; background: rgba(230,190,90,.14); color: var(--c-yellow); border-radius: 999px; padding: 0 7px; margin-left: 4px; cursor: help; white-space: nowrap; }
+    .v-spec-tips { margin: 4px 0 8px 18px; padding: 0; line-height: 1.6; font-size: 12.5px; color: var(--c-muted); }
+    .v-spec-kitchen summary { line-height: 1.5; }
+    .v-spec-tbar { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
+    .v-spec-tbar .v-spec-sec { margin: 0; }
+    .v-spec-scroll { max-height: 70vh; overflow: auto; }
+    .v-spec-table { min-width: 760px; }
+    .v-spec-table thead th { position: sticky; top: 0; background: var(--c-card); z-index: 2; }
+    .v-spec-table .v-spec-crop { position: sticky; left: 0; background: var(--c-card); z-index: 1; }
+    .v-spec-table thead th.v-spec-crop { z-index: 3; }
+    .v-spec-table:not(.all) tbody.rest { display: none; }
+    .v-spec-rowacts .v-spec-btn { margin: 1px 0; }
+    .v-spec-dlg input { font-size: 16px; }
+    .v-spec-dlg label .v-dim { font-size: 11.5px; }
+    .v-spec-dlg .v-spec-dlg-row { margin-top: 4px; }
+    @media (max-width: 640px) {
+      .v-spec-hero { grid-template-columns: 1fr; }
+      .v-spec-hero .v-spec-weeks { justify-content: flex-start; }
+      .v-spec-todo { flex-direction: column; align-items: stretch; }
+      .v-spec-todo .v-spec-acts .v-spec-btn { width: 100%; }
+      .v-spec-scroll { max-height: none; overflow: visible; }
+      .v-spec-table, .v-spec-table tbody { display: block; min-width: 0; }
+      .v-spec-table thead { display: none; }
+      .v-spec-table:not(.all) tbody.rest { display: none; }
+      .v-spec-table tr { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; padding: 8px 0; border-bottom: 1px solid var(--c-line); }
+      .v-spec-table td { display: block; border: none; padding: 2px 4px; text-align: left; }
+      .v-spec-table td.v-spec-crop { position: static; grid-column: 1 / -1; background: none; }
+      .v-spec-table td.v-spec-cell { text-align: center; font-size: 12px; }
+      .v-spec-table td.v-spec-cell::before { content: attr(data-s) " "; font-size: 11px; }
+      .v-spec-table td[data-l] { grid-column: span 2; }
+      .v-spec-table td[data-l]::before { content: attr(data-l); display: block; color: var(--c-dim); font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; }
+      .v-spec-table td.r { text-align: left; }
+      .v-spec-table td.v-spec-rowacts { grid-column: 1 / -1; display: flex; gap: 8px; }
+      .v-spec-table td.v-spec-rowacts .v-spec-btn { flex: 1; min-height: 36px; }
+      .v-spec-dlg .v-spec-dlg-g { grid-template-columns: 1fr; }
+      .v-spec-dlg { max-height: 92vh; overflow-y: auto; }
+    }
     .v-spec-modal { font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--c-text); position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 16px; }
     .v-spec-dlg { background: var(--c-card); border: 1px solid var(--c-line); border-radius: 14px; padding: 16px 18px; width: min(440px, 100%); box-shadow: 0 12px 40px rgba(0,0,0,.45); }
     .v-spec-dlg-h { font-size: 18px; font-weight: 800; margin-bottom: 4px; }
@@ -6526,7 +6584,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.25</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.26</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6554,6 +6612,10 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v7.26", items: [
+          { t: "new", text: "<b>🌾 Seasonal crop calendar</b> redesigned: each position says it in one button (<i>💰 Sell 50,000 · +0.88 (+7.0 %)</i>, green only in its sell season and in profit), a <i>✓ sell season now</i> / <i>⏳ wait · winter from 4 Jan (16 d)</i> chip with the estimate at that season's prices, break-even and a bought / break-even / now track, days to exit without moving the price, and totals over all positions. <i>⚡ To do this week</i> is a short list (BUY signals, SELL only where you hold it); the kitchens fold into one line with a 🍳 chip on the crop; the table keeps the crop column and header in view, shows the stable crops (all on request) and becomes one card per crop on a phone. The dialog: the buy estimate starts from today's price (a loss shows red), break-even, a day's-limit button, <i>vs waiting for winter</i>, and which buys a sale closes." },
+          { t: "fix", text: "Trade dialog: a partial sale now saves the unsold remainder first (a failed step can no longer drop it from the log); a sale's note is added to the closed buys' notes instead of replacing them; the date defaults to your local day, not UTC; the edit prompt says the sale price is NET after the fee." },
+        ] },
         { ver: "v7.25", items: [
           { t: "new", text: "<b>🌾 Seasonal crop calendar</b> reworked and tradable: a season card on top (how far into the week, the weeks ahead), <b>📦 Your positions</b> from your logged buys (quantity, bought for, profit if sold now after the fee, whether it is its sell season), and <b>🛒 Buy / 💰 Sell</b> buttons on the positions, the signals and every crop. The dialog prefills today's price and shows the cost or what you receive after the fee and the profit live, warns above what the market takes a day, and a partial sale closes the oldest buys first. The log's SELL uses the same dialog; a slimmer table (two lines per cell, a position column, the help folded away)." },,
         ] },
@@ -19809,8 +19871,8 @@ Script.complete();
       return false;
     };
     // ── the Buy / Sell dialog: from the calendar (data-act/data-item) and the log's SELL (one lot) ──
-    // A buy is logged as a new lot at the price paid; a sale takes the listed market price, stores the
-    // net after the fee and closes the oldest lots first (planSell in widgets/speculation.mjs).
+    // A buy is logged as a new lot at the price paid; a sale takes the price you list at, stores the net
+    // after the fee and closes the oldest lots first (planSell in widgets/speculation.mjs).
     let _specDlg = null;
     window._specTradeOpen = (el) => _specTradeDialog(el.dataset.act, el.dataset.item, null);
     window._specSell = function (id) {
@@ -19820,6 +19882,7 @@ Script.complete();
     };
     window._specTradeClose = function () { const m = document.getElementById("spec-dlg"); if (m) m.remove(); _specDlg = null; document.removeEventListener("keydown", _specDlgKey); };
     const _specDlgKey = (e) => { if (e.key === "Escape") _specTradeClose(); };
+    window._specSetQty = function (v) { document.getElementById("sd-qty").value = v; _specTradeCalc(); };
     async function _specTradeDialog(mode, item, onlyLots) {
       const m = await import("/widgets/speculation.mjs");
       const x = ((_spec.cal && _spec.cal.items) || []).find((c) => c.item === item) || null;
@@ -19831,19 +19894,24 @@ Script.complete();
         if (!pos) { alert(`No open ${item} in your trade log to sell.`); return; }
       }
       _specTradeClose();
-      _specDlg = { m, mode, item, x, price, pos };
+      const target = m.seasonTarget(x);
+      _specDlg = { m, mode, item, x, price, pos, target };
       const fl = sflIcon("0.8em"), fee = Math.round(m.SPEC_FEE * 100);
-      const today = new Date().toISOString().slice(0, 10);
+      const today = _localIsoDate(new Date());
       const fmtP = (v) => v == null ? "" : String(+(+v).toPrecision(6));
+      const inSell = x && x.signal === "sell", inBuy = x && x.signal === "buy";
       const head = mode === "buy"
-        ? `<div class="v-spec-dlg-h">🛒 Buy ${_specIcon(item)}${escHTML(item)}</div><div class="v-dim">${x ? `${x.signal === "buy" ? "✓ its buying season now · " : ""}sell season ${x.sell} from ${m.date(x.nextSell)} · expected ${m.pct(x.expectedNet)} per cycle after the fee` : "Not in the seasonal calendar."}</div>`
-        : `<div class="v-spec-dlg-h">💰 Sell ${_specIcon(item)}${escHTML(item)}</div><div class="v-dim">You hold <b>${m.fmt(pos.qty, 4)}</b>${pos.lots.length > 1 ? ` (${pos.lots.length} buys, the oldest sell first)` : ""}, bought for ${m.fmt(pos.cost, 2)} ${fl} at ${m.fmt(pos.avg, 6)} on average.${x ? ` ${x.signal === "sell" ? "✓ Its sell season now." : `Sell season: ${x.sell} from ${m.date(x.nextSell)}.`}` : ""}</div>`;
-      const qtyVal = mode === "sell" ? fmtP(pos.qty) : "";
+        ? `<div class="v-spec-dlg-h">🛒 Buy ${_specIcon(item)}${escHTML(item)}</div><div class="v-dim">${x ? `${inBuy ? `<span style="color:var(--c-green)">✓ its buying season now</span>` : `<span style="color:var(--c-yellow)">not its buying season (${x.buy})</span>`} · sells best in ${x.sell} from ${m.date(x.nextSell)} · the market takes ~${m.fmt(x.maxQtyPerDay)} / day` : "Not in the seasonal calendar."}</div>`
+        : `<div class="v-spec-dlg-h">💰 Sell ${_specIcon(item)}${escHTML(item)}</div><div class="v-dim">You hold <b>${m.fmt(pos.qty, 4)}</b>${pos.lots.length > 1 ? ` (${pos.lots.length} buys — the oldest sell first)` : ""}, bought for ${m.fmt(pos.cost, 2)} ${fl} at ${m.fmt(pos.avg, 6)} · break-even ${m.fmt(pos.avg / (1 - m.SPEC_FEE), 6)}.${x ? ` ${inSell ? `<span style="color:var(--c-green)">✓ Its sell season now.</span>` : `<span style="color:var(--c-yellow)">Its sell season is ${x.sell}, from ${m.date(x.nextSell)}.</span>`}` : ""}</div>`;
+      const all = mode === "sell" ? String(+pos.qty.toFixed(8)) : "";
+      const dayCap = x && mode === "sell" ? String(Math.min(Math.floor(x.maxQtyPerDay), +pos.qty.toFixed(8))) : "";
       const html = `<div id="spec-dlg" class="v-spec-modal" onclick="if(event.target===this)_specTradeClose()">
         <form class="v-spec-dlg ${mode}" onsubmit="return _specTradeSave(event)" oninput="_specTradeCalc()">${head}
           <div class="v-spec-dlg-g">
-            <label>quantity<span class="v-spec-dlg-row"><input id="sd-qty" type="number" step="any" min="0" required value="${qtyVal}" placeholder="${x ? "max ~" + m.fmt(x.maxQtyPerDay) + " / day" : ""}">${mode === "sell" ? `<button type="button" class="v-spec-btn" onclick="document.getElementById('sd-qty').value='${qtyVal}';_specTradeCalc()">all</button>` : ""}</span></label>
-            <label>${mode === "buy" ? "price paid / unit" : `listed price / unit (before the ${fee} % fee)`}<input id="sd-price" type="number" step="any" min="0" required value="${fmtP(price)}"></label>
+            <label>quantity<input id="sd-qty" type="number" step="any" min="0" required value="${all}" placeholder="${x ? "~" + m.fmt(x.maxQtyPerDay) + " / day max" : ""}">
+              ${mode === "sell" ? `<span class="v-spec-dlg-row"><button type="button" class="v-spec-btn ghost slim" onclick="_specSetQty('${all}')">all ${m.fmt(pos.qty, 4)}</button>${dayCap && +dayCap < +all ? `<button type="button" class="v-spec-btn ghost slim" onclick="_specSetQty('${dayCap}')">day's limit ${m.fmt(+dayCap)}</button>` : ""}</span>` : ""}</label>
+            <label>${mode === "buy" ? "price paid / unit" : `price you list at / unit (the buyer pays; ${fee} % fee comes off)`}<input id="sd-price" type="number" step="any" min="0" required value="${fmtP(price)}">
+              <span class="v-dim">${price ? `today ${m.fmt(price, 6)}` : "no live price"}</span></label>
             <label>date<input id="sd-date" type="date" value="${today}" required></label>
             <label>note<input id="sd-notes" placeholder="optional"></label>
           </div>
@@ -19864,19 +19932,27 @@ Script.complete();
       if (!(qty > 0) || !(pr > 0)) { out.innerHTML = `<span class="v-dim">Enter the quantity and the price.</span>`; return; }
       const col = (v) => v >= 0 ? "var(--c-green)" : "var(--c-red)";
       const sg = (v, dg) => `${v >= 0 ? "+" : "−"}${m.fmt(Math.abs(v), dg)}`;
+      const target = m.seasonTarget(x), keep = 1 - m.SPEC_FEE;
       let h, warn = "";
       if (mode === "buy") {
         const cost = qty * pr;
-        h = `Cost <span class="big">${m.fmt(cost, 2)} ${fl}</span>`;
-        if (x) h += `<br><span class="v-dim">At the ${x.sell} season the calendar expects ${m.pct(x.expectedNet)} after the fee ≈ <b style="color:${col(x.expectedNet)}">${sg(cost * x.expectedNet, 2)} ${fl}</b>.</span>`;
-        if (x && qty > x.maxQtyPerDay * 7) warn = `⚠ That is more than ~${m.fmt(x.maxQtyPerDay * 7)} a week (a tenth of the market) — buying it moves the price up against you; spread it over ${Math.ceil(qty / x.maxQtyPerDay)} days.`;
+        h = `Cost <span class="big">${m.fmt(cost, 2)} ${fl}</span> <span class="v-dim">· to break even it must sell at ≥ ${m.fmt(pr / keep, 6)}</span>`;
+        if (target) {
+          const pnl = qty * (target * keep - pr), r = (target * keep) / pr - 1;
+          h += `<br><span class="v-dim">Sold at ${x.sell} prices (~${m.fmt(target, 6)}) you'd net ≈</span> <b style="color:${col(pnl)}">${sg(pnl, 2)} ${fl} (${m.pct(r, 1)})</b> <span class="v-dim">after the fee — estimate${pnl < 0 ? ", <span style=\"color:var(--c-red)\">a loss from today's price</span>" : ""}</span>`;
+        }
+        if (x && qty > x.maxQtyPerDay * 7) warn = `⚠ More than ~${m.fmt(x.maxQtyPerDay * 7)} a week (a tenth of the market) — buying it moves the price up against you; spread it over ${Math.ceil(qty / x.maxQtyPerDay)} days.`;
         else if (x && qty > x.maxQtyPerDay) warn = `⚠ Above ~${m.fmt(x.maxQtyPerDay)} / day — spread it over ${Math.ceil(qty / x.maxQtyPerDay)} days.`;
       } else {
         if (qty > pos.qty + 1e-9) { out.innerHTML = `<span style="color:var(--c-red)">You hold only ${m.fmt(pos.qty, 4)}.</span>`; return; }
         const v = m.sellPreview(pos, qty, pr);
         h = `You receive <b>${m.fmt(v.proceeds, 2)} ${fl}</b> <span class="v-dim">(net ${m.fmt(v.net, 8)} / unit after the ${Math.round(m.SPEC_FEE * 100)} % fee, bought for ${m.fmt(v.cost, 2)})</span><br>
           Profit <span class="big" style="color:${col(v.pnl)}">${sg(v.pnl, 2)} ${fl}</span> <b style="color:${col(v.pnl)}">(${m.pct(v.pnlPct, 1)})</b>`;
-        if (qty < pos.qty - 1e-9) h += `<br><span class="v-dim">${m.fmt(pos.qty - qty, 4)} stays open.</span>`;
+        if (x && x.signal !== "sell" && target) { const w = m.sellPreview(pos, qty, target); h += `<br><span class="v-dim">vs waiting for ${x.sell} (~${m.fmt(target, 6)}): ≈</span> <b style="color:${col(w.pnl)}">${sg(w.pnl, 2)} ${fl}</b> <span class="v-dim">— estimate</span>`; }
+        // which lots this closes, oldest first
+        let left = qty; const closes = [];
+        for (const l of pos.lots) { if (left <= 1e-9) break; const q = Math.min(left, Number(l.qty)); closes.push(q < Number(l.qty) ? `${m.fmt(q, 4)} of the ${_specDay(l.buy_date).slice(5)} buy (${m.fmt(Number(l.qty), 4)})` : `the ${_specDay(l.buy_date).slice(5)} buy (${m.fmt(q, 4)})`); left -= q; }
+        h += `<br><span class="v-dim">Closes ${closes.join(" + ")}${qty < pos.qty - 1e-9 ? ` · ${m.fmt(pos.qty - qty, 4)} stays open` : ""}.</span>`;
         if (x && qty > x.maxQtyPerDay) warn = `⚠ Above ~${m.fmt(x.maxQtyPerDay)} / day — selling it at once pushes the price down; spread it over ${Math.ceil(qty / x.maxQtyPerDay)} days.`;
       }
       out.innerHTML = h + (warn ? `<div class="warn">${warn}</div>` : "");
@@ -19887,7 +19963,8 @@ Script.complete();
       const v = (id) => document.getElementById(id).value;
       const qty = parseFloat(v("sd-qty")), pr = parseFloat(v("sd-price")), date = v("sd-date"), notes = v("sd-notes") || null;
       const err = document.getElementById("sd-err"), btn = ev.target.querySelector("button[type=submit]");
-      const done = async () => { _specTradeClose(); _spec.trades = null; await _specLoad(false); _specRepaint(); };
+      const reload = async () => { _spec.trades = null; await _specLoad(false); _specRepaint(); };
+      const done = async () => { _specTradeClose(); await reload(); };
       const fail = (e) => { btn.disabled = false; err.textContent = "Could not save: " + (e.message || e); };
       btn.disabled = true; err.textContent = "";
       if (d.mode === "buy") {
@@ -19896,10 +19973,19 @@ Script.complete();
       }
       let plan;
       try { plan = d.m.planSell(d.pos.lots, qty, +(pr * (1 - d.m.SPEC_FEE)).toPrecision(8), date); } catch (e) { fail(e); return false; }
+      let wrote = 0;
       (async () => {
-        for (const op of plan.patch) await _specReq("PATCH", `&id=${op.id}`, notes ? { ...op.body, notes } : op.body);
-        if (plan.post) await _specReq("POST", "", plan.post);
-      })().then(done).catch(fail);
+        // the unsold remainder first: if a later step fails, nothing is lost, at worst a lot stays open
+        if (plan.post) { await _specReq("POST", "", plan.post); wrote++; }
+        for (const op of plan.patch) {
+          const lot = d.pos.lots.find((l) => l.id == op.id);
+          await _specReq("PATCH", `&id=${op.id}`, notes ? { ...op.body, notes: lot && lot.notes ? lot.notes + " · " + notes : notes } : op.body);
+          wrote++;
+        }
+      })().then(done).catch(async (e) => {
+        fail(e);
+        if (wrote) { err.textContent += ` — ${wrote} of ${plan.patch.length + (plan.post ? 1 : 0)} steps were saved; the log below is reloaded, check it.`; await reload(); }
+      });
       return false;
     };
     window._specEdit = function (id) {
@@ -19909,7 +19995,7 @@ Script.complete();
       const q = ask("Quantity:", t.qty); if (q === undefined) return; patch.qty = q;
       const b = ask("Buy price / unit:", t.buy_price); if (b === undefined) return; patch.buy_price = b;
       const bd = ask("Buy date (YYYY-MM-DD):", _specDay(t.buy_date)); if (bd === undefined) return; patch.buy_date = bd;
-      const s = ask("Sale price / unit (empty = open position):", t.sell_price); if (s === undefined) return;
+      const s = ask("Sale price / unit — NET, after the fee (empty = open position):", t.sell_price); if (s === undefined) return;
       patch.sell_price = s === "" ? null : s;
       if (s !== "") { const sd = ask("Sale date (YYYY-MM-DD):", _specDay(t.sell_date) || new Date().toISOString().slice(0, 10)); if (sd === undefined) return; patch.sell_date = sd; }
       else patch.sell_date = null;

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
-import { specCalendar, specTrades, specSkim, specEggs, tradeStats, skimStats, eggChart, kitchenWeek, positions, sellPreview, planSell, SPECULATION_WIDGETS } from "../../widgets/speculation.mjs";
+import { specCalendar, specTrades, specSkim, specEggs, tradeStats, skimStats, eggChart, kitchenWeek, positions, sellPreview, planSell, seasonTarget, SPECULATION_WIDGETS } from "../../widgets/speculation.mjs";
 import { renderLook, looksFor } from "../../ui/glance-templates.mjs";
 
 // SPECULATION as widgets: the owner-only reads come from the page (ctx.spec), the farm from the store.
@@ -52,20 +52,40 @@ test("four widgets on the SPECULATION page", () => {
   assert.deepStrictEqual(specCalendar.optional, ["farm"]);
 });
 
-test("calendar: season hero, signal cards with icons and trade buttons, the coloured season table", () => {
+test("calendar: season hero, a compact to-do list, the season table split stable / the rest", () => {
   const { html } = specCalendar.view({ farm: FARM }, ctx());
   assert.match(html, /<b>Autumn now<\/b>/);
   assert.match(html, /❄️ winter in <b>4 d<\/b> · Mon 30 Nov/);
   assert.match(html, /class="v-spec-bar"><i style="width:50%">/);          // 3.5 of 7 days gone
-  assert.match(html, /🛒 BUY <img data-i="Kale">Kale/);
-  assert.match(html, /💰 SELL <img data-i="Potato">Potato/);
-  assert.match(html, /data-act="buy" data-item="Kale" onclick="_specTradeOpen\(this\)">🛒 Buy/);
-  assert.match(html, /the market takes ~<b>150<\/b> \/ day ≈ <b>1\.5<\/b> 🌸/);
+  assert.match(html, /⚡ To do this week/);
+  // BUY: Kale with the market depth and a Buy button
+  const kale = html.slice(html.indexOf('class="v-spec-todo buy"'));
+  assert.match(kale, /🛒 BUY <img data-i="Kale">Kale/);
+  assert.match(kale, /the market takes ~<b>150<\/b> \/ day ≈ <b>1\.5<\/b> 🌸/);
+  assert.match(kale, /data-act="buy" data-item="Kale" onclick="_specTradeOpen\(this\)">🛒 Buy/);
+  // SELL only where a position exists (Potato is held)
+  assert.match(html, /class="v-spec-todo sell"[\s\S]*💰 SELL <img data-i="Potato">Potato/);
   assert.match(html, /rgba\(224,108,95,0\.532\)">\+15 %/);   // dearer: red, a = 0.75
   assert.match(html, /rgba\(106,167,224,0\.395\)">−10 %/);   // cheaper: blue, a = 0.5
-  assert.match(html, /<tr class="w-st-done">[\s\S]*Wheat/);     // unstable dimmed
+  assert.match(html, /<tbody class="rest">[\s\S]*Wheat/);     // unstable: folded away by default
+  assert.match(html, /<tbody class="stable">[\s\S]*Potato[\s\S]*<\/tbody>/);
+  assert.match(html, />Show all 3<\/button>/);
   assert.match(html, /v-pill v-bad">SELL/);
+  assert.match(html, /<td class="v-spec-crop"/);                  // the sticky first column
   assert.doesNotMatch(html, /jaro|léto|podzim|zima|KUPUJ/);
+});
+
+test("calendar: a SELL signal with nothing logged is one dim line, not a card", () => {
+  const { html } = specCalendar.view({ farm: FARM }, ctx({ spec: { ...SPEC, trades: [] } }));
+  assert.doesNotMatch(html, /class="v-spec-todo sell"/);
+  assert.match(html, /Also dear now, not held: <b>Potato<\/b> \+12 %/);
+});
+
+test("seasonTarget: today's price carried to the sell season's level against the trend", () => {
+  const [potato, kale, wheat] = CAL.items;
+  assert.strictEqual(+seasonTarget(kale).toFixed(6), 0.015);              // 0.01 × 1.2 / 0.8
+  assert.strictEqual(+seasonTarget(potato).toFixed(7), 0.0021955);        // 0.0021 × 1.15 / 1.1
+  assert.strictEqual(seasonTarget(wheat), null);                          // no season figure
 });
 
 test("positions: open FLOWER lots per item from the logged buys, oldest first", () => {
@@ -115,18 +135,33 @@ test("planSell: closes the oldest lots, splits the last one and keeps the rest o
   assert.throws(() => planSell(lots, 0, 0.001, "2026-12-19"), /quantity/);
 });
 
-test("calendar: your positions from the logged buys, valued if sold now, with a sell button", () => {
+test("calendar: your positions — the sell sentence on the button, break-even, the season status and the totals", () => {
   const { html } = specCalendar.view({ farm: FARM }, ctx());
   assert.match(html, /📦 Your positions/);
-  // Potato: 1000 bought for 2; now 0.0021 × 0.9 × 1000 = 1.89 → −0.11 (−5.5 %); it is the sell season
+  // totals over the priced positions (Barley has no price): bought 2, worth 1.89
+  assert.match(html, /bought for 2 🌸 · worth now 1\.89 🌸 · <b style="color:var\(--c-red\)">−0\.11 🌸<\/b> · 1 unpriced/);
   const card = html.slice(html.indexOf('class="v-spec-card pos'));
   assert.match(card, /<img data-i="Potato">Potato[\s\S]*1,000/);
-  assert.match(card, /−0\.11 🌸 <small>\(−5\.5 %\)<\/small>/);
-  assert.match(card, /✓ its sell season now/);
-  assert.match(card, /data-act="sell" data-item="Potato" onclick="_specTradeOpen\(this\)">💰 Sell 1,000/);
+  assert.match(card, /✓ sell season now/);
+  // 1000 bought for 2; now 0.0021 × 0.9 × 1000 = 1.89 → −0.11 (−5.5 %); at a loss → not the green button
+  assert.match(card, /class="v-spec-btn ghost" data-act="sell" data-item="Potato" onclick="_specTradeOpen\(this\)">💰 Sell 1,000 · −0\.11 🌸 \(−5\.5 %\)/);
+  assert.match(card, /bought 0\.002 · break-even 0\.002222 · now 0\.0021/);
+  assert.match(card, /class="v-spec-track"/);
   // the table shows the logged position next to what the farm holds
   const row = html.slice(html.indexOf('data-i="Potato"><b>Potato'));
   assert.match(row.slice(0, row.indexOf("</tr>")), /1,000[\s\S]*farm 1,683/);
+});
+
+test("calendar: a position out of its sell season says wait, with the estimate at that season's prices", () => {
+  const trades = [{ id: 11, item: "Kale", currency: "FLOWER", qty: "1000", buy_price: "0.008", sell_price: null, buy_date: "2026-11-20T00:00:00.000Z" }];
+  const { html } = specCalendar.view({ farm: FARM }, ctx({ spec: { ...SPEC, trades } }));
+  const card = html.slice(html.indexOf('class="v-spec-card pos'));
+  assert.match(card, /⏳ wait · 🌱 spring from 4 Jan \(39 d\)/);
+  // now 0.01 × 0.9 × 1000 − 8 = +1; at spring 0.015 × 0.9 × 1000 − 8 = +5.5 (+68.8 %)
+  assert.match(card, /💰 Sell 1,000 · \+1 🌸 \(\+12\.5 %\)/);
+  assert.match(card, /class="v-spec-btn ghost"/);                         // in profit but not its season
+  assert.match(card, /at spring prices ≈ <b[^>]*>\+5\.5 🌸 \(\+68\.8 %\)<\/b> — estimate/);
+  assert.match(card, /≈ 7 days to sell without moving the price/);       // 1000 over 150 / day
 });
 
 test("calendar: positions need the trade log; refused, a lock hint shows instead", () => {
@@ -155,24 +190,18 @@ test("kitchen: each faction's fixed 12-week request cycle, anchored on observed 
   assert.strictEqual(kitchenWeek(Date.UTC(2026, 10, 30)).Kale, undefined);
 });
 
-test("calendar: which faction kitchen wants each crop now and next week, with the measured price move", () => {
+test("calendar: kitchens fold into one line, a 🍳 chip on the crop, the buy tip for next week's requests", () => {
   const { html } = specCalendar.view({ farm: FARM }, ctx());
-  assert.match(html, /🍳 Faction kitchens this week: <b>Kale<\/b> \(Sunflorians\)/);
-  assert.match(html, /<th>🍳 kitchen<\/th>/);
+  assert.match(html, /<summary>🍳 Faction kitchens this week: <b>Kale<\/b> \(Sunflorians\)/);
   const kale = html.slice(html.indexOf('data-i="Kale"><b>Kale'));
-  assert.match(kale.slice(0, kale.indexOf("</tr>")), /now: Sunflorians[\s\S]*wk before −2 % · request wk \+3 %/);
+  assert.match(kale.slice(0, kale.indexOf("</tr>")), /class="v-spec-chip"[^>]*title="Sunflorians ask for it this week[^"]*">🍳 now/);
   const potato = html.slice(html.indexOf('data-i="Potato"><b>Potato'));
-  assert.doesNotMatch(potato.slice(0, potato.indexOf("</tr>")), /now:|next wk:/);
-});
-
-test("calendar: a crop wanted next week gets a buy-now price and the request-week estimate after the fee", () => {
-  // a week earlier Kale is wanted NEXT week (Sunflorians): price 0.01, week before −1.8 %, request week +3.0 %
-  const { html } = specCalendar.view({ farm: FARM }, ctx({ now: NOW - 7 * DAY }));
-  const kale = html.slice(html.indexOf('data-i="Kale"><b>Kale'));
-  const row = kale.slice(0, kale.indexOf("</tr>"));
-  assert.match(row, /next wk: Sunflorians/);
+  assert.doesNotMatch(potato.slice(0, potato.indexOf("</tr>")), /v-spec-chip/);
+  // a week earlier Kale is wanted NEXT week: price 0.01, week before −1.8 %, request week +3.0 %
+  const early = specCalendar.view({ farm: FARM }, ctx({ now: NOW - 7 * DAY })).html;
+  assert.match(early, /🍳 next wk/);
   // sell ≈ 0.01 × (1 + 0.030 + 0.018) = 0.01048; × 0.9 fee = −5.7 %
-  assert.match(row, /at most ~10\.5 FLOWER over the week[\s\S]*🛒 ≤ 0\.01 → ~0\.01048 \(\+4\.8 %\) · after fee <b[^>]*>−5\.7 %/);
+  assert.match(early, /<b>Kale<\/b> \(next week: Sunflorians\): wk before −2 % · request wk \+3 % · 🛒 ≤ 0\.01 → ~0\.01048 \(\+4\.8 %\) · after fee <b[^>]*>−5\.7 %<\/b> · the market takes ~10\.5 🌸 over the week/);
 });
 
 test("calendar: nothing loaded asks the page to load, an error is shown", () => {
@@ -237,6 +266,20 @@ test("the page renders the widgets and keeps the owner-only writes", () => {
   assert.match(src, /_wPageHead\("🎲 Speculation"/);
   assert.match(src, /writeFetch\(_specApi\("trades", extra\)/);
   assert.ok(!/_specDrawEggChart|LightweightCharts\.createChart\(el, \{\s*height: 220/.test(src.slice(src.indexOf("SPEKULACE (farm 155498 only)"), src.indexOf("DIFF PAGE (farm 155498 only)"))));
+});
+
+test("the trade dialog saves a partial sale safely: the open remainder first, sale notes appended, the local day", () => {
+  const src = readFileSync(new URL("../../flowers.html", import.meta.url), "utf8");
+  const save = src.slice(src.indexOf("window._specTradeSave = function"), src.indexOf("\n    };\n", src.indexOf("window._specTradeSave = function")));
+  // the remainder lot is written before any lot is shortened, so a failure never loses the unsold part
+  assert.ok(save.indexOf('_specReq("POST", "", plan.post)') > 0 && save.indexOf('_specReq("POST", "", plan.post)') < save.indexOf('_specReq("PATCH"'));
+  assert.match(save, /notes: lot && lot\.notes \? lot\.notes \+ " · " \+ notes : notes/);
+  const dlg = src.slice(src.indexOf("async function _specTradeDialog("), src.indexOf("window._specTradeCalc = function"));
+  assert.match(dlg, /const today = _localIsoDate\(new Date\(\)\)/);
+  const calc = src.slice(src.indexOf("window._specTradeCalc = function"), src.indexOf("window._specTradeSave = function"));
+  assert.match(calc, /m\.seasonTarget\(x\)/);
+  assert.doesNotMatch(calc, /expectedNet/);
+  assert.match(src, /Sale price \/ unit — NET, after the fee \(empty = open position\):/);
 });
 
 test("📱 glance model, calendar: the season with how far into its week as a ring; every crop, BUY / SELL first", () => {
