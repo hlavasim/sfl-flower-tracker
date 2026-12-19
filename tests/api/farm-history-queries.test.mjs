@@ -30,6 +30,15 @@ test("calendar reads one price per item per UTC day, by one index probe per day,
   assert.match(sql, /price > 0/);
 });
 
+test("calendar takes the farm's resource fee (&fee=), bounded; without it 10 %", async () => {
+  usePool(() => []);
+  const call = async (fee) => { const res = mockRes(); await handler({ method: "GET", query: { type: "spec", what: "calendar", farm: "155498", ...(fee === undefined ? {} : { fee }) } }, res); return res; };
+  assert.equal((await call("0.075"))._json.fee, 0.075);
+  assert.equal((await call())._json.fee, 0.10);
+  for (const bad of ["abc", "-0.1", "1.5", ""]) assert.equal((await call(bad))._json.fee, 0.10, `fee=${bad}`);
+  assert.equal((await call("1"))._json.fee, 1);   // the basic island pays 100 %
+});
+
 test("ticket-weeks picks the week's last snapshot by time first, and builds the slim farm only for those rows", async () => {
   // It built the JSON from all ~2,200 snapshots (each ~240 KB) before DISTINCT ON kept 40: 12.5-21 s,
   // sometimes past the 20 s timeout. Picking the ids first: 0.3 s, the same 40 rows.

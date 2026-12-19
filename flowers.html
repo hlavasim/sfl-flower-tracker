@@ -2893,6 +2893,7 @@
     .v-spec-hero .v-spec-weeks { margin: 0; justify-content: flex-end; }
     .v-spec-bar { grid-column: 1 / -1; height: 5px; background: var(--c-line); border-radius: 3px; overflow: hidden; }
     .v-spec-bar i { display: block; height: 100%; background: var(--c-accent); border-radius: 3px; }
+    .v-spec-fee { font-size: 13px; line-height: 1.6; background: var(--c-card2); border-radius: 10px; padding: 7px 12px; margin: -4px 0 10px; }
     .v-spec-sec { font-weight: 700; font-size: 14px; margin: 14px 0 2px; }
     .v-spec-sec .v-dim { font-weight: 400; font-size: 12px; }
     .v-spec-card { display: flex; flex-direction: column; }
@@ -6585,7 +6586,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.27</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.28</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6613,6 +6614,10 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v7.28", items: [
+          { t: "fix", text: "<b>🎲 SPECULATION</b> uses the farm's real resource fee instead of a flat 10 %: the game's rule - by island (Petal Paradise 55 %, Desert 25 %, Volcano / Swamp / later islands 15 %), halved by VIP, 2.5 points off while a Trading Shrine stands. Signals, net / cycle, positions, the trade log's open values, the kitchen tip and the Buy / Sell dialog all follow it (7.5 % on a VIP volcano or crystal farm), and it switches by itself when VIP runs out." },
+          { t: "new", text: "<b>🌾 Calendar</b>: a fee line - where your fee comes from, and what a <b>🛕 Trading Shrine</b> costs (5 Moonfur + 3 Obsidian at p2p, + 15 Acorn) against the resource sales over its 30 days that its 2.5 points pay back, next to your logged sales of the last 30 days." },
+        ] },
         { ver: "v7.27", items: [
           { t: "new", text: "<b>🛒 Buy</b> dialog (SPECULATION): a <b>total paid</b> field next to the price per unit - for a bulk buy type the quantity and what the whole buy cost, the price per unit follows (and typing the price fills the total)." },
         ] },
@@ -19443,7 +19448,14 @@ Script.complete();
     for (const t of ["spec-calendar", "spec-trades", "spec-skim", "spec-eggs"]) _wCtxMap[t] = _specCtx;
     const _specRepaint = () => window._wRerender && window._wRerender();
 
+    // The farm's resource fee (island, VIP, Trading Shrine — widgets/speculation.mjs resourceTax); null = not known yet.
+    async function _specFee() {
+      const fm = window._specData && window._specData.farm;
+      if (!fm) return null;
+      try { return (await import("/widgets/speculation.mjs")).resourceTax(fm, Date.now()); } catch (e) { return null; }
+    }
     async function _specLoad(force) {
+      const fee = await _specFee();
       const get = async (key, url, pick, f) => {
         if (_spec[key] && !force) return;
         try { const r = await (f || fetch)(url); if (!r.ok) throw new Error(r.status + ""); _spec[key] = pick(await r.json()); delete _spec.err[key]; }
@@ -19451,7 +19463,7 @@ Script.complete();
       };
       await Promise.all([
         // Shape-checked: a wrong answer must show as an error panel, not crash the render.
-        get("cal", _specApi("calendar"), (j) => { if (!j || !j.current || !Array.isArray(j.items)) throw new Error((j && j.error) || "invalid answer"); return j; }),
+        get("cal", _specApi("calendar", fee != null ? `&fee=${fee}` : ""), (j) => { if (!j || !j.current || !Array.isArray(j.items)) throw new Error((j && j.error) || "invalid answer"); return j; }),
         // Owner-only reads (the write token): refused, the panel shows the error instead of data.
         get("trades", _specApi("trades"), (j) => { if (!j || !Array.isArray(j.trades)) throw new Error((j && j.error) || "invalid answer"); return j.trades; }, (u) => writeFetch(u, undefined, true)),
         FARM_ID !== "155498" ? (_spec.err.eggs = "the owner's eggs only", null) : get("eggs", _specApi("eggs"), (j) => { if (!j || !Array.isArray(j.snapshots)) throw new Error((j && j.error) || "invalid answer"); return j.snapshots; }, (u) => writeFetch(u, undefined, true)),
@@ -19899,14 +19911,15 @@ Script.complete();
       }
       _specTradeClose();
       const target = m.seasonTarget(x);
-      _specDlg = { m, mode, item, x, price, pos, target };
-      const fl = sflIcon("0.8em"), fee = Math.round(m.SPEC_FEE * 100);
+      const feeR = (await _specFee()) ?? (_spec.cal && _spec.cal.fee) ?? m.SPEC_FEE;
+      _specDlg = { m, mode, item, x, price, pos, target, fee: feeR };
+      const fl = sflIcon("0.8em"), fee = m.fmt(feeR * 100, 1);
       const today = _localIsoDate(new Date());
       const fmtP = (v) => v == null ? "" : String(+(+v).toPrecision(6));
       const inSell = x && x.signal === "sell", inBuy = x && x.signal === "buy";
       const head = mode === "buy"
         ? `<div class="v-spec-dlg-h">🛒 Buy ${_specIcon(item)}${escHTML(item)}</div><div class="v-dim">${x ? `${inBuy ? `<span style="color:var(--c-green)">✓ its buying season now</span>` : `<span style="color:var(--c-yellow)">not its buying season (${x.buy})</span>`} · sells best in ${x.sell} from ${m.date(x.nextSell)} · the market takes ~${m.fmt(x.maxQtyPerDay)} / day` : "Not in the seasonal calendar."}</div>`
-        : `<div class="v-spec-dlg-h">💰 Sell ${_specIcon(item)}${escHTML(item)}</div><div class="v-dim">You hold <b>${m.fmt(pos.qty, 4)}</b>${pos.lots.length > 1 ? ` (${pos.lots.length} buys — the oldest sell first)` : ""}, bought for ${m.fmt(pos.cost, 2)} ${fl} at ${m.fmt(pos.avg, 6)} · break-even ${m.fmt(pos.avg / (1 - m.SPEC_FEE), 6)}.${x ? ` ${inSell ? `<span style="color:var(--c-green)">✓ Its sell season now.</span>` : `<span style="color:var(--c-yellow)">Its sell season is ${x.sell}, from ${m.date(x.nextSell)}.</span>`}` : ""}</div>`;
+        : `<div class="v-spec-dlg-h">💰 Sell ${_specIcon(item)}${escHTML(item)}</div><div class="v-dim">You hold <b>${m.fmt(pos.qty, 4)}</b>${pos.lots.length > 1 ? ` (${pos.lots.length} buys — the oldest sell first)` : ""}, bought for ${m.fmt(pos.cost, 2)} ${fl} at ${m.fmt(pos.avg, 6)} · break-even ${m.fmt(pos.avg / (1 - feeR), 6)}.${x ? ` ${inSell ? `<span style="color:var(--c-green)">✓ Its sell season now.</span>` : `<span style="color:var(--c-yellow)">Its sell season is ${x.sell}, from ${m.date(x.nextSell)}.</span>`}` : ""}</div>`;
       const all = mode === "sell" ? String(+pos.qty.toFixed(8)) : "";
       const dayCap = x && mode === "sell" ? String(Math.min(Math.floor(x.maxQtyPerDay), +pos.qty.toFixed(8))) : "";
       const html = `<div id="spec-dlg" class="v-spec-modal" onclick="if(event.target===this)_specTradeClose()">
@@ -19947,7 +19960,7 @@ Script.complete();
       if (!(qty > 0) || !(pr > 0)) { out.innerHTML = `<span class="v-dim">Enter the quantity and the price.</span>`; return; }
       const col = (v) => v >= 0 ? "var(--c-green)" : "var(--c-red)";
       const sg = (v, dg) => `${v >= 0 ? "+" : "−"}${m.fmt(Math.abs(v), dg)}`;
-      const target = m.seasonTarget(x), keep = 1 - m.SPEC_FEE;
+      const target = m.seasonTarget(x), keep = 1 - d.fee;
       let h, warn = "";
       if (mode === "buy") {
         const cost = qty * pr;
@@ -19960,10 +19973,10 @@ Script.complete();
         else if (x && qty > x.maxQtyPerDay) warn = `⚠ Above ~${m.fmt(x.maxQtyPerDay)} / day — spread it over ${Math.ceil(qty / x.maxQtyPerDay)} days.`;
       } else {
         if (qty > pos.qty + 1e-9) { out.innerHTML = `<span style="color:var(--c-red)">You hold only ${m.fmt(pos.qty, 4)}.</span>`; return; }
-        const v = m.sellPreview(pos, qty, pr);
-        h = `You receive <b>${m.fmt(v.proceeds, 2)} ${fl}</b> <span class="v-dim">(net ${m.fmt(v.net, 8)} / unit after the ${Math.round(m.SPEC_FEE * 100)} % fee, bought for ${m.fmt(v.cost, 2)})</span><br>
+        const v = m.sellPreview(pos, qty, pr, d.fee);
+        h = `You receive <b>${m.fmt(v.proceeds, 2)} ${fl}</b> <span class="v-dim">(net ${m.fmt(v.net, 8)} / unit after your ${m.fmt(d.fee * 100, 1)} % fee, bought for ${m.fmt(v.cost, 2)})</span><br>
           Profit <span class="big" style="color:${col(v.pnl)}">${sg(v.pnl, 2)} ${fl}</span> <b style="color:${col(v.pnl)}">(${m.pct(v.pnlPct, 1)})</b>`;
-        if (x && x.signal !== "sell" && target) { const w = m.sellPreview(pos, qty, target); h += `<br><span class="v-dim">vs waiting for ${x.sell} (~${m.fmt(target, 6)}): ≈</span> <b style="color:${col(w.pnl)}">${sg(w.pnl, 2)} ${fl}</b> <span class="v-dim">— estimate</span>`; }
+        if (x && x.signal !== "sell" && target) { const w = m.sellPreview(pos, qty, target, d.fee); h += `<br><span class="v-dim">vs waiting for ${x.sell} (~${m.fmt(target, 6)}): ≈</span> <b style="color:${col(w.pnl)}">${sg(w.pnl, 2)} ${fl}</b> <span class="v-dim">— estimate</span>`; }
         // which lots this closes, oldest first
         let left = qty; const closes = [];
         for (const l of pos.lots) { if (left <= 1e-9) break; const q = Math.min(left, Number(l.qty)); closes.push(q < Number(l.qty) ? `${m.fmt(q, 4)} of the ${_specDay(l.buy_date).slice(5)} buy (${m.fmt(Number(l.qty), 4)})` : `the ${_specDay(l.buy_date).slice(5)} buy (${m.fmt(q, 4)})`); left -= q; }
@@ -19988,7 +20001,7 @@ Script.complete();
         return false;
       }
       let plan;
-      try { plan = d.m.planSell(d.pos.lots, qty, +(pr * (1 - d.m.SPEC_FEE)).toPrecision(8), date); } catch (e) { fail(e); return false; }
+      try { plan = d.m.planSell(d.pos.lots, qty, +(pr * (1 - d.fee)).toPrecision(8), date); } catch (e) { fail(e); return false; }
       let wrote = 0;
       (async () => {
         // the unsold remainder first: if a later step fails, nothing is lost, at worst a lot stays open

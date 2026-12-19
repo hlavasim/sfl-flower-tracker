@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
-import { specCalendar, specTrades, specSkim, specEggs, tradeStats, skimStats, eggChart, kitchenWeek, positions, sellPreview, planSell, seasonTarget, SPECULATION_WIDGETS } from "../../widgets/speculation.mjs";
+import { specCalendar, specTrades, specSkim, specEggs, tradeStats, skimStats, eggChart, kitchenWeek, positions, sellPreview, planSell, seasonTarget, resourceTax, feeInfo, shrinePayoff, SPECULATION_WIDGETS } from "../../widgets/speculation.mjs";
 import { renderLook, looksFor } from "../../ui/glance-templates.mjs";
 
 // SPECULATION as widgets: the owner-only reads come from the page (ctx.spec), the farm from the store.
@@ -78,7 +78,8 @@ test("calendar: season hero, a compact to-do list, the season table split stable
 test("calendar: a SELL signal with nothing logged is one dim line, not a card", () => {
   const { html } = specCalendar.view({ farm: FARM }, ctx({ spec: { ...SPEC, trades: [] } }));
   assert.doesNotMatch(html, /class="v-spec-todo sell"/);
-  assert.match(html, /Also dear now, not held: <b>Potato<\/b> \+12 %/);
+  // +12 % at the calendar's 10 % is (1.12 / 0.9) × 0.925 − 1 = +15 % at the farm's 7.5 %
+  assert.match(html, /Also dear now, not held: <b>Potato<\/b> \+15 %/);
 });
 
 test("seasonTarget: today's price carried to the sell season's level against the trend", () => {
@@ -86,6 +87,43 @@ test("seasonTarget: today's price carried to the sell season's level against the
   assert.strictEqual(+seasonTarget(kale).toFixed(6), 0.015);              // 0.01 × 1.2 / 0.8
   assert.strictEqual(+seasonTarget(potato).toFixed(7), 0.0021955);        // 0.0021 × 1.15 / 1.1
   assert.strictEqual(seasonTarget(wheat), null);                          // no season figure
+});
+
+test("resourceTax: the game's resource fee — by island, halved by VIP, minus 2.5 points for an active Trading Shrine", () => {
+  const T = Date.UTC(2026, 11, 19);
+  assert.strictEqual(resourceTax({ island: { type: "crystal" }, inventory: { "Lifetime Farmer Banner": "1" } }, T), 0.075);
+  assert.strictEqual(resourceTax({ island: { type: "volcano" }, vip: { expiresAt: T + DAY } }, T), 0.075);
+  assert.strictEqual(resourceTax({ island: { type: "volcano" }, vip: { expiresAt: T - 1 } }, T), 0.15);       // VIP ran out
+  assert.strictEqual(resourceTax({ island: { type: "desert" }, vip: { trialStartedAt: T - 6 * DAY } }, T), 0.125); // the 7-day trial
+  assert.strictEqual(resourceTax({ island: { type: "desert" }, vip: { trialStartedAt: T - 8 * DAY } }, T), 0.25);
+  assert.strictEqual(resourceTax({ island: { type: "spring" } }, T), 0.55);
+  assert.strictEqual(resourceTax({ island: { type: "basic" } }, T), 1);
+  assert.strictEqual(resourceTax({ island: { type: "someNewIsland" } }, T), 0.15);   // later ascension islands reuse swamp's
+  // Trading Shrine: 30 days from placing (plus any extension), on the farm or in the home
+  const shrine = (createdAt, extra) => ({ coordinates: { x: 1, y: 1 }, createdAt, ...extra });
+  assert.strictEqual(resourceTax({ island: { type: "volcano" }, vip: { expiresAt: T + DAY }, collectibles: { "Trading Shrine": [shrine(T - DAY)] } }, T), 0.05);
+  assert.strictEqual(resourceTax({ island: { type: "volcano" }, home: { collectibles: { "Trading Shrine": [shrine(T - 31 * DAY)] } } }, T), 0.15);
+  assert.strictEqual(resourceTax({ island: { type: "volcano" }, home: { collectibles: { "Trading Shrine": [shrine(T - 31 * DAY, { extendedMs: 2 * DAY })] } } }, T), 0.125);
+  assert.strictEqual(resourceTax(null, T), null);
+});
+
+test("fee line: where the fee comes from and the 30-day resource sales a Trading Shrine needs to pay off", () => {
+  const T = Date.UTC(2026, 11, 19);
+  const f = feeInfo({ island: { type: "volcano" }, vip: { expiresAt: T + DAY } }, T);
+  assert.deepStrictEqual(f, { fee: 0.075, island: "volcano", base: 0.15, vip: true, shrineUntil: null });
+  // 5 Moonfur × 3 + 3 Obsidian × 15 = 60 FLOWER; Acorn does not trade → listed apart; 60 / 0.025 = 2,400
+  const p2p = [{ item_name: "Moonfur", price: 3 }, { item_name: "Obsidian", price: 15 }];
+  assert.deepStrictEqual(shrinePayoff(p2p), { cost: 60, volume: 2400, unpriced: ["15 Acorn"] });
+  const { html } = specCalendar.view({ farm: FARM }, ctx({ spec: { ...SPEC, p2p: [...SPEC.p2p, ...p2p] } }));
+  assert.match(html, /🏷 Your resource fee <b>7\.5 %<\/b> — volcano 15 %, VIP halves it/);
+  assert.match(html, /🛕 Trading Shrine \(−2\.5 points for 30 days\): ≈ 60 🌸 \+ 15 Acorn → pays off above <b>~2,400 🌸<\/b> of resource sales in 30 days/);
+  // the log's sales in the last 30 days (Kale 100 × 0.012 net on 1 Nov is within 30 days of 26 Nov), as listed (gross)
+  assert.match(html, /your logged sales, last 30 days: ~1\.3 🌸/);
+});
+
+test("calendar: without the farm the fee is the one the calendar was computed with", () => {
+  const { html } = specCalendar.view({}, ctx({ spec: { ...SPEC, cal: { ...CAL, fee: 0.15 } } }));
+  assert.match(html, /after the 15 % fee/);
 });
 
 test("positions: open FLOWER lots per item from the logged buys, oldest first", () => {
@@ -138,14 +176,15 @@ test("planSell: closes the oldest lots, splits the last one and keeps the rest o
 test("calendar: your positions — the sell sentence on the button, break-even, the season status and the totals", () => {
   const { html } = specCalendar.view({ farm: FARM }, ctx());
   assert.match(html, /📦 Your positions/);
-  // totals over the priced positions (Barley has no price): bought 2, worth 1.89
-  assert.match(html, /bought for 2 🌸 · worth now 1\.89 🌸 · <b style="color:var\(--c-red\)">−0\.11 🌸<\/b> · 1 unpriced/);
+  // the farm (volcano + VIP) sells resources at 7.5 %: totals over the priced positions (Barley has none): bought 2, worth 1.94
+  assert.match(html, /after the 7\.5 % fee/);
+  assert.match(html, /bought for 2 🌸 · worth now 1\.94 🌸 · <b style="color:var\(--c-red\)">−0\.06 🌸<\/b> · 1 unpriced/);
   const card = html.slice(html.indexOf('class="v-spec-card pos'));
   assert.match(card, /<img data-i="Potato">Potato[\s\S]*1,000/);
   assert.match(card, /✓ sell season now/);
-  // 1000 bought for 2; now 0.0021 × 0.9 × 1000 = 1.89 → −0.11 (−5.5 %); at a loss → not the green button
-  assert.match(card, /class="v-spec-btn ghost" data-act="sell" data-item="Potato" onclick="_specTradeOpen\(this\)">💰 Sell 1,000 · −0\.11 🌸 \(−5\.5 %\)/);
-  assert.match(card, /bought 0\.002 · break-even 0\.002222 · now 0\.0021/);
+  // 1000 bought for 2; now 0.0021 × 0.925 × 1000 = 1.9425 → −0.06 (−2.9 %); at a loss → not the green button
+  assert.match(card, /class="v-spec-btn ghost" data-act="sell" data-item="Potato" onclick="_specTradeOpen\(this\)">💰 Sell 1,000 · −0\.06 🌸 \(−2\.9 %\)/);
+  assert.match(card, /bought 0\.002 · break-even 0\.002162 · now 0\.0021/);
   assert.match(card, /class="v-spec-track"/);
   // the table shows the logged position next to what the farm holds
   const row = html.slice(html.indexOf('data-i="Potato"><b>Potato'));
@@ -157,10 +196,10 @@ test("calendar: a position out of its sell season says wait, with the estimate a
   const { html } = specCalendar.view({ farm: FARM }, ctx({ spec: { ...SPEC, trades } }));
   const card = html.slice(html.indexOf('class="v-spec-card pos'));
   assert.match(card, /⏳ wait · 🌱 spring from 4 Jan \(39 d\)/);
-  // now 0.01 × 0.9 × 1000 − 8 = +1; at spring 0.015 × 0.9 × 1000 − 8 = +5.5 (+68.8 %)
-  assert.match(card, /💰 Sell 1,000 · \+1 🌸 \(\+12\.5 %\)/);
+  // at 7.5 %: now 0.01 × 0.925 × 1000 − 8 = +1.25; at spring 0.015 × 0.925 × 1000 − 8 = +5.88 (+73.4 %)
+  assert.match(card, /💰 Sell 1,000 · \+1\.25 🌸 \(\+15\.6 %\)/);
   assert.match(card, /class="v-spec-btn ghost"/);                         // in profit but not its season
-  assert.match(card, /at spring prices ≈ <b[^>]*>\+5\.5 🌸 \(\+68\.8 %\)<\/b> — estimate/);
+  assert.match(card, /at spring prices ≈ <b[^>]*>\+5\.88 🌸 \(\+73\.4 %\)<\/b> — estimate/);
   assert.match(card, /≈ 7 days to sell without moving the price/);       // 1000 over 150 / day
 });
 
@@ -200,8 +239,8 @@ test("calendar: kitchens fold into one line, a 🍳 chip on the crop, the buy ti
   // a week earlier Kale is wanted NEXT week: price 0.01, week before −1.8 %, request week +3.0 %
   const early = specCalendar.view({ farm: FARM }, ctx({ now: NOW - 7 * DAY })).html;
   assert.match(early, /🍳 next wk/);
-  // sell ≈ 0.01 × (1 + 0.030 + 0.018) = 0.01048; × 0.9 fee = −5.7 %
-  assert.match(early, /<b>Kale<\/b> \(next week: Sunflorians\): wk before −2 % · request wk \+3 % · 🛒 ≤ 0\.01 → ~0\.01048 \(\+4\.8 %\) · after fee <b[^>]*>−5\.7 %<\/b> · the market takes ~10\.5 🌸 over the week/);
+  // sell ≈ 0.01 × (1 + 0.030 + 0.018) = 0.01048; × 0.925 (the farm's 7.5 % fee) = −3.1 %
+  assert.match(early, /<b>Kale<\/b> \(next week: Sunflorians\): wk before −2 % · request wk \+3 % · 🛒 ≤ 0\.01 → ~0\.01048 \(\+4\.8 %\) · after fee <b[^>]*>−3\.1 %<\/b> · the market takes ~10\.5 🌸 over the week/);
 });
 
 test("calendar: nothing loaded asks the page to load, an error is shown", () => {

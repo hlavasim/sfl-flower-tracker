@@ -103,7 +103,10 @@ async function handleSpec(pool, req, res) {
       }
     }
     res.setHeader("Cache-Control", "s-maxage=1800, stale-while-revalidate=3600");
-    return res.status(200).json(buildSeasonCalendar(daily, { now: Date.now(), liquidity: liq }));
+    // The farm's resource fee (island, VIP, Trading Shrine — worked out by the page); 10 % when absent or odd.
+    const feeQ = req.query.fee === undefined || req.query.fee === "" ? NaN : Number(req.query.fee);
+    const fee = Number.isFinite(feeQ) && feeQ >= 0 && feeQ <= 1 ? feeQ : 0.10;
+    return res.status(200).json(buildSeasonCalendar(daily, { now: Date.now(), liquidity: liq, fee }));
   }
 
   if (what === "trades") {

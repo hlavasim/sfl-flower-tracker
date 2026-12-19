@@ -7,7 +7,41 @@
 import { kpis, pill } from "../ui/viz.mjs";
 import { compact } from "../ui/glance.mjs";
 
-export const SPEC_FEE = 0.10;
+export const SPEC_FEE = 0.10;   // the marketplace fee on other tradeables; resources pay resourceTax()
+// The game's resource fee (sunflower-land getResourceTax): by island, halved by VIP (bought, the 7-day
+// trial or the Lifetime Farmer Banner), 2.5 points off while a Trading Shrine stands (30 days + extension).
+const ISLAND_TAX = { basic: 1, spring: 0.55, desert: 0.25, volcano: 0.15, swamp: 0.15 };
+const LATER_ISLAND_TAX = 0.15;   // the ascension islands (spooky onward) reuse swamp's
+const SHRINE_MS = 30 * 86400000;
+function shrineUntil(farm) {
+  const maps = [farm.collectibles, (farm.home || {}).collectibles, ...Object.values(farm.interior || {}).map((f) => f && f.collectibles)];
+  const ends = maps.flatMap((m) => (m && m["Trading Shrine"]) || []).filter((c) => c && c.coordinates)
+    .map((c) => (Number(c.createdAt) || 0) + SHRINE_MS + (Number(c.extendedMs) || 0));
+  return ends.length ? Math.max(...ends) : null;
+}
+export function feeInfo(farm, now = Date.now()) {
+  if (!farm) return null;
+  const island = (farm.island && farm.island.type) || "basic";
+  const base = island in ISLAND_TAX ? ISLAND_TAX[island] : LATER_ISLAND_TAX;
+  const v = farm.vip || {};
+  const vip = (v.trialStartedAt && v.trialStartedAt > now - 7 * 86400000) || (v.expiresAt && v.expiresAt > now)
+    || parseFloat((farm.inventory || {})["Lifetime Farmer Banner"] || 0) > 0 ? true : false;
+  const until = shrineUntil(farm), shrine = until != null && until > now;
+  let fee = base * (vip ? 0.5 : 1) - (shrine ? 0.025 : 0);
+  return { fee: Math.round(fee * 10000) / 10000, island, base, vip, shrineUntil: shrine ? until : null };
+}
+export const resourceTax = (farm, now) => { const f = feeInfo(farm, now); return f ? f.fee : null; };
+// What a Trading Shrine costs at p2p prices, and the resource sales over its 30 days that its 2.5 points pay back.
+const SHRINE_RECIPE = { Acorn: 15, Moonfur: 5, Obsidian: 3 };
+export function shrinePayoff(p2p) {
+  let cost = 0; const unpriced = [];
+  for (const [item, n] of Object.entries(SHRINE_RECIPE)) {
+    const r = (p2p || []).find((x) => x.item_name === item), pr = r ? Number(r.price) : 0;
+    if (pr > 0) cost += n * pr; else unpriced.push(`${n} ${item}`);
+  }
+  cost = Math.round(cost * 100) / 100;
+  return { cost, volume: Math.round(cost / 0.025), unpriced };
+}
 const SEASONS = ["spring", "summer", "autumn", "winter"];
 const SEASON_ICON = { spring: "🌱", summer: "☀️", autumn: "🍂", winter: "❄️" };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -72,10 +106,10 @@ export function positions(trades) {
   return out;
 }
 // Selling qty at the market (listed) price: the net after the fee, and the cost of the oldest lots first.
-export function sellPreview(pos, qty, gross) {
+export function sellPreview(pos, qty, gross, fee = SPEC_FEE) {
   let left = qty, cost = 0;
   for (const l of pos.lots) { const q = Math.min(left, Number(l.qty)); cost += q * Number(l.buy_price); left -= q; if (left <= 0) break; }
-  const net = gross * (1 - SPEC_FEE), proceeds = qty * net, pnl = proceeds - cost;
+  const net = gross * (1 - fee), proceeds = qty * net, pnl = proceeds - cost;
   return { net, proceeds, cost, pnl, pnlPct: cost ? pnl / cost : null };
 }
 // The log calls for a sale: close the oldest lots, split the last one (it keeps the sold part, a new
@@ -126,11 +160,15 @@ export const specCalendar = {
     const days = Math.max(0, Math.ceil((nextChange - now) / DAYMS));
     const next = (c.weeks[1] && c.weeks[1].season) || SEASONS[(SEASONS.indexOf(cur) + 1) % 4];
     const gone = Math.max(0, Math.min(100, Math.round(((now - c.current.startedAt) / WEEK) * 100)));
-    const byItem = Object.fromEntries(c.items.map((x) => [x.item, x]));
+    // the farm's own resource fee; the calendar's nets were computed with c.fee — carried over if they differ
+    const fi = feeInfo(farm, now), calFee = c.fee == null ? SPEC_FEE : c.fee, fee = fi ? fi.fee : calFee;
+    const adj = (v) => (v == null || fee === calFee ? v : ((v + 1) / (1 - calFee)) * (1 - fee) - 1);
+    const items = fee === calFee ? c.items : c.items.map((x) => ({ ...x, expectedNet: adj(x.expectedNet), oosNet: adj(x.oosNet) }));
+    const byItem = Object.fromEntries(items.map((x) => [x.item, x]));
     const p2p = (item) => { const r = (spec.p2p || []).find((x) => x.item_name === item); return r ? Number(r.price) : null; };
     const priceOf = (item) => (byItem[item] && byItem[item].price) || p2p(item);
     const pos = spec.trades ? positions(spec.trades) : null;
-    const feePct = Math.round(SPEC_FEE * 100);
+    const feePct = fmt(fee * 100, 1);
     const cell = (v, s) => {
       if (v == null) return `<td class="v-spec-cell v-dim" data-s="${SEASON_ICON[s] || ""}">—</td>`;
       const a = Math.min(1, Math.abs(v) / 0.2);
@@ -140,7 +178,7 @@ export const specCalendar = {
     const badge = (x) => x.signal === "buy" ? pill("BUY", "idle") : x.signal === "sell" ? pill("SELL", "bad")
       : x.signal === "hold" ? `<span class="v-dim">hold / wait</span>` : `<span class="v-dim">noise</span>`;
     const kNow = kitchenWeek(now), kNext = kitchenWeek(now + WEEK);
-    const kList = (k) => c.items.filter((x) => k[x.item]).map((x) => `<b>${esc(x.item)}</b> (${k[x.item].join(", ")})`).join(", ") || "none of these crops";
+    const kList = (k) => items.filter((x) => k[x.item]).map((x) => `<b>${esc(x.item)}</b> (${k[x.item].join(", ")})`).join(", ") || "none of these crops";
     const kChip = (x) => {
       const n = kNow[x.item], nx = kNext[x.item], imp = KITCHEN_IMPACT[x.item];
       if (!n && !nx) return "";
@@ -160,22 +198,32 @@ export const specCalendar = {
       <div class="v-spec-weeks">${c.weeks.slice(1).map((w) => `<div class="v-spec-week"><span>${date(w.start)}</span><b>${season(w.season)}</b></div>`).join("")}</div>
       <div class="v-spec-bar"><i style="width:${gone}%"></i></div></div>`;
 
+    // where the fee comes from, and what a Trading Shrine has to be worth
+    if (fi) {
+      const sp = shrinePayoff(spec.p2p);
+      const since = now - 30 * DAYMS;
+      const sold = (spec.trades || []).filter((t) => t.currency === "FLOWER" && t.sell_price != null && Date.parse(day(t.sell_date)) >= since)
+        .reduce((a, t) => a + (Number(t.qty) * Number(t.sell_price)) / (1 - fee), 0);
+      h += `<div class="v-spec-fee">🏷 Your resource fee <b>${feePct} %</b> — ${esc(fi.island)} ${fmt(fi.base * 100, 1)} %${fi.vip ? ", VIP halves it" : ""}${fi.shrineUntil ? `, Trading Shrine −2.5 until ${date(fi.shrineUntil)}` : ""}
+        <span class="v-dim">· 🛕 Trading Shrine (−2.5 points for 30 days): ${sp.cost ? `≈ ${fmt(sp.cost)} ${fl(ctx)}` : "?"}${sp.unpriced.length ? ` + ${sp.unpriced.join(" + ")}` : ""} → pays off above <b>~${fmt(sp.volume)} ${fl(ctx)}</b> of resource sales in 30 days${spec.trades ? ` · your logged sales, last 30 days: ~${fmt(sold, 1)} ${fl(ctx)}` : ""}</span></div>`;
+    }
+
     // B. the positions: what the log says is bought and still open
     const open = pos ? Object.values(pos) : [];
     if (open.length) {
       const rows = open.map((p) => {
         const x = byItem[p.item], price = priceOf(p.item);
-        return { p, x, price, pv: price ? sellPreview(p, p.qty, price) : null };
+        return { p, x, price, pv: price ? sellPreview(p, p.qty, price, fee) : null };
       });
       // the ones in their sell season first, then by size
       rows.sort((a, b) => ((b.x && b.x.signal === "sell") - (a.x && a.x.signal === "sell")) || (b.p.cost - a.p.cost));
       const priced = rows.filter((r) => r.pv);
       const tCost = priced.reduce((a, r) => a + r.pv.cost, 0), tWorth = priced.reduce((a, r) => a + r.pv.proceeds, 0), unpriced = rows.length - priced.length;
       h += `<div class="v-spec-sec">📦 Your positions <span class="v-dim">— bought for ${fmt(tCost, 2)} ${fl(ctx)} · worth now ${fmt(tWorth, 2)} ${fl(ctx)} · <b style="color:${tone(tWorth - tCost)}">${signedFl(tWorth - tCost, ctx)}</b>${unpriced ? ` · ${unpriced} unpriced` : ""}</span></div><div class="v-spec-cards">` + rows.map(({ p, x, price, pv }) => {
-        const inSeason = x && x.signal === "sell", be = p.avg / (1 - SPEC_FEE);
+        const inSeason = x && x.signal === "sell", be = p.avg / (1 - fee);
         const status = !x ? "" : inSeason ? `<span class="v-spec-st ok">✓ sell season now</span>`
           : `<span class="v-spec-st wait">⏳ wait · ${season(x.sell)} from ${date(x.nextSell)} (${Math.max(0, Math.ceil((x.nextSell - now) / DAYMS))} d)</span>`;
-        const tgt = x && !inSeason ? seasonTarget(x) : null, est = tgt ? sellPreview(p, p.qty, tgt) : null;
+        const tgt = x && !inSeason ? seasonTarget(x) : null, est = tgt ? sellPreview(p, p.qty, tgt, fee) : null;
         // a track: bought · break-even · now (and the season estimate), placed on one scale
         const pts = [["b", p.avg, "bought"], ["e", be, "break-even"], ["n", price, "now"], ["t", tgt, `at ${x ? x.sell : ""} prices`]].filter((q) => q[1] > 0);
         const lo = Math.min(...pts.map((q) => q[1])), hi = Math.max(...pts.map((q) => q[1])), span = hi - lo || 1;
@@ -194,13 +242,13 @@ export const specCalendar = {
     }
 
     // C. this week: only what can be acted on — BUY signals, SELL where something is held
-    const todo = c.items.filter((x) => x.signal === "buy" || (x.signal === "sell" && pos && pos[x.item]));
-    const idle = c.items.filter((x) => x.signal === "sell" && !(pos && pos[x.item]));
+    const todo = items.filter((x) => x.signal === "buy" || (x.signal === "sell" && pos && pos[x.item]));
+    const idle = items.filter((x) => x.signal === "sell" && !(pos && pos[x.item]));
     h += `<div class="v-spec-sec">⚡ To do this week</div>`;
     if (todo.length) {
       h += `<div class="v-spec-todos">` + todo.map((x) => {
         const buy = x.signal === "buy", p = pos && pos[x.item];
-        const pv = p && x.price ? sellPreview(p, p.qty, x.price) : null;
+        const pv = p && x.price ? sellPreview(p, p.qty, x.price, fee) : null;
         return `<div class="v-spec-todo ${buy ? "buy" : "sell"}"><div class="v-spec-todo-t"><b>${buy ? "🛒 BUY" : "💰 SELL"} ${icon(ctx, x.item)}${esc(x.item)}</b>${kChip(x)}
           <div class="v-dim v-spec-small">${buy ? `cheap now (${x.buy}) → sell in ${season(x.sell)} from ${date(x.nextSell)}` : `dear now (${x.sell}), cheap again in ${x.buy} from ${date(x.nextBuy)}`}
           · net <b style="color:var(--c-green)">${pct(x.expectedNet)}</b> / cycle (oos ${pct(x.oosNet)}) · ${fmt(x.price, 6)} ${fl(ctx)} (${pct(x.nowVsTrend)} vs trend)
@@ -213,8 +261,8 @@ export const specCalendar = {
     if (idle.length) h += `<div class="v-dim v-spec-small v-spec-line">Also dear now, not held: ${idle.map((x) => `<b>${esc(x.item)}</b> ${pct(x.expectedNet)}`).join(" · ")}</div>`;
 
     // the faction kitchens: one folded line, the tips inside
-    const tips = c.items.filter((x) => KITCHEN_IMPACT[x.item] && (kNow[x.item] || kNext[x.item])).map((x) => {
-      const imp = KITCHEN_IMPACT[x.item], up = imp[1] - imp[0], net = (1 + up) * (1 - SPEC_FEE) - 1;
+    const tips = items.filter((x) => KITCHEN_IMPACT[x.item] && (kNow[x.item] || kNext[x.item])).map((x) => {
+      const imp = KITCHEN_IMPACT[x.item], up = imp[1] - imp[0], net = (1 + up) * (1 - fee) - 1;
       if (kNow[x.item]) return `<li><b>${esc(x.item)}</b> (this week: ${kNow[x.item].join(", ")}): request wk ${pct(imp[1])} — if you hold it, this is the week to sell</li>`;
       return `<li><b>${esc(x.item)}</b> (next week: ${kNext[x.item].join(", ")}): wk before ${pct(imp[0])} · request wk ${pct(imp[1])} · 🛒 ≤ ${fmt(x.price, 6)} → ~${fmt(x.price * (1 + up), 6)} (${pct(up, 1)}) · after fee <b style="color:${tone(net)}">${pct(net, 1)}</b> · the market takes ~${fmt(x.maxFlowerPerDay * 7, 1)} ${fl(ctx)} over the week</li>`;
     });
@@ -223,9 +271,9 @@ export const specCalendar = {
       ${tips.length ? `<ul class="v-spec-tips">${tips.join("")}</ul>` : ""}</details>`;
 
     // D. every crop: the stable ones first, the rest folded away
-    const stable = c.items.filter((x) => x.stable), rest = c.items.filter((x) => !x.stable);
+    const stable = items.filter((x) => x.stable), rest = items.filter((x) => !x.stable);
     const row = (x) => {
-      const p = pos && pos[x.item], pv = p && x.price ? sellPreview(p, p.qty, x.price) : null;
+      const p = pos && pos[x.item], pv = p && x.price ? sellPreview(p, p.qty, x.price, fee) : null;
       return `<tr${x.stable ? "" : ` class="w-st-done"`}>
         <td class="v-spec-crop"><div class="v-name">${icon(ctx, x.item)}<b>${esc(x.item)}</b>${x.stable ? ` <span title="the pattern held in both halves of the history" style="color:var(--c-green)">✓</span>` : ""}${kChip(x)}</div></td>
         ${SEASONS.map((s) => cell(x.bySeason[s], s)).join("")}
@@ -235,7 +283,7 @@ export const specCalendar = {
         <td class="r nw" data-l="position">${p ? `<b>${fmt(p.qty, 4)}</b>${pv ? `<div style="color:${tone(pv.pnl)}">${signedFl(pv.pnl, ctx)}</div>` : ""}` : "—"}<div class="v-dim">farm ${fmt(count(inv, x.item))}</div></td>
         <td class="nw v-spec-rowacts">${actBtn("buy", x.item, "Buy", "ghost slim")}${p ? " " + actBtn("sell", x.item, "Sell", "ghost slim") : ""}</td></tr>`;
     };
-    h += `<div class="v-spec-tbar"><span class="v-spec-sec">All crops <span class="v-dim">— ${stable.length} stable</span></span>${rest.length ? `<button type="button" class="v-spec-btn ghost slim" onclick="var t=this.parentNode.nextElementSibling.querySelector('table');t.classList.toggle('all');this.textContent=t.classList.contains('all')?'Stable only':'Show all ${c.items.length}'">Show all ${c.items.length}</button>` : ""}</div>`;
+    h += `<div class="v-spec-tbar"><span class="v-spec-sec">All crops <span class="v-dim">— ${stable.length} stable</span></span>${rest.length ? `<button type="button" class="v-spec-btn ghost slim" onclick="var t=this.parentNode.nextElementSibling.querySelector('table');t.classList.toggle('all');this.textContent=t.classList.contains('all')?'Stable only':'Show all ${items.length}'">Show all ${items.length}</button>` : ""}</div>`;
     h += `<div class="v-spec-scroll"><table class="w-table v-spec-table"><thead><tr><th class="v-spec-crop">crop</th>${SEASONS.map((s) => `<th class="v-spec-c${s === cur ? " v-spec-cur" : ""}">${season(s)}${s === cur ? " ◀" : ""}</th>`).join("")}
       <th>signal</th><th class="r">net / cycle</th><th class="r">price</th><th class="r">position</th><th></th></tr></thead>
       <tbody class="stable">${stable.map(row).join("")}</tbody><tbody class="rest">${rest.map(row).join("")}</tbody></table></div>`;
@@ -246,7 +294,7 @@ export const specCalendar = {
 
 // ── 2. the trade log ───────────────────────────────────────────────────
 // Each trade's P/L (closed) or mark (open, at the live price), and the FLOWER totals.
-export function tradeStats(spec) {
+export function tradeStats(spec, fee = SPEC_FEE) {
   const s = spec || {};
   const price = (item) => { const p = (s.p2p || []).find((x) => x.item_name === item); return p ? Number(p.price) : null; };
   const last = (s.eggs || []).slice(-1)[0];
@@ -259,8 +307,8 @@ export function tradeStats(spec) {
     if (sell != null) { pnl = qty * (sell - buy); if (isFlower) realized += pnl; }
     else {
       const live = isFlower ? price(t.item) : (/egg/i.test(t.item) && t.currency === "RON" ? eggFloor : null);
-      if (live != null) { mark = qty * (live * (isFlower ? 1 - SPEC_FEE : 1) - buy); markNote = isFlower ? "if sold now, after the fee" : "vs the valid egg floor"; }
-      if (isFlower) { openCost += qty * buy; if (live != null) openValue += qty * live * (1 - SPEC_FEE); else openValued = false; }
+      if (live != null) { mark = qty * (live * (isFlower ? 1 - fee : 1) - buy); markNote = isFlower ? "if sold now, after the fee" : "vs the valid egg floor"; }
+      if (isFlower) { openCost += qty * buy; if (live != null) openValue += qty * live * (1 - fee); else openValued = false; }
     }
     return { t, qty, buy, sell, pnl, mark, markNote, val: pnl != null ? pnl : mark };
   });
@@ -272,12 +320,14 @@ export const specTrades = {
   type: "spec-trades",
   title: "📒 Trade log",
   page: "speculation",
-  needs: () => ({}),
-  view(_data, ctx = {}) {
+  needs: (farmId) => ({ farm: { res: "farm", farm: farmId } }),
+  optional: ["farm"],
+  view({ farm } = {}, ctx = {}) {
     const spec = specOf(ctx);
     if (spec.trades == null) return waiting(ctx, "trades", "Trade log");
     if (!spec.trades.length) return { empty: "No trades yet." };
-    const st = tradeStats(spec);
+    const fee = resourceTax(farm, nowOf(ctx)) ?? SPEC_FEE;
+    const st = tradeStats(spec, fee);
     const signed = (v, cur) => `${v >= 0 ? "+" : ""}${fmt(v, 2)} ${cur}`;
     let h = kpis([
       { v: `${st.realized >= 0 ? "+" : ""}${fmt(st.realized, 2)}`, l: `realised FLOWER${st.realizedSats != null ? ` ≈ ${fmt(st.realizedSats)} sats` : ""}` },
@@ -295,7 +345,7 @@ export const specTrades = {
         <td class="r">${sell == null ? `<button type="button" class="v-spec-btn" onclick="_specSell(${Number(t.id)})">SELL</button>` : `${fmt(sell, 6)}<div class="v-dim">${esc(day(t.sell_date))}</div>`}</td>
         <td class="r"><b style="color:${val == null ? "var(--c-dim)" : val >= 0 ? "var(--c-green)" : "var(--c-red)"}">${val == null ? "—" : signed(val, esc(t.currency))}</b>${pnl == null && mark != null ? `<div class="v-dim">${markNote}</div>` : ""}</td>
         <td class="r nw"><button type="button" class="v-spec-btn" title="edit" onclick="_specEdit(${Number(t.id)})">✎</button> <button type="button" class="v-spec-btn" title="delete" onclick="_specDel(${Number(t.id)})">✕</button></td></tr>`).join("") +
-      `</table></div><div class="v-dim v-spec-note">Open positions are valued at the live price (crops at p2p after the 10 % fee, eggs at the valid-egg floor). Enter a sale's <b>net</b> price per unit — what arrived after the fee.</div>`;
+      `</table></div><div class="v-dim v-spec-note">Open positions are valued at the live price (crops at p2p after your ${fmt(fee * 100, 1)} % fee, eggs at the valid-egg floor). Enter a sale's <b>net</b> price per unit — what arrived after the fee.</div>`;
     return { html: h };
   },
 };
