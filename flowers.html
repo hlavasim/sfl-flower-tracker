@@ -2949,6 +2949,7 @@
     .v-spec-table:not(.all) tbody.rest { display: none; }
     .v-spec-rowacts .v-spec-btn { margin: 1px 0; }
     .v-spec-dlg input { font-size: 16px; }
+    .v-spec-dlg-wide { grid-column: 1 / -1; }
     .v-spec-dlg label .v-dim { font-size: 11.5px; }
     .v-spec-dlg .v-spec-dlg-row { margin-top: 4px; }
     @media (max-width: 640px) {
@@ -6584,7 +6585,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.26</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.27</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6612,6 +6613,9 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v7.27", items: [
+          { t: "new", text: "<b>🛒 Buy</b> dialog (SPECULATION): a <b>total paid</b> field next to the price per unit - for a bulk buy type the quantity and what the whole buy cost, the price per unit follows (and typing the price fills the total)." },
+        ] },
         { ver: "v7.26", items: [
           { t: "new", text: "<b>🌾 Seasonal crop calendar</b> redesigned: each position says it in one button (<i>💰 Sell 50,000 · +0.88 (+7.0 %)</i>, green only in its sell season and in profit), a <i>✓ sell season now</i> / <i>⏳ wait · winter from 4 Jan (16 d)</i> chip with the estimate at that season's prices, break-even and a bought / break-even / now track, days to exit without moving the price, and totals over all positions. <i>⚡ To do this week</i> is a short list (BUY signals, SELL only where you hold it); the kitchens fold into one line with a 🍳 chip on the crop; the table keeps the crop column and header in view, shows the stable crops (all on request) and becomes one card per crop on a phone. The dialog: the buy estimate starts from today's price (a loss shows red), break-even, a day's-limit button, <i>vs waiting for winter</i>, and which buys a sale closes." },
           { t: "fix", text: "Trade dialog: a partial sale now saves the unsold remainder first (a failed step can no longer drop it from the log); a sale's note is added to the closed buys' notes instead of replacing them; the date defaults to your local day, not UTC; the edit prompt says the sale price is NET after the fee." },
@@ -19906,14 +19910,15 @@ Script.complete();
       const all = mode === "sell" ? String(+pos.qty.toFixed(8)) : "";
       const dayCap = x && mode === "sell" ? String(Math.min(Math.floor(x.maxQtyPerDay), +pos.qty.toFixed(8))) : "";
       const html = `<div id="spec-dlg" class="v-spec-modal" onclick="if(event.target===this)_specTradeClose()">
-        <form class="v-spec-dlg ${mode}" onsubmit="return _specTradeSave(event)" oninput="_specTradeCalc()">${head}
+        <form class="v-spec-dlg ${mode}" onsubmit="return _specTradeSave(event)" oninput="_specTradeCalc(event)">${head}
           <div class="v-spec-dlg-g">
             <label>quantity<input id="sd-qty" type="number" step="any" min="0" required value="${all}" placeholder="${x ? "~" + m.fmt(x.maxQtyPerDay) + " / day max" : ""}">
               ${mode === "sell" ? `<span class="v-spec-dlg-row"><button type="button" class="v-spec-btn ghost slim" onclick="_specSetQty('${all}')">all ${m.fmt(pos.qty, 4)}</button>${dayCap && +dayCap < +all ? `<button type="button" class="v-spec-btn ghost slim" onclick="_specSetQty('${dayCap}')">day's limit ${m.fmt(+dayCap)}</button>` : ""}</span>` : ""}</label>
             <label>${mode === "buy" ? "price paid / unit" : `price you list at / unit (the buyer pays; ${fee} % fee comes off)`}<input id="sd-price" type="number" step="any" min="0" required value="${fmtP(price)}">
               <span class="v-dim">${price ? `today ${m.fmt(price, 6)}` : "no live price"}</span></label>
+            ${mode === "buy" ? `<label>total paid<input id="sd-total" type="number" step="any" min="0" placeholder="FLOWER for the whole buy"><span class="v-dim">or type the total — the price / unit follows</span></label>` : ""}
             <label>date<input id="sd-date" type="date" value="${today}" required></label>
-            <label>note<input id="sd-notes" placeholder="optional"></label>
+            <label${mode === "buy" ? ` class="v-spec-dlg-wide"` : ""}>note<input id="sd-notes" placeholder="optional"></label>
           </div>
           <div class="v-spec-dlg-sum" id="sd-sum"></div>
           <div class="v-spec-dlg-err" id="sd-err"></div>
@@ -19924,10 +19929,20 @@ Script.complete();
       _specTradeCalc();
       const q = document.getElementById("sd-qty"); q.focus(); q.select();
     }
-    window._specTradeCalc = function () {
+    window._specTradeCalc = function (ev) {
       const d = _specDlg; if (!d) return;
       const { m, mode, x, pos } = d, fl = sflIcon("0.8em");
-      const qty = parseFloat(document.getElementById("sd-qty").value), pr = parseFloat(document.getElementById("sd-price").value);
+      const qty = parseFloat(document.getElementById("sd-qty").value);
+      // a bulk buy is known by its total: typing the total sets the unit price, typing the price sets the total
+      const tEl = document.getElementById("sd-total"), pEl = document.getElementById("sd-price");
+      const total = tEl ? parseFloat(tEl.value) : NaN;
+      if (tEl && ev && ev.target === tEl) d.byTotal = true;
+      if (tEl && ev && ev.target === pEl) d.byTotal = false;
+      if (tEl && qty > 0) {
+        if (d.byTotal && total > 0) pEl.value = String(+(total / qty).toPrecision(8));
+        else if (!d.byTotal && parseFloat(pEl.value) > 0) tEl.value = String(+(qty * parseFloat(pEl.value)).toFixed(4));
+      }
+      const pr = d.byTotal ? total / qty : parseFloat(pEl.value);
       const out = document.getElementById("sd-sum");
       if (!(qty > 0) || !(pr > 0)) { out.innerHTML = `<span class="v-dim">Enter the quantity and the price.</span>`; return; }
       const col = (v) => v >= 0 ? "var(--c-green)" : "var(--c-red)";
@@ -19962,13 +19977,14 @@ Script.complete();
       const d = _specDlg; if (!d) return false;
       const v = (id) => document.getElementById(id).value;
       const qty = parseFloat(v("sd-qty")), pr = parseFloat(v("sd-price")), date = v("sd-date"), notes = v("sd-notes") || null;
+      const total = document.getElementById("sd-total") ? parseFloat(v("sd-total")) : NaN;
       const err = document.getElementById("sd-err"), btn = ev.target.querySelector("button[type=submit]");
       const reload = async () => { _spec.trades = null; await _specLoad(false); _specRepaint(); };
       const done = async () => { _specTradeClose(); await reload(); };
       const fail = (e) => { btn.disabled = false; err.textContent = "Could not save: " + (e.message || e); };
       btn.disabled = true; err.textContent = "";
       if (d.mode === "buy") {
-        _specReq("POST", "", { item: d.item, currency: "FLOWER", qty, buy_price: pr, buy_date: date, notes }).then(done).catch(fail);
+        _specReq("POST", "", { item: d.item, currency: "FLOWER", qty, buy_price: d.byTotal ? total / qty : pr, buy_date: date, notes }).then(done).catch(fail);
         return false;
       }
       let plan;

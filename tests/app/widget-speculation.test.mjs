@@ -282,6 +282,18 @@ test("the trade dialog saves a partial sale safely: the open remainder first, sa
   assert.match(src, /Sale price \/ unit — NET, after the fee \(empty = open position\):/);
 });
 
+test("the buy dialog takes the total paid too: total ÷ quantity is the price per unit, and the other way", () => {
+  const src = readFileSync(new URL("../../flowers.html", import.meta.url), "utf8");
+  const dlg = src.slice(src.indexOf("async function _specTradeDialog("), src.indexOf("window._specTradeCalc = function"));
+  assert.match(dlg, /<label>total paid<input id="sd-total"/);
+  assert.match(dlg, /oninput="_specTradeCalc\(event\)"/);
+  const calc = src.slice(src.indexOf("window._specTradeCalc = function"), src.indexOf("window._specTradeSave = function"));
+  // typing the total sets the unit price; typing the quantity or the price sets the total
+  assert.match(calc, /d\.byTotal \? total \/ qty/);
+  const save = src.slice(src.indexOf("window._specTradeSave = function"), src.indexOf("\n    };\n", src.indexOf("window._specTradeSave = function")));
+  assert.match(save, /buy_price: d\.byTotal \? total \/ qty : pr/);
+});
+
 test("📱 glance model, calendar: the season with how far into its week as a ring; every crop, BUY / SELL first", () => {
   assert.strictEqual(specCalendar.look, "number");
   const m = specCalendar.glanceModel({ farm: FARM }, ctx());
