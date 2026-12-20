@@ -29,6 +29,7 @@ import { worldSummary, worldDataset, worldPriority } from "./world.mjs";
 import { ykSell } from "./yakkamon.mjs";
 import { specCalendar, specTrades, specSkim, specEggs } from "./speculation.mjs";
 import { decSummary, decColours, decGrow } from "./decorations.mjs";
+import { digSite } from "./digging.mjs";
 // ROADMAP, BUDS, PETS
 import { roadmapIncome, roadmapBuyPath, roadmapOffers } from "./roadmap.mjs";
 import { invRepay, invEarning, diffDays } from "./diff.mjs";
@@ -86,6 +87,7 @@ export const WIDGETS = {
   [ykSell.type]: ykSell,
   [specCalendar.type]: specCalendar, [specTrades.type]: specTrades, [specSkim.type]: specSkim, [specEggs.type]: specEggs,
   [decSummary.type]: decSummary, [decColours.type]: decColours, [decGrow.type]: decGrow,
+  [digSite.type]: digSite,
   // ROADMAP, BUDS, PETS
   [roadmapIncome.type]: roadmapIncome,
   [roadmapBuyPath.type]: roadmapBuyPath,

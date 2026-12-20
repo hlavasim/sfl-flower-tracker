@@ -58,7 +58,7 @@ export default async function handler(req, res) {
   // every page the app has (its PAGES list), plus the retired ones older cached copies still send
   const validPages = ["board", "chores", "flowers", "dolls", "crustaceans", "bumpkin", "treasury", "sales", "power", "roadmap",
     "nodes", "roi", "shrines", "buds", "pets", "flips", "mytrades", "marks", "diff", "json", "constants", "ascension", "world",
-    "yakkamon", "fishing", "decorations", "speculation", "tickets", "leveling", "dashboard", "hub"];
+    "yakkamon", "fishing", "decorations", "digging", "speculation", "tickets", "leveling", "dashboard", "hub"];
   if (!validPages.includes(page)) return res.status(400).json({ error: "Invalid page" });
 
   const apiUrl = process.env.KV_REST_API_URL;

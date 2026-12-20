@@ -1,0 +1,322 @@
+{
+ "grid": [
+  {
+   "x": 2,
+   "y": 7,
+   "items": {
+    "Cockle Shell": 1
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758503652
+  },
+  {
+   "x": 2,
+   "y": 2,
+   "items": {
+    "Sand": 2
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758506104
+  },
+  {
+   "x": 7,
+   "y": 2,
+   "items": {
+    "Sand": 2
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758508889
+  },
+  {
+   "x": 7,
+   "y": 7,
+   "items": {
+    "Camel Bone": 1
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758513131
+  },
+  {
+   "x": 6,
+   "y": 7,
+   "items": {
+    "Crab": 1
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758518497
+  },
+  {
+   "x": 8,
+   "y": 7,
+   "items": {
+    "Clover Coin": 1
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758519964
+  },
+  {
+   "x": 7,
+   "y": 4,
+   "items": {
+    "Crab": 1
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758523570
+  },
+  {
+   "x": 7,
+   "y": 5,
+   "items": {
+    "Vase": 1
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758525352
+  },
+  {
+   "x": 7,
+   "y": 6,
+   "items": {
+    "Hieroglyph": 1
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758527570
+  },
+  {
+   "x": 9,
+   "y": 3,
+   "items": {
+    "Sand": 2
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758529805
+  },
+  {
+   "x": 9,
+   "y": 5,
+   "items": {
+    "Crab": 1
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758533041
+  },
+  {
+   "x": 2,
+   "y": 4,
+   "items": {
+    "Camel Bone": 1
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758538795
+  },
+  {
+   "x": 3,
+   "y": 5,
+   "items": {
+    "Old Bottle": 1
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758545818
+  },
+  {
+   "x": 2,
+   "y": 5,
+   "items": {
+    "Clover Coin": 1
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758547435
+  },
+  {
+   "x": 4,
+   "y": 8,
+   "items": {
+    "Crab": 1
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758550039
+  },
+  {
+   "x": 3,
+   "y": 8,
+   "items": {
+    "Cockle Shell": 1
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758551922
+  },
+  {
+   "x": 4,
+   "y": 9,
+   "items": {
+    "Sand": 2
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758553491
+  },
+  {
+   "x": 1,
+   "y": 8,
+   "items": {
+    "Sand": 2
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758557312
+  },
+  {
+   "x": 0,
+   "y": 6,
+   "items": {
+    "Crab": 1
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758559044
+  },
+  {
+   "x": 0,
+   "y": 2,
+   "items": {
+    "Sand": 2
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758562381
+  },
+  {
+   "x": 1,
+   "y": 1,
+   "items": {
+    "Sand": 2
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758563965
+  },
+  {
+   "x": 3,
+   "y": 1,
+   "items": {
+    "Wood": 1
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758564971
+  },
+  {
+   "x": 4,
+   "y": 1,
+   "items": {
+    "Wooden Compass": 1
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758566901
+  },
+  {
+   "x": 4,
+   "y": 3,
+   "items": {
+    "Crab": 1
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758568702
+  },
+  {
+   "x": 4,
+   "y": 4,
+   "items": {
+    "Old Bottle": 1
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758570621
+  },
+  {
+   "x": 3,
+   "y": 0,
+   "items": {
+    "Crab": 1
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758575707
+  },
+  {
+   "x": 6,
+   "y": 3,
+   "items": {
+    "Sand": 2
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758579077
+  },
+  {
+   "x": 5,
+   "y": 6,
+   "items": {
+    "Sand": 2
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758581345
+  },
+  {
+   "x": 9,
+   "y": 9,
+   "items": {
+    "Sand": 2
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758586316
+  },
+  {
+   "x": 8,
+   "y": 9,
+   "items": {
+    "Sand": 2
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758588400
+  },
+  {
+   "x": 7,
+   "y": 9,
+   "items": {
+    "Sand": 2
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758589768
+  },
+  {
+   "x": 8,
+   "y": 0,
+   "items": {
+    "Vase": 1
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758596657
+  },
+  {
+   "x": 8,
+   "y": 1,
+   "items": {
+    "Hieroglyph": 1
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758598442
+  },
+  {
+   "x": 8,
+   "y": 3,
+   "items": {
+    "Sand": 2
+   },
+   "tool": "Sand Shovel",
+   "dugAt": 1797758603098
+  }
+ ],
+ "patterns": [
+  "ARTEFACT_FIFTEEN",
+  "ARTEFACT_TWENTY_THREE",
+  "ARTEFACT_FOURTEEN",
+  "HIEROGLYPH",
+  "HIEROGLYPH",
+  "OLD_BOTTLE",
+  "COCKLE",
+  "WOODEN_COMPASS"
+ ],
+ "completedPatterns": [],
+ "extraDigs": 0
+}
