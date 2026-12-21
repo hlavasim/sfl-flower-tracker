@@ -161,7 +161,7 @@ function solve(list, dug, crabs, treasureCells, rule) {
 // One pattern at a time: each spread evenly over its own fitting spots.
 function marginal(pats) {
   const t = new Float64Array(N).fill(1), a = new Float64Array(N).fill(1), ap = new Float64Array(N).fill(1);
-  const items = Array.from({ length: N }, () => ({}));
+  const items = Array.from({ length: N }, () => ({})), share = Array.from({ length: N }, () => ({}));
   for (const p of pats) {
     const n = p.placements.length;
     if (!n) continue;
@@ -170,15 +170,19 @@ function marginal(pats) {
     for (const pl of p.placements) for (const c of pl) {
       pt[c.k] += 1 / n;
       if (c.art) pa[c.k] += 1 / n;
+      share[c.k][c.name] = (share[c.k][c.name] || 0) + 1 / n;
     }
     // a cell this pattern covers in every spot it can take is surely its piece
     if (n === 1) for (const c of p.placements[0]) items[c.k][c.name] = 1;
     for (let k = 0; k < N; k++) { t[k] *= 1 - pt[k]; a[k] *= 1 - pa[k]; if (isArt) ap[k] *= 1 - pt[k]; }
   }
-  return { t: t.map((v) => 1 - v), a: a.map((v) => 1 - v), ap: ap.map((v) => 1 - v), items };
+  return { t: t.map((v) => 1 - v), a: a.map((v) => 1 - v), ap: ap.map((v) => 1 - v), items, share };
 }
 
-export function solveDig(digging = {}, now = Date.now()) {
+// worth (optional, core/engine/digging.mjs digWorth): values each open hole — what it is expected
+// to give in FLOWER (its pieces by chance, else Sand) less one shovel — and points the advice, once
+// the artefacts are found, at the hole that pays most; if none pays, the advice is to stop.
+export function solveDig(digging = {}, now = Date.now(), worth = null) {
   const artefact = chapterArtefact(now);
   const grid = Array.isArray(digging.grid) ? digging.grid : [];
   const dug = new Array(N).fill(null);
@@ -201,21 +205,31 @@ export function solveDig(digging = {}, now = Date.now()) {
   let run = solve(list, dug, crabs, treasureCells, true);
   if (!run.aborted && run.cnt.sol === 0) { rule = "loose"; run = solve(list, dug, crabs, treasureCells, false); }
   const exact = !run.aborted && run.cnt.sol > 0;
-  let pT, pA, pAP, items;
+  let pT, pA, pAP, items, share;
   if (exact) {
     const s = run.cnt.sol;
     pT = Array.from(run.cnt.treasure, (v) => v / s); pA = Array.from(run.cnt.art, (v) => v / s); pAP = Array.from(run.cnt.artPat, (v) => v / s);
     items = run.cnt.items.map((m) => Object.fromEntries(Object.entries(m).map(([n, v]) => [n, v / s])));
+    share = items;
   } else {
     const m = marginal(run.pats);
-    pT = Array.from(m.t); pA = Array.from(m.a); pAP = Array.from(m.ap); items = m.items;
+    pT = Array.from(m.t); pA = Array.from(m.a); pAP = Array.from(m.ap); items = m.items; share = m.share;
   }
+  const wantArt = artefactsFound < artefactsTotal && pA.some((p, k) => !dug[k] && p > 0);
+  const value = (k) => {
+    if (!worth) return {};
+    const v = worth.values;
+    let ev = (1 - Math.min(1, pT[k])) * (v.Sand || 0);
+    for (const [n, p] of Object.entries(share[k])) if (n !== artefact) ev += p * (v[n] || 0);
+    const net = ev - worth.cost;
+    return { ev, net, pays: (wantArt && pA[k] > 0) || net > 0 };
+  };
 
   const cells = Array.from({ length: N }, (_, k) => {
     const c = cellAt(k);
     if (c.item) return { ...c, pTreasure: 0, pArtefact: 0, pArtPattern: 0, sure: null };
     const sure = Object.entries(items[k]).find(([, v]) => v > 1 - 1e-9);
-    return { ...c, pTreasure: pT[k], pArtefact: pA[k], pArtPattern: pAP[k], sure: sure ? sure[0] : null };
+    return { ...c, pTreasure: pT[k], pArtefact: pA[k], pArtPattern: pAP[k], sure: sure ? sure[0] : null, ...value(k) };
   });
 
   const patterns = run.pats.map((p, i) => {
@@ -229,12 +243,11 @@ export function solveDig(digging = {}, now = Date.now()) {
 
   const open = cells.filter((c) => !c.item);
   let best = null;
-  const wantArt = artefactsFound < artefactsTotal && open.some((c) => c.pArtefact > 0);
   for (const c of open) {
-    const key = wantArt ? [c.pArtefact, c.pArtPattern, c.pTreasure] : [c.pTreasure, 0, 0];
+    const key = wantArt ? [c.pArtefact, c.pArtPattern, c.pTreasure] : worth ? [c.net > 0 ? c.net : 0, 0, 0] : [c.pTreasure, 0, 0];
     if (key[0] <= 0) continue;
     if (!best || key[0] > best.key[0] + 1e-12 || (Math.abs(key[0] - best.key[0]) <= 1e-12 && (key[1] > best.key[1] + 1e-12 || (Math.abs(key[1] - best.key[1]) <= 1e-12 && key[2] > best.key[2] + 1e-12)))) best = { ...c, key };
   }
   if (best) { delete best.key; best.goal = wantArt ? "artefact" : "treasure"; }
-  return { ...base, cells, patterns, exact, rule, solutions: exact ? run.cnt.sol : null, best };
+  return { ...base, cells, patterns, exact, rule, solutions: exact ? run.cnt.sol : null, best, stop: !!worth && !best };
 }

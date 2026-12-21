@@ -3019,10 +3019,22 @@
     .v-dig-best { outline: 2px solid var(--c-red, #e05a5a); outline-offset: -1px; }
     .v-dig-pick { position: absolute; top: -5px; right: -3px; font-size: 0.75rem; }
     .v-dig-pats { display: flex; flex-direction: column; gap: 5px; min-width: 240px; flex: 1; }
-    .v-dig-pat { display: grid; grid-template-columns: 64px 1fr auto; gap: 8px; align-items: center; font-size: 0.75rem; }
+    .v-dig-pat { display: grid; grid-template-columns: 76px 1fr auto; gap: 8px; align-items: center; font-size: 0.75rem; }
     .v-dig-pat-art { font-weight: bold; }
+    .v-dig-shape { display: inline-grid; gap: 1px; padding: 2px; background: rgba(214,180,120,0.16); border-radius: 3px; vertical-align: middle; }
+    .v-dig-sc { display: flex; align-items: center; justify-content: center; background: rgba(214,180,120,0.18); }
+    .v-dig-sc img { width: 15px !important; height: 15px !important; margin: 0 !important; image-rendering: pixelated; vertical-align: middle !important; }
     .v-dig-pat-st { color: var(--text-dim); text-align: right; }
     .v-dig-note { margin-top: 10px; font-size: 0.6875rem; }
+    .v-dig-skip::after { content: ""; position: absolute; inset: 4px; pointer-events: none; opacity: 0.8;
+      background: linear-gradient(45deg, transparent 44%, #e05a5a 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, #e05a5a 44% 56%, transparent 56%); }
+    .v-dig-worth { margin-top: 8px; display: flex; flex-direction: column; gap: 3px; font-size: 0.75rem; }
+    .v-dig-whead { color: var(--text-dim); margin-bottom: 2px; }
+    .v-dig-wrow { display: grid; grid-template-columns: 1fr 64px 72px 62px; gap: 8px; align-items: center; }
+    .v-dig-wrow > span:nth-child(2), .v-dig-wrow > span:nth-child(3) { text-align: right; font-variant-numeric: tabular-nums; }
+    .v-dig-wrow img { height: 1.2em; vertical-align: -0.25em; }
+    .v-dig-yes { color: var(--c-green, #6fcf6f); }
+    .v-dig-no { color: var(--c-red, #e05a5a); }
     @media (max-width: 480px) {
       .v-dig-grid { grid-template-columns: 12px repeat(10, minmax(0, 1fr)); grid-auto-rows: auto; width: 100%; }
       .v-dig-cell { aspect-ratio: 1; }
@@ -6622,7 +6634,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.34</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.35</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6650,6 +6662,10 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v7.35", items: [
+          { t: "new", text: "<b>⛏️ DIGGING: worth a shovel?</b> - each of today's treasures against one Sand Shovel, at the treasure NPC price with your Treasure Map / Camel bonus (and which missing NFT would make it pay). Holes that cost more than they are expected to give are crossed out, the advice skips them and says <b>stop digging</b> once nothing left pays." },
+          { t: "fix", text: "<b>⛏️ DIGGING</b>: the pattern list draws each pattern in its shape, like the game's Patterns tab, instead of a row of icons." },
+        ] },
         { ver: "v7.34", items: [
           { t: "new", text: "<b>⛏️ DIGGING page</b> (under MORE): today's desert dig site drawn as the game draws it, every hole with the game's icon, and <b>where the chapter artefact can still be</b> (Clover Coin this chapter). It fits today's patterns (the game's DIGGING_FORMATIONS) to your holes, using the hint your holes show - Sand means no treasure next to it, a Crab means some is next to it - and gives each open hole its chance, draws pieces that must be there as faded icons, lists every pattern as found, located or how many places are left, and says which hole to dig next (the artefact first, then any treasure)." },
         ] },

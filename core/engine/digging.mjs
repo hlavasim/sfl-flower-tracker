@@ -131,3 +131,30 @@ export function diggingVerdict(farm, p2pPrices, exchangeRates, opts = {}) {
       : "coins cannot be converted — no rate",
   };
 }
+
+/*
+ * Is THIS hole worth a shovel? Every dig burns one Sand Shovel (section=prices' marketValue: its
+ * coins + Wood + Stone); what comes out sells to the treasure NPC. section=prices values a treasure
+ * at the plain NPC price (item-value.mjs, coins / coinsPerSFL), so the farm's placed Treasure Map /
+ * Camel bonus is put on top here. Wood and Stone (Wooden Compass, Coral, Pearl patterns) are market
+ * items and get no bonus. The chapter artefact has no price and is not valued: the page hunts it
+ * regardless. No price map → null: no verdict, which is not the same as "nothing pays".
+ */
+const TREASURE_BOOSTS = [["Treasure Map", 0.2], ["Camel", 0.3]];
+export function digWorth(farm, prices) {
+  const mv = (prices && prices.marketValue) || {};
+  const cost = mv["Sand Shovel"];
+  if (!(cost > 0)) return null;
+  const mult = treasureSellMultiplier(farm);
+  const missing = TREASURE_BOOSTS.filter(([n]) => findCollectible(farm || {}, n).length === 0).map(([name, add]) => ({ name, add }));
+  const values = {};
+  for (const [item, v] of Object.entries(mv)) {
+    if (!(v > 0)) continue;
+    values[item] = TREASURE_SELL_PRICES[item] != null ? v * mult : v;
+  }
+  const pays = (item) => values[item] > cost;
+  // which missing boost (alone) would make a losing treasure pay for its shovel
+  const flips = (item) => (TREASURE_SELL_PRICES[item] == null || pays(item) || !(values[item] > 0)) ? []
+    : missing.filter((m) => (values[item] / mult) * (mult + m.add) > cost).map((m) => m.name);
+  return { cost, mult, values, missing, pays, flips };
+}

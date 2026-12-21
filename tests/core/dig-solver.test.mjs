@@ -96,3 +96,65 @@ test("contradicting holes fall back to the plain rules (no sand/crab hint)", () 
   assert.equal(r.rule, "loose");
   assert.ok(r.best);
 });
+
+// ── Worth digging? A hole costs a Sand Shovel; what comes out sells to the treasure NPC for coins
+// (section=prices values those at the plain NPC price). Farm 155498 has the Treasure Map placed
+// (+20 %) and no Camel. Rate 1061.56 coins per FLOWER, shovel 0.06625 FLOWER (live 2026-12-20).
+import { digWorth } from "../../core/engine/digging.mjs";
+import { TREASURE_SELL_PRICES } from "../../core/data/crafting.mjs";
+const CPS = 1061.5648645620158;
+const PRICES = { marketValue: { Wood: 0.013456, Stone: 0.020498, "Sand Shovel": 0.0662501111111111,
+  ...Object.fromEntries(Object.entries(TREASURE_SELL_PRICES).map(([k, c]) => [k, c / CPS])) } };
+const MAP_FARM = { collectibles: { "Treasure Map": [{ id: "1" }] } };
+
+test("digWorth: each treasure at the NPC price with the placed Treasure Map, against one shovel", () => {
+  const w = digWorth(MAP_FARM, PRICES);
+  assert.ok(Math.abs(w.cost - 0.06625) < 1e-4);
+  assert.equal(w.mult, 1.2);
+  assert.ok(Math.abs(w.values.Hieroglyph - 300 / CPS) < 1e-9);   // 250 c × 1.2
+  assert.ok(Math.abs(w.values.Vase - 60 / CPS) < 1e-9);          // 50 c × 1.2 = 0.0565 < shovel
+  assert.ok(Math.abs(w.values.Wood - 0.013456) < 1e-9);          // market price, no NPC bonus
+  assert.equal(w.values["Seasonal Artefact"], undefined);
+  assert.equal(w.pays("Hieroglyph"), true);
+  assert.equal(w.pays("Cockle Shell"), true);
+  assert.equal(w.pays("Vase"), false);
+  assert.equal(w.pays("Camel Bone"), false);
+  assert.equal(w.pays("Old Bottle"), false);
+  assert.equal(w.pays("Wood"), false);
+  // the missing NFT that would turn a loser into a winner: Camel (+30 %) makes a Vase 75 c
+  assert.deepEqual(w.missing.map((m) => m.name), ["Camel"]);
+  assert.deepEqual(w.flips("Vase"), ["Camel"]);
+  assert.deepEqual(w.flips("Camel Bone"), []);
+});
+
+test("digWorth: no price map means no verdict (null), not 'nothing pays'", () => {
+  assert.equal(digWorth(MAP_FARM, null), null);
+  assert.equal(digWorth(MAP_FARM, { marketValue: {} }), null);
+});
+
+test("with prices, the advice after the artefacts is the hole that pays most, never one that loses", () => {
+  const extra = { ...DIG, grid: [...DIG.grid, { x: 0, y: 5, items: { "Clover Coin": 1 }, tool: "Sand Shovel", dugAt: NOW - 1000 }] };
+  const r = solveDig(extra, NOW, digWorth(MAP_FARM, PRICES));
+  assert.equal(r.best.goal, "treasure");
+  assert.equal(`${r.best.x},${r.best.y}`, "1,6");                  // the sure Cockle Shell: +0.047
+  assert.ok(r.best.net > 0.04 && r.best.net < 0.05, String(r.best.net));
+  assert.equal(at(r, 8, 5).pays, false);                            // sure Vase: loses
+  assert.equal(at(r, 9, 7).pays, false);                            // sure Camel Bone: loses
+  assert.equal(at(r, 1, 6).pays, true);
+  assert.ok(at(r, 9, 7).net < -0.05);
+});
+
+test("while the artefact is open its candidate holes pay whatever the coins say", () => {
+  const r = solveDig(DIG, NOW, digWorth(MAP_FARM, PRICES));
+  assert.equal(r.best.goal, "artefact");
+  assert.equal(at(r, 0, 7).pays, true);
+  assert.equal(at(r, 9, 7).pays, false);   // the bone beside a found coin still is not worth a shovel
+});
+
+test("when no hole left pays for its shovel the advice is to stop", () => {
+  const cheap = { marketValue: { ...PRICES.marketValue, "Sand Shovel": 5 } };
+  const extra = { ...DIG, grid: [...DIG.grid, { x: 0, y: 5, items: { "Clover Coin": 1 }, tool: "Sand Shovel", dugAt: NOW - 1000 }] };
+  const r = solveDig(extra, NOW, digWorth(MAP_FARM, cheap));
+  assert.equal(r.best, null);
+  assert.equal(r.stop, true);
+});

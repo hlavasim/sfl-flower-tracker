@@ -15,7 +15,7 @@ const SRC = readFileSync(new URL("../../flowers.html", import.meta.url), "utf8")
 test("dig site: registered on the DIGGING page; it needs the farm", () => {
   assert.strictEqual(WIDGETS[digSite.type], digSite);
   assert.strictEqual(digSite.page, "digging");
-  assert.deepStrictEqual(digSite.needs(7), { farm: { res: "farm", farm: 7 } });
+  assert.deepStrictEqual(digSite.needs(7).farm, { res: "farm", farm: 7 });
   assert.match(digSite.view({}, ctx).empty, /farm/i);
 });
 
@@ -52,4 +52,45 @@ test("the DIGGING page is routed, whitelisted and in the menu", () => {
   assert.match(SRC, /_wCtxMap\["dig-site"\]/);
   const track = readFileSync(new URL("../../api/track.js", import.meta.url), "utf8");
   assert.match(track, /"digging"/);
+});
+
+// ── worth digging: the page reads section=prices and marks what pays for its shovel
+import { TREASURE_SELL_PRICES } from "../../core/data/crafting.mjs";
+const CPS = 1061.5648645620158;
+const prices = { marketValue: { Wood: 0.013456, Stone: 0.020498, "Sand Shovel": 0.0662501111111111,
+  ...Object.fromEntries(Object.entries(TREASURE_SELL_PRICES).map(([k, c]) => [k, c / CPS])) } };
+const mapFarm = { desert: { digging: DIG }, collectibles: { "Treasure Map": [{ id: "1" }] } };
+
+test("dig site: it also needs section=prices", () => {
+  assert.deepStrictEqual(digSite.needs(7).prices, { res: "compute", farm: 7, section: "prices" });
+});
+
+test("dig site: what pays and what does not, with the NFT that would flip it", () => {
+  const { html } = digSite.view({ farm: mapFarm, prices }, ctx);
+  assert.match(html, /v-dig-worth/);
+  assert.match(html, /data-item="Hieroglyph" data-pays="1"/);
+  assert.match(html, /data-item="Cockle Shell" data-pays="1"/);
+  assert.match(html, /data-item="Vase" data-pays="0"[^]*?with Camel/);   // Camel (+30 %) would make Vase pay
+  assert.match(html, /data-item="Camel Bone" data-pays="0"/);
+  assert.match(html, /data-item="Clover Coin" data-pays="1"/);           // the artefact: always
+  assert.match(html, /v-dig-skip/);                  // sure losers on the grid are marked
+  assert.match(html, /shovel/i);
+});
+
+test("dig site: without prices it still draws the site, just without the verdict", () => {
+  const { html } = digSite.view({ farm: mapFarm }, ctx);
+  assert.match(html, /Dig next/);
+  assert.doesNotMatch(html, /v-dig-worth/);
+});
+
+test("dig site: each pattern is drawn in its shape, as the game's Patterns tab shows it", () => {
+  const { html } = digSite.view({ farm }, ctx);
+  const shapes = html.match(/<div class="v-dig-shape"[^>]*>.*?<\/div><\/span>/g) || [];
+  assert.strictEqual(shapes.length, DIG.patterns.length);
+  // ARTEFACT_TWENTY_THREE: bone, bone, bone / gap, bone, artefact — 3 × 2 with one empty slot
+  const art = html.match(/<div class="v-dig-shape" style="grid-template-columns:repeat\(3,[^;]*;grid-template-rows:repeat\(2,[^"]*"[^>]*>(.*?)<\/div><\/span>/);
+  assert.ok(art, "a 3 × 2 shape");
+  assert.strictEqual((art[1].match(/class="v-dig-sc"/g) || []).length, 6);
+  assert.strictEqual((art[1].match(/data-i="Camel Bone"/g) || []).length, 4);
+  assert.strictEqual((art[1].match(/data-i="Clover Coin"/g) || []).length, 1);
 });
