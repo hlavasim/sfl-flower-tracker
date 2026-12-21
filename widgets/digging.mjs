@@ -63,7 +63,7 @@ function worthTable(r, w, digging, ctx) {
   });
   const art = r.artefactsTotal ? `<div class="v-dig-wrow" data-item="${esc(r.artefact)}" data-pays="1"><span>${icon(ctx, r.artefact)}${esc(r.artefact)}</span><span class="v-dim">chapter</span><span></span><span><b class="v-dig-yes">✓ always</b></span></div>` : "";
   const boost = w.mult > 1 ? ` · NPC pays ×${w.mult.toFixed(1)} (your Treasure Map / Camel)` : "";
-  return `<div class="v-dig-worth"><div class="v-dig-whead">Worth a shovel? One Sand Shovel = <b>${fl(w.cost, ctx)}</b>${boost}</div>${art}${rows.join("")}</div>`;
+  return `<div class="v-dig-worth"><div class="v-dig-ttl">Worth a shovel?</div><div class="v-dig-whead">One Sand Shovel = <b>${fl(w.cost, ctx)}</b>${boost}</div>${art}${rows.join("")}</div>`;
 }
 
 export const digSite = {
@@ -94,7 +94,8 @@ export const digSite = {
     let rows = "";
     for (let y = 0; y < 10; y++) rows += `<div class="v-dig-axis">${y}</div>` + r.cells.slice(y * 10, y * 10 + 10).map((c) => cellHtml(c, r, ctx)).join("");
     const grid = `<div class="v-dig-grid">${cols}${rows}</div>`;
-    const pats = `<div class="v-dig-pats">${r.patterns.map((p) => patternRow(p, r.artefact, ctx)).join("")}${w ? worthTable(r, w, digging, ctx) : ""}</div>`;
+    const pats = `<div class="v-dig-pats"><div class="v-dig-ttl">Today's patterns</div>${r.patterns.map((p) => patternRow(p, r.artefact, ctx)).join("")}</div>` +
+      (w ? worthTable(r, w, digging, ctx) : "");
     const note = `<div class="v-dim v-dig-note">${r.exact ? `Every layout of today's ${r.patterns.length} patterns that fits your holes (${r.solutions.toLocaleString("en-US")}) counted the same.`
       : `Too many layouts to list yet — each pattern is weighed on its own until a few more holes are dug.`} ` +
       (r.rule === "sand-crab" ? `Sand means no treasure next to it, a Crab means some is next to it (up, down, left, right).`

@@ -3007,7 +3007,7 @@
     .v-dig-head { margin-bottom: 6px; }
     .v-dig-head img, .v-dig-advice img, .v-dig-whead img, .v-dig-pat-ic img { height: 1.2em; vertical-align: -0.25em; }
     .v-dig-advice { padding: 8px 10px; border: 2px solid var(--c-yellow); border-radius: 6px; margin-bottom: 10px; }
-    .v-dig-wrap { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+    .v-dig-wrap { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-start; }
     .v-dig-grid { display: grid; grid-template-columns: 14px repeat(10, 34px); grid-auto-rows: 34px; gap: 2px; }
     .v-dig-axis { font-size: 0.625rem; color: var(--text-dim); display: flex; align-items: center; justify-content: center; }
     .v-dig-cell { position: relative; display: flex; align-items: center; justify-content: center; background: rgba(214,180,120,0.16); border-radius: 3px; font-size: 0.625rem; }
@@ -3018,19 +3018,22 @@
     .v-dig-sure img { opacity: 0.5; }
     .v-dig-best { outline: 2px solid var(--c-red, #e05a5a); outline-offset: -1px; }
     .v-dig-pick { position: absolute; top: -5px; right: -3px; font-size: 0.75rem; }
-    .v-dig-pats { display: flex; flex-direction: column; gap: 5px; min-width: 240px; flex: 1; }
-    .v-dig-pat { display: grid; grid-template-columns: 76px 1fr auto; gap: 8px; align-items: center; font-size: 0.75rem; }
+    .v-dig-pats { display: flex; flex-direction: column; gap: 5px; min-width: 240px; flex: 1 1 340px; max-width: 520px; }
+    .v-dig-pat { display: grid; grid-template-columns: 76px 1fr auto; gap: 8px; align-items: center; font-size: 0.75rem; min-height: 36px; }
     .v-dig-pat-art { font-weight: bold; }
+    .v-dig-ttl { font-weight: bold; font-size: 0.8125rem; padding-bottom: 4px; margin-bottom: 2px; border-bottom: 1px solid rgba(214,180,120,0.25); }
     .v-dig-shape { display: inline-grid; gap: 1px; padding: 2px; background: rgba(214,180,120,0.16); border-radius: 3px; vertical-align: middle; }
     .v-dig-sc { display: flex; align-items: center; justify-content: center; background: rgba(214,180,120,0.18); }
     .v-dig-sc img { width: 15px !important; height: 15px !important; margin: 0 !important; image-rendering: pixelated; vertical-align: middle !important; }
-    .v-dig-pat-st { color: var(--text-dim); text-align: right; }
+    .v-dig-pat-st { color: var(--text-dim); text-align: right; white-space: nowrap; }
     .v-dig-note { margin-top: 10px; font-size: 0.6875rem; }
     .v-dig-skip::after { content: ""; position: absolute; inset: 4px; pointer-events: none; opacity: 0.8;
       background: linear-gradient(45deg, transparent 44%, #e05a5a 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, #e05a5a 44% 56%, transparent 56%); }
-    .v-dig-worth { margin-top: 8px; display: flex; flex-direction: column; gap: 3px; font-size: 0.75rem; }
+    .v-dig-worth { display: flex; flex-direction: column; gap: 4px; font-size: 0.75rem; min-width: 280px; flex: 1 1 340px; max-width: 460px; }
     .v-dig-whead { color: var(--text-dim); margin-bottom: 2px; }
-    .v-dig-wrow { display: grid; grid-template-columns: 1fr 64px 72px 62px; gap: 8px; align-items: center; }
+    .v-dig-wrow { display: grid; grid-template-columns: minmax(0, 1fr) 6.2em 6.8em 5em; gap: 8px; align-items: center; }
+    .v-dig-wrow > span { white-space: nowrap; }
+    .v-dig-wrow > span:first-child { overflow: hidden; text-overflow: ellipsis; }
     .v-dig-wrow > span:nth-child(2), .v-dig-wrow > span:nth-child(3) { text-align: right; font-variant-numeric: tabular-nums; }
     .v-dig-wrow img { height: 1.2em; vertical-align: -0.25em; }
     .v-dig-yes { color: var(--c-green, #6fcf6f); }
@@ -6634,7 +6637,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.36</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.37</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6662,6 +6665,9 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v7.37", items: [
+          { t: "fix", text: "<b>⛏️ DIGGING</b> on a wide screen: the dig site, today's patterns and 'Worth a shovel?' sit side by side as three titled columns instead of one stretched list; amounts no longer wrap under their numbers." },
+        ] },
         { ver: "v7.36", items: [
           { t: "fix", text: "<b>⛏️ DIGGING</b>: FLOWER amounts show the game's Flower Token icon instead of the ⛀ glyph." },
         ] },
