@@ -3005,7 +3005,7 @@
     .v-spec-form button { background: var(--c-accent); color: #fff; border: none; border-radius: 8px; padding: 7px 14px; font: inherit; font-weight: 600; cursor: pointer; }
     /* DIGGING (widgets/digging.mjs) */
     .v-dig-head { margin-bottom: 6px; }
-    .v-dig-head img, .v-dig-advice img, .v-dig-pat-ic img { height: 1.2em; vertical-align: -0.25em; }
+    .v-dig-head img, .v-dig-advice img, .v-dig-whead img, .v-dig-pat-ic img { height: 1.2em; vertical-align: -0.25em; }
     .v-dig-advice { padding: 8px 10px; border: 2px solid var(--c-yellow); border-radius: 6px; margin-bottom: 10px; }
     .v-dig-wrap { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
     .v-dig-grid { display: grid; grid-template-columns: 14px repeat(10, 34px); grid-auto-rows: 34px; gap: 2px; }
@@ -6634,7 +6634,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.35</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.36</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6662,6 +6662,9 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v7.36", items: [
+          { t: "fix", text: "<b>⛏️ DIGGING</b>: FLOWER amounts show the game's Flower Token icon instead of the ⛀ glyph." },
+        ] },
         { ver: "v7.35", items: [
           { t: "new", text: "<b>⛏️ DIGGING: worth a shovel?</b> - each of today's treasures against one Sand Shovel, at the treasure NPC price with your Treasure Map / Camel bonus (and which missing NFT would make it pay). Holes that cost more than they are expected to give are crossed out, the advice skips them and says <b>stop digging</b> once nothing left pays." },
           { t: "fix", text: "<b>⛏️ DIGGING</b>: the pattern list draws each pattern in its shape, like the game's Patterns tab, instead of a row of icons." },

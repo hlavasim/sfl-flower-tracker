@@ -9,8 +9,10 @@ const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 const icon = (ctx, n) => (typeof ctx.icon === "function" ? ctx.icon(n) : "");
 const pct = (p) => `${Math.round(p * 100)}%`;
 const needs = (farmId) => ({ farm: { res: "farm", farm: farmId }, prices: { res: "compute", farm: farmId, section: "prices" } });
-const fl = (v) => `${v.toFixed(3)} ⛀`;
-const signed = (v) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(3)} ⛀`;
+// FLOWER amounts: the game's Flower Token icon in the page, the word in plain-text tooltips.
+const unit = (ctx) => (ctx ? icon(ctx, "Flower Token") || "FLOWER" : "FLOWER");
+const fl = (v, ctx) => `${v.toFixed(3)} ${unit(ctx)}`;
+const signed = (v, ctx) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(3)} ${unit(ctx)}`;
 const label = (name) => name.replace(/_/g, " ").toLowerCase().replace(/^./, (c) => c.toUpperCase());
 
 function cellHtml(c, r, ctx) {
@@ -57,11 +59,11 @@ function worthTable(r, w, digging, ctx) {
     const ok = w.pays(n), flip = w.flips(n);
     const verdict = ok ? `<b class="v-dig-yes">✓ dig</b>` : `<span class="v-dig-no">✗ skip</span>`;
     const note = flip.length ? ` <span class="v-dim">pays with ${flip.map(esc).join(" or ")}</span>` : "";
-    return `<div class="v-dig-wrow" data-item="${esc(n)}" data-pays="${ok ? 1 : 0}"><span>${icon(ctx, n)}${esc(n)}${note}</span><span>${fl(v)}</span><span>${signed(v - w.cost)}</span><span>${verdict}</span></div>`;
+    return `<div class="v-dig-wrow" data-item="${esc(n)}" data-pays="${ok ? 1 : 0}"><span>${icon(ctx, n)}${esc(n)}${note}</span><span>${fl(v, ctx)}</span><span>${signed(v - w.cost, ctx)}</span><span>${verdict}</span></div>`;
   });
   const art = r.artefactsTotal ? `<div class="v-dig-wrow" data-item="${esc(r.artefact)}" data-pays="1"><span>${icon(ctx, r.artefact)}${esc(r.artefact)}</span><span class="v-dim">chapter</span><span></span><span><b class="v-dig-yes">✓ always</b></span></div>` : "";
   const boost = w.mult > 1 ? ` · NPC pays ×${w.mult.toFixed(1)} (your Treasure Map / Camel)` : "";
-  return `<div class="v-dig-worth"><div class="v-dig-whead">Worth a shovel? One Sand Shovel = <b>${fl(w.cost)}</b>${boost}</div>${art}${rows.join("")}</div>`;
+  return `<div class="v-dig-worth"><div class="v-dig-whead">Worth a shovel? One Sand Shovel = <b>${fl(w.cost, ctx)}</b>${boost}</div>${art}${rows.join("")}</div>`;
 }
 
 export const digSite = {
@@ -79,14 +81,14 @@ export const digSite = {
     if (r.stale) return { html: head + `<div class="v-dig-advice">🏜️ A new site since midnight UTC — dig the first hole and press ↺ Reload.</div>` };
     const b = r.best;
     const left = r.cells.some((c) => !c.item && c.pTreasure > 0);
-    const advice = !b && r.stop && left ? `<div class="v-dig-advice">🛑 <b>Stop digging</b> — nothing left here pays for its shovel (${fl(w.cost)}).` +
+    const advice = !b && r.stop && left ? `<div class="v-dig-advice">🛑 <b>Stop digging</b> — nothing left here pays for its shovel (${fl(w.cost, ctx)}).` +
           `${r.artefactsTotal ? ` All ${r.artefactsTotal} ${esc(r.artefact)} found ✓` : ""}</div>`
       : !b ? `<div class="v-dig-advice v-dim">Nothing left to find on this site.</div>`
       : b.goal === "artefact"
         ? `<div class="v-dig-advice">⛏ <b>Dig next: ${b.x},${b.y}</b> — ${pct(b.pArtefact)} ${icon(ctx, r.artefact)}${esc(r.artefact)}, ` +
           `${pct(b.pArtPattern)} part of its pattern, ${pct(b.pTreasure)} any treasure</div>`
         : `<div class="v-dig-advice">⛏ <b>Dig next: ${b.x},${b.y}</b> — ${pct(b.pTreasure)} treasure${b.sure ? ` (${icon(ctx, b.sure)}${esc(b.sure)})` : ""}` +
-          `${b.net != null ? `, ${signed(b.net)} after the shovel` : ""}` +
+          `${b.net != null ? `, ${signed(b.net, ctx)} after the shovel` : ""}` +
           `${r.artefactsTotal ? ` · all ${r.artefactsTotal} ${esc(r.artefact)} found ✓` : ""}</div>`;
     const cols = `<div class="v-dig-axis"></div>` + Array.from({ length: 10 }, (_, x) => `<div class="v-dig-axis">${x}</div>`).join("");
     let rows = "";

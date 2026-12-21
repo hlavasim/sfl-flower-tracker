@@ -94,3 +94,10 @@ test("dig site: each pattern is drawn in its shape, as the game's Patterns tab s
   assert.strictEqual((art[1].match(/data-i="Camel Bone"/g) || []).length, 4);
   assert.strictEqual((art[1].match(/data-i="Clover Coin"/g) || []).length, 1);
 });
+
+test("dig site: FLOWER amounts carry the game's Flower Token icon, tooltips say FLOWER", () => {
+  const { html } = digSite.view({ farm: mapFarm, prices }, ctx);
+  assert.doesNotMatch(html, /⛀/);
+  assert.match(html, /0\.066\d*\s*<img data-i="Flower Token">/);
+  assert.match(html, /title="[^"]*after the shovel[^"]*FLOWER|title="[^"]*FLOWER after the shovel/);
+});
