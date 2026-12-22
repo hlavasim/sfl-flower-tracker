@@ -19,13 +19,15 @@ function cellHtml(c, r, ctx) {
   const at = `${c.x},${c.y}`;
   const best = r.best && r.best.x === c.x && r.best.y === c.y;
   if (c.item) return `<div class="v-dig-cell v-dig-dug" title="${at} · ${esc(c.item)}">${icon(ctx, c.item)}</div>`;
-  const tip = `${at} · ${pct(c.pArtefact)} ${r.artefact} · ${pct(c.pTreasure)} any treasure${c.sure ? ` · surely ${c.sure}` : ""}` +
+  const hunt = r.best && r.best.goal === "hieroglyph";
+  const tip = `${at} · ${pct(c.pArtefact)} ${r.artefact}${c.pHieroglyph > 0 ? ` · ${pct(c.pHieroglyph)} Hieroglyph` : ""} · ${pct(c.pTreasure)} any treasure${c.sure ? ` · surely ${c.sure}` : ""}` +
     (c.net != null ? ` · ${signed(c.net)} after the shovel${c.pays ? "" : " — not worth it"}` : "");
   const skip = c.pays === false && c.pTreasure > 0;
-  const heat = Math.min(1, r.best && r.best.goal === "artefact" ? c.pArtefact * 2.5 : c.pTreasure);
+  const heat = Math.min(1, r.best && r.best.goal === "artefact" ? c.pArtefact * 2.5 : hunt ? c.pHieroglyph * 2.5 : c.pTreasure);
   const style = heat > 0 ? ` style="background:rgba(232,200,90,${(0.12 + heat * 0.6).toFixed(2)})"` : "";
   const cls = `v-dig-cell${best ? " v-dig-best" : ""}${c.sure ? " v-dig-sure" : ""}${c.pTreasure === 0 ? " v-dig-empty" : ""}${skip ? " v-dig-skip" : ""}`;
-  const inner = c.sure ? icon(ctx, c.sure) : c.pArtefact > 0 ? `<b>${pct(c.pArtefact)}</b>` : "";
+  const inner = c.sure ? icon(ctx, c.sure) : hunt ? (c.pHieroglyph > 0 ? `<b>${pct(c.pHieroglyph)}</b>` : "")
+    : c.pArtefact > 0 ? `<b>${pct(c.pArtefact)}</b>` : "";
   return `<div class="${cls}"${style} title="${esc(tip)}">${inner}${best ? `<span class="v-dig-pick">⛏</span>` : ""}</div>`;
 }
 
@@ -56,9 +58,9 @@ function worthTable(r, w, digging, ctx) {
   const names = new Set();
   for (const n of digging.patterns || []) for (const c of DIG_FORMATIONS[n] || []) if (c.name !== "Seasonal Artefact") names.add(c.name);
   const rows = [...names].map((n) => ({ n, v: w.values[n] })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v).map(({ n, v }) => {
-    const ok = w.pays(n), flip = w.flips(n);
-    const verdict = ok ? `<b class="v-dig-yes">✓ dig</b>` : `<span class="v-dig-no">✗ skip</span>`;
-    const note = flip.length ? ` <span class="v-dim">pays with ${flip.map(esc).join(" or ")}</span>` : "";
+    const key = n === "Hieroglyph", ok = key || w.pays(n), flip = w.flips(n);
+    const verdict = key ? `<b class="v-dig-yes">✓ always</b>` : ok ? `<b class="v-dig-yes">✓ dig</b>` : `<span class="v-dig-no">✗ skip</span>`;
+    const note = key ? ` <span class="v-dim">for a Luxury Key</span>` : flip.length ? ` <span class="v-dim">pays with ${flip.map(esc).join(" or ")}</span>` : "";
     return `<div class="v-dig-wrow" data-item="${esc(n)}" data-pays="${ok ? 1 : 0}"><span>${icon(ctx, n)}${esc(n)}${note}</span><span>${fl(v, ctx)}</span><span>${signed(v - w.cost, ctx)}</span><span>${verdict}</span></div>`;
   });
   const art = r.artefactsTotal ? `<div class="v-dig-wrow" data-item="${esc(r.artefact)}" data-pays="1"><span>${icon(ctx, r.artefact)}${esc(r.artefact)}</span><span class="v-dim">chapter</span><span></span><span><b class="v-dig-yes">✓ always</b></span></div>` : "";
@@ -76,8 +78,11 @@ export const digSite = {
     const digging = (farm.desert && farm.desert.digging) || {};
     const w = digWorth(farm, prices);
     const r = solveDig(digging, ctx.now || Date.now(), w);
+    const held = Math.floor(Number((farm.inventory || {}).Hieroglyph) || 0);
     const head = `<div class="v-dig-head">${icon(ctx, r.artefact)}<b>${esc(r.artefact)}</b> — chapter artefact · ` +
-      `<b>${r.artefactsFound} of ${r.artefactsTotal}</b> found today · ${r.dug} holes dug</div>`;
+      `<b>${r.artefactsFound} of ${r.artefactsTotal}</b> found today · ${r.dug} holes dug</div>` +
+      (r.hieroglyphsTotal ? `<div class="v-dig-head">${icon(ctx, "Hieroglyph")}<b>Hieroglyph</b> — <b>${r.hieroglyphsFound} of ${r.hieroglyphsTotal}</b> found today · ` +
+        (held >= 30 ? `you hold <b>${held}</b> — enough for a Luxury Key (30) ✓</div>` : `you hold <b>${held} of 30</b> for a Luxury Key</div>`) : "");
     if (r.stale) return { html: head + `<div class="v-dig-advice">🏜️ A new site since midnight UTC — dig the first hole and press ↺ Reload.</div>` };
     const b = r.best;
     const left = r.cells.some((c) => !c.item && c.pTreasure > 0);
@@ -87,6 +92,10 @@ export const digSite = {
       : b.goal === "artefact"
         ? `<div class="v-dig-advice">⛏ <b>Dig next: ${b.x},${b.y}</b> — ${pct(b.pArtefact)} ${icon(ctx, r.artefact)}${esc(r.artefact)}, ` +
           `${pct(b.pArtPattern)} part of its pattern, ${pct(b.pTreasure)} any treasure</div>`
+      : b.goal === "hieroglyph"
+        ? `<div class="v-dig-advice">⛏ <b>Dig next: ${b.x},${b.y}</b> — ${pct(b.pHieroglyph)} ${icon(ctx, "Hieroglyph")}Hieroglyph ` +
+          `(${r.hieroglyphsTotal - r.hieroglyphsFound} left today, for a Luxury Key), ${pct(b.pTreasure)} any treasure` +
+          `${r.artefactsTotal ? ` · all ${r.artefactsTotal} ${esc(r.artefact)} found ✓` : ""}</div>`
         : `<div class="v-dig-advice">⛏ <b>Dig next: ${b.x},${b.y}</b> — ${pct(b.pTreasure)} treasure${b.sure ? ` (${icon(ctx, b.sure)}${esc(b.sure)})` : ""}` +
           `${b.net != null ? `, ${signed(b.net, ctx)} after the shovel` : ""}` +
           `${r.artefactsTotal ? ` · all ${r.artefactsTotal} ${esc(r.artefact)} found ✓` : ""}</div>`;
@@ -100,7 +109,7 @@ export const digSite = {
       : `Too many layouts to list yet — each pattern is weighed on its own until a few more holes are dug.`} ` +
       (r.rule === "sand-crab" ? `Sand means no treasure next to it, a Crab means some is next to it (up, down, left, right).`
         : `Your holes break the sand/crab hint today, so only the shapes and what you dug are used.`) +
-      ` Faded icons are pieces that must be there. % = chance of ${esc(r.artefact)} in that hole.` +
+      ` Faded icons are pieces that must be there. % = chance of ${r.best && r.best.goal === "hieroglyph" ? "a Hieroglyph" : esc(r.artefact)} in that hole.` +
       (w ? ` Crossed-out holes cost more (one shovel) than what they are expected to give at the treasure NPC — skip them unless you need the item.` : "") + `</div>`;
     return { html: head + advice + `<div class="v-dig-wrap">${grid}${pats}</div>` + note };
   },

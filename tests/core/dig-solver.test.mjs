@@ -158,3 +158,32 @@ test("when no hole left pays for its shovel the advice is to stop", () => {
   assert.equal(r.best, null);
   assert.equal(r.stop, true);
 });
+
+// ── Hieroglyph hunt: Hieroglyphs buy keys (Luxury Key = 100 Sand + 30 Hieroglyph in the game's
+// TREASURE_TOOLS), so once the artefacts are found the advice goes after the Hieroglyphs left.
+// The fixture with the second HIEROGLYPH pattern (Vase 8,0 + Hieroglyph 8,1) not yet dug.
+const coin = { x: 0, y: 5, items: { "Clover Coin": 1 }, tool: "Sand Shovel", dugAt: NOW - 1000 };
+const HUNT = { ...DIG, grid: [...DIG.grid.filter((h) => !(h.x === 8 && h.y <= 1)), coin] };
+
+test("hieroglyphs: counted like the artefact — today's total and how many are dug", () => {
+  const r = solveDig(DIG, NOW);
+  assert.equal(r.hieroglyphsTotal, 2);
+  assert.equal(r.hieroglyphsFound, 2);
+  const h = solveDig(HUNT, NOW);
+  assert.equal(h.hieroglyphsTotal, 2);
+  assert.equal(h.hieroglyphsFound, 1);
+});
+
+test("hieroglyphs: after the artefacts the advice digs the likeliest Hieroglyph hole", () => {
+  const r = solveDig(HUNT, NOW, digWorth(MAP_FARM, PRICES));
+  assert.equal(r.best.goal, "hieroglyph");
+  const top = Math.max(...r.cells.filter((c) => !c.item).map((c) => c.pHieroglyph));
+  assert.ok(top > 0);
+  assert.equal(r.best.pHieroglyph, top);
+  for (const c of r.cells.filter((c) => !c.item && c.pHieroglyph > 0)) assert.equal(c.pays, true, `${c.x},${c.y}`);
+});
+
+test("hieroglyphs: the artefact still comes first while it is open", () => {
+  const r = solveDig({ ...HUNT, grid: HUNT.grid.filter((h) => h !== coin) }, NOW);
+  assert.equal(r.best.goal, "artefact");
+});

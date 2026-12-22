@@ -101,3 +101,26 @@ test("dig site: FLOWER amounts carry the game's Flower Token icon, tooltips say 
   assert.match(html, /0\.066\d*\s*<img data-i="Flower Token">/);
   assert.match(html, /title="[^"]*after the shovel[^"]*FLOWER|title="[^"]*FLOWER after the shovel/);
 });
+
+// ── Hieroglyph hunt: after the artefacts the page goes after the Hieroglyphs (Luxury Key = 30)
+const coin = { x: 0, y: 5, items: { "Clover Coin": 1 }, tool: "Sand Shovel", dugAt: ctx.now - 1000 };
+const huntFarm = { inventory: { Hieroglyph: "12" }, desert: { digging: { ...DIG, grid: [...DIG.grid.filter((h) => !(h.x === 8 && h.y <= 1)), coin] } } };
+
+test("dig site: the Hieroglyph count today and toward a Luxury Key", () => {
+  const { html } = digSite.view({ farm: huntFarm }, ctx);
+  assert.match(html, /<img data-i="Hieroglyph">[^]*?1 of 2<\/b> found today/);
+  assert.match(html, /12 of 30[^]*?Luxury Key/);
+  const rich = digSite.view({ farm: { ...huntFarm, inventory: { Hieroglyph: "32" } } }, ctx).html;
+  assert.match(rich, /you hold <b>32<\/b> — enough for a Luxury Key \(30\) ✓/);
+});
+
+test("dig site: after the artefacts the advice hunts the Hieroglyph and the grid shows its chance", () => {
+  const { html } = digSite.view({ farm: huntFarm }, ctx);
+  assert.match(html, /Dig next: [0-9],[0-9]<\/b> — \d+% <img data-i="Hieroglyph">Hieroglyph/);
+  assert.match(html, /title="[^"]*% Hieroglyph/);
+});
+
+test("dig site: the Hieroglyph is always worth a shovel (keys), like the artefact", () => {
+  const { html } = digSite.view({ farm: mapFarm, prices }, ctx);
+  assert.match(html, /data-item="Hieroglyph" data-pays="1"[^]*?Luxury Key[^]*?always/);
+});

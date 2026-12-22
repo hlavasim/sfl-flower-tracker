@@ -13,6 +13,7 @@
 
 const A = "Seasonal Artefact";
 const B = "Camel Bone";
+const G = "Hieroglyph";
 const f = (...cells) => cells.map(([x, y, name]) => ({ x, y, name }));
 
 // The game's DIGGING_FORMATIONS, cell for cell.
@@ -181,7 +182,8 @@ function marginal(pats) {
 
 // worth (optional, core/engine/digging.mjs digWorth): values each open hole — what it is expected
 // to give in FLOWER (its pieces by chance, else Sand) less one shovel — and points the advice, once
-// the artefacts are found, at the hole that pays most; if none pays, the advice is to stop.
+// the artefacts are found, at the Hieroglyphs left (keys), then at the hole that pays most; if none
+// pays, the advice is to stop.
 export function solveDig(digging = {}, now = Date.now(), worth = null) {
   const artefact = chapterArtefact(now);
   const grid = Array.isArray(digging.grid) ? digging.grid : [];
@@ -192,10 +194,13 @@ export function solveDig(digging = {}, now = Date.now(), worth = null) {
   const list = (Array.isArray(digging.patterns) ? digging.patterns : []).filter((n) => DIG_FORMATIONS[n]).map((name) => ({ name, artefact }));
   const artefactsTotal = list.filter((p) => DIG_FORMATIONS[p.name].some((c) => c.name === A)).length;
   const artefactsFound = dug.filter((d) => d === artefact).length;
-  const base = { artefact, artefactsTotal, artefactsFound, dug: grid.length, stale };
+  // Hieroglyphs buy the keys (Luxury Key = 100 Sand + 30 Hieroglyph), so they are hunted next.
+  const hieroglyphsTotal = list.reduce((n, p) => n + DIG_FORMATIONS[p.name].filter((c) => c.name === G).length, 0);
+  const hieroglyphsFound = dug.filter((d) => d === G).length;
+  const base = { artefact, artefactsTotal, artefactsFound, hieroglyphsTotal, hieroglyphsFound, dug: grid.length, stale };
 
   const cellAt = (k) => ({ x: k % W, y: (k / W) | 0, item: dug[k] });
-  if (stale) return { ...base, cells: Array.from({ length: N }, (_, k) => ({ ...cellAt(k), pTreasure: 0, pArtefact: 0, pArtPattern: 0, sure: null })),
+  if (stale) return { ...base, cells: Array.from({ length: N }, (_, k) => ({ ...cellAt(k), pTreasure: 0, pArtefact: 0, pArtPattern: 0, pHieroglyph: 0, sure: null })),
     patterns: [], exact: true, rule: "sand-crab", best: null };
 
   const crabs = [], treasureCells = [];
@@ -216,20 +221,22 @@ export function solveDig(digging = {}, now = Date.now(), worth = null) {
     pT = Array.from(m.t); pA = Array.from(m.a); pAP = Array.from(m.ap); items = m.items; share = m.share;
   }
   const wantArt = artefactsFound < artefactsTotal && pA.some((p, k) => !dug[k] && p > 0);
+  const pG = (k) => Math.min(1, share[k][G] || 0);
+  const wantG = !wantArt && hieroglyphsFound < hieroglyphsTotal && dug.some((d, k) => !d && pG(k) > 0);
   const value = (k) => {
     if (!worth) return {};
     const v = worth.values;
     let ev = (1 - Math.min(1, pT[k])) * (v.Sand || 0);
     for (const [n, p] of Object.entries(share[k])) if (n !== artefact) ev += p * (v[n] || 0);
     const net = ev - worth.cost;
-    return { ev, net, pays: (wantArt && pA[k] > 0) || net > 0 };
+    return { ev, net, pays: (wantArt && pA[k] > 0) || pG(k) > 0 || net > 0 };
   };
 
   const cells = Array.from({ length: N }, (_, k) => {
     const c = cellAt(k);
-    if (c.item) return { ...c, pTreasure: 0, pArtefact: 0, pArtPattern: 0, sure: null };
+    if (c.item) return { ...c, pTreasure: 0, pArtefact: 0, pArtPattern: 0, pHieroglyph: 0, sure: null };
     const sure = Object.entries(items[k]).find(([, v]) => v > 1 - 1e-9);
-    return { ...c, pTreasure: pT[k], pArtefact: pA[k], pArtPattern: pAP[k], sure: sure ? sure[0] : null, ...value(k) };
+    return { ...c, pTreasure: pT[k], pArtefact: pA[k], pArtPattern: pAP[k], pHieroglyph: pG(k), sure: sure ? sure[0] : null, ...value(k) };
   });
 
   const patterns = run.pats.map((p, i) => {
@@ -244,10 +251,10 @@ export function solveDig(digging = {}, now = Date.now(), worth = null) {
   const open = cells.filter((c) => !c.item);
   let best = null;
   for (const c of open) {
-    const key = wantArt ? [c.pArtefact, c.pArtPattern, c.pTreasure] : worth ? [c.net > 0 ? c.net : 0, 0, 0] : [c.pTreasure, 0, 0];
+    const key = wantArt ? [c.pArtefact, c.pArtPattern, c.pTreasure] : wantG ? [c.pHieroglyph, c.pTreasure, 0] : worth ? [c.net > 0 ? c.net : 0, 0, 0] : [c.pTreasure, 0, 0];
     if (key[0] <= 0) continue;
     if (!best || key[0] > best.key[0] + 1e-12 || (Math.abs(key[0] - best.key[0]) <= 1e-12 && (key[1] > best.key[1] + 1e-12 || (Math.abs(key[1] - best.key[1]) <= 1e-12 && key[2] > best.key[2] + 1e-12)))) best = { ...c, key };
   }
-  if (best) { delete best.key; best.goal = wantArt ? "artefact" : "treasure"; }
+  if (best) { delete best.key; best.goal = wantArt ? "artefact" : wantG ? "hieroglyph" : "treasure"; }
   return { ...base, cells, patterns, exact, rule, solutions: exact ? run.cnt.sol : null, best, stop: !!worth && !best };
 }
