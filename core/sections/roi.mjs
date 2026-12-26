@@ -17,6 +17,7 @@ import {
   SKILL_TREE_DATA, detectFarmCapacity, detectStockModifiers,
 } from "../engine/power-helpers.mjs";
 import { PET_NAME_SPECIES, petLevel } from "../engine/pets.mjs";
+import { skillEffectsAtRank } from "../engine/skill-ranks.mjs";
 import { roiComputeCategory } from "../engine/roi-calc.mjs";
 
     const ROI_QUANT_CATS = ["trees", "stone", "iron", "gold", "crimstone", "obsidian", "oil",
@@ -74,12 +75,14 @@ import { roiComputeCategory } from "../engine/roi-calc.mjs";
       for (const [skillName, skill] of Object.entries(SKILL_TREE_DATA)) {
         const has = skills[skillName] !== undefined;
         const boostText = skill.buff + (skill.debuff ? "\n" + skill.debuff : "");
-        const effects = parseBoostEffects(boostText, skillName);
+        let effects = parseBoostEffects(boostText, skillName);
         if (SKILL_FEED_EFFECTS[skillName]) {
+          effects = effects.filter((e) => e.type !== "feed_reduction");   // the table, not the text on top of it
           for (const [cat, value] of Object.entries(SKILL_FEED_EFFECTS[skillName])) {
             effects.push({ type: "feed_reduction", value, cat });
           }
         }
+        if (has && Number(skills[skillName]) > 1) effects = skillEffectsAtRank(skillName, effects, skills[skillName]);
         const categories = classifyToCategories(effects);
         boostItems.push({ name: skillName, type: "Skill", boost: boostText, floor: 0, has, effects, categories });
       }

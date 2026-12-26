@@ -37,14 +37,14 @@ const SKILL_UPGRADES = {
   "Buzzworthy Treats":           { tier: 2, maxLevel: 3, kind: "xpBonus", ranks: [0.1, 0.2, 0.3] },
   "Catchup":                     { tier: 2, maxLevel: 3, kind: "growthMultiplier", ranks: [0.9, 0.85, 0.8] },
   "Cheap Rakes":                 { tier: 1, maxLevel: 3, kind: "costMultiplier", ranks: [0.8, 0.7, 0.6] },
-  "Chonky Feed":                 { tier: 3, maxLevel: 3, kind: "xpWithFeedDebuff", ranks: [2, 2.5, 3] },
+  "Chonky Feed":                 { tier: 3, maxLevel: 3, kind: "xpWithFeedDebuff", ranks: [2, 2.5, 3], debuff: [1.5, 1.75, 2] },
   "Chonky Scarecrow":            { tier: 1, maxLevel: 3, kind: "aoe", ranks: [0, 0.05, 0.1] },
-  "Clucky Grazing":              { tier: 3, maxLevel: 3, kind: "costWithDebuff", ranks: [0.75, 0.65, 0.5] },
+  "Clucky Grazing":              { tier: 3, maxLevel: 3, kind: "costWithDebuff", ranks: [0.75, 0.65, 0.5], debuff: [1.5, 1.55, 1.65] },
   "Coin Swindler":               { tier: 2, maxLevel: 3, kind: "coinBonus", ranks: [0.1, 0.2, 0.3] },
   "Composting Bonanza":          { tier: 2, maxLevel: 3, kind: "flatTimeBonus", ranks: [3600000, 5400000, 7200000] },
   "Composting Overhaul":         { tier: 3, maxLevel: 3, kind: "additiveYield", ranks: [2, 5, 8] },
   "Composting Revamp":           { tier: 3, maxLevel: 3, kind: "yieldWithDebuff", ranks: [5, 8, 10], debuff: [2, 3, 4] },
-  "Cow-Smart Nutrition":         { tier: 3, maxLevel: 3, kind: "costWithDebuff", ranks: [0.75, 0.65, 0.5] },
+  "Cow-Smart Nutrition":         { tier: 3, maxLevel: 3, kind: "costWithDebuff", ranks: [0.75, 0.65, 0.5], debuff: [1.5, 1.55, 1.65] },
   "Crime Fruit":                 { tier: 2, maxLevel: 3, kind: "stockBonus", ranks: [10, 25, 50] },
   "Crop Processor Unit":         { tier: 1, maxLevel: 3, kind: "growthWithOilDebuff", ranks: [0.95, 0.9, 0.85] },
   "Double Bale":                 { tier: 1, maxLevel: 3, kind: "multiplier", ranks: [2, 2.5, 3] },
@@ -91,7 +91,7 @@ const SKILL_UPGRADES = {
   "Golden Sunflower":            { tier: 2, maxLevel: 3, kind: "dropChance", ranks: [0.14285714285714285, 0.18181818181818182, 0.25] },
   "Golden Touch":                { tier: 3, maxLevel: 3, kind: "additiveYield", ranks: [0.5, 0.75, 1] },
   "Grease Lightning":            { tier: 3, maxLevel: 3, kind: "cooldown", ranks: [345600000, 302400000, 259200000] },
-  "Greasy Plants":               { tier: 3, maxLevel: 3, kind: "yieldWithOilDebuff", ranks: [1, 1.5, 2] },
+  "Greasy Plants":               { tier: 3, maxLevel: 3, kind: "yieldWithOilDebuff", ranks: [1, 1.5, 2], debuff: [2, 3, 4] },
   "Green Thumb":                 { tier: 1, maxLevel: 3, kind: "growthMultiplier", ranks: [0.95, 0.94, 0.925] },
   "Greenhouse Gamble":           { tier: 3, maxLevel: 3, kind: "chance", ranks: [30, 40, 50] },
   "Greenhouse Guru":             { tier: 3, maxLevel: 3, kind: "cooldown", ranks: [345600000, 302400000, 259200000] },
@@ -109,7 +109,7 @@ const SKILL_UPGRADES = {
   "Laurie's Gains":              { tier: 2, maxLevel: 3, kind: "aoe", ranks: [0.1, 0.15, 0.2] },
   "Leak-Proof Tank":             { tier: 1, maxLevel: 3, kind: "multiplier", ranks: [3, 4, 5] },
   "Leathercraft Mastery":        { tier: 3, maxLevel: 3, kind: "yieldWithDebuff", ranks: [0.35, 0.6, 0.8], debuff: [0.1, 0.15, 0.2] },
-  "Long Pickings":               { tier: 3, maxLevel: 3, kind: "growthWithDebuff", ranks: [0.75, 0.65, 0.55] },
+  "Long Pickings":               { tier: 3, maxLevel: 3, kind: "growthWithDebuff", ranks: [0.75, 0.65, 0.55], debuff: [1.1, 1.125, 1.15] },
   "Loyal Macaw":                 { tier: 1, maxLevel: 3, kind: "additiveYield", ranks: [0.2, 0.25, 0.3] },
   "Lumberjack's Extra":          { tier: 1, maxLevel: 3, kind: "additiveYield", ranks: [0.1, 0.15, 0.2] },
   "Merino Whisperer":            { tier: 2, maxLevel: 3, kind: "yieldWithDebuff", ranks: [0.35, 0.6, 0.9], debuff: [0.1, 0.15, 0.2] },
@@ -146,8 +146,8 @@ const SKILL_UPGRADES = {
   "Sea Blessed":                 { tier: 2, maxLevel: 3, kind: "chance", ranks: [5, 6.5, 8] },
   "Seeded Bounty":               { tier: 2, maxLevel: 3, kind: "additiveYield", ranks: [0.5, 0.75, 1] },
   "Seedy Business":              { tier: 1, maxLevel: 3, kind: "costMultiplier", ranks: [0.85, 0.8, 0.75] },
-  "Sheepwise Diet":              { tier: 3, maxLevel: 3, kind: "costWithDebuff", ranks: [0.75, 0.65, 0.5] },
-  "Short Pickings":              { tier: 3, maxLevel: 3, kind: "growthWithDebuff", ranks: [0.75, 0.65, 0.55] },
+  "Sheepwise Diet":              { tier: 3, maxLevel: 3, kind: "costWithDebuff", ranks: [0.75, 0.65, 0.5], debuff: [1.5, 1.55, 1.65] },
+  "Short Pickings":              { tier: 3, maxLevel: 3, kind: "growthWithDebuff", ranks: [0.75, 0.65, 0.55], debuff: [1.1, 1.125, 1.15] },
   "Slick Saver":                 { tier: 3, maxLevel: 3, kind: "flatReduction", ranks: [1, 1.5, 2] },
   "Speed Miner":                 { tier: 1, maxLevel: 3, kind: "growthMultiplier", ranks: [0.8, 0.75, 0.7] },
   "Speedy Aging":                { tier: 1, maxLevel: 3, kind: "growthMultiplier", ranks: [0.9, 0.85, 0.8] },
@@ -186,7 +186,36 @@ function skillRankFactor(up, rank) {
 }
 
 // Kinds whose magnitude maps onto an effect our value engine already prices.
-const SKILL_RANK_PRICEABLE = ["additiveYield", "growthMultiplier", "costMultiplier", "coinBonus", "flatDebuff", "oilReduction", "multiplier", "flatReduction", "chance", "yieldWithDebuff"];
+const SKILL_RANK_PRICEABLE = ["additiveYield", "growthMultiplier", "costMultiplier", "coinBonus", "flatDebuff", "oilReduction", "multiplier", "flatReduction", "chance", "yieldWithDebuff",
+  "growthWithDebuff", "yieldWithOilDebuff", "costWithDebuff", "xpWithFeedDebuff", "aoe"];
+
+/*
+ * A skill's effects at `rank`, from the ones its text gives (rank 1).
+ *
+ * Buff and debuff rank on DIFFERENT curves (Rocky Favor buff 1→1.4→1.8, debuff 0.5→0.6→0.7), so
+ * each effect scales by its own. `value` carries most magnitudes; chance effects carry it in `pct`
+ * (the rank raises the CHANCE, the payout stays).
+ */
+function skillEffectsAtRank(name, effects, rank) {
+  const up = SKILL_UPGRADES[name], i = Math.floor(Number(rank) || 1) - 1;
+  if (!up || !up.ranks || i < 1 || i >= up.ranks.length || SKILL_RANK_PRICEABLE.indexOf(up.kind) < 0) return (effects || []).slice();
+  const f = skillRankFactor(up, i + 1), buff = up.ranks[i], debuff = up.debuff ? up.debuff[i] : null;
+  const df = debuff != null && up.debuff[0] ? debuff / up.debuff[0] : f;
+  return (effects || []).map((e) => {
+    const set = (value) => Object.assign({}, e, { value });
+    // The skill's extra on top of the item it doubles (Macaw 0.1, Immortal Pear 1).
+    if (name === "Loyal Macaw" && e.type === "yield_flat") return set(buff - 0.1);
+    if (name === "Pear Turbocharge" && e.type === "extra_harvest") return set(buff - 1);
+    if (typeof e.value === "number") {
+      if (up.kind === "growthWithDebuff") return set(((e.value < 0 ? buff : debuff) - 1) * 100);
+      if (up.kind === "yieldWithOilDebuff") return set(e.type === "oil_consumption_pct" ? (debuff - 1) * 100 : e.value * f);
+      if (up.kind === "costWithDebuff") return set((e.value < 0 ? buff : debuff) - 1);
+      if (up.kind === "xpWithFeedDebuff") return set(debuff / buff - 1);
+      return set(e.value * (up.kind === "yieldWithDebuff" && e.value < 0 ? df : f));
+    }
+    return typeof e.pct === "number" ? Object.assign({}, e, { pct: e.pct * f }) : e;
+  });
+}
 
 // Per-rank value of a skill for ONE category. rows[] = the MARGINAL of each rank-up.
 function powerSkillRankVals(b, catId, product, capacity, p2pPrices, allCatBoosts, isOwned, effMode) {
@@ -198,25 +227,8 @@ function powerSkillRankVals(b, catId, product, capacity, p2pPrices, allCatBoosts
   const out = { up, cost, priceable, rows: [] };
   if (!priceable) { for (let lvl = 2; lvl <= up.maxLevel; lvl++) out.rows.push({ lvl, delta: 0, shards: cost.shards, points: cost.points }); return out; }
   const valAt = (lvl) => {
-    const f = skillRankFactor(up, lvl);
-    // yieldWithDebuff skills (Rocky/Ferrous Favor, Acre/Hectare Farm…) rank the
-    // BUFF and the DEBUFF on DIFFERENT curves (e.g. Rocky buff 1→1.4→1.8 but
-    // debuff 0.5→0.6→0.7). The debuff effect carries a negative yield value, so
-    // scale it by its own factor; scale the buff (and everything else) by f.
-    const df = (up.debuff && up.debuff[0]) ? (up.debuff[lvl - 1] / up.debuff[0]) : f;
-    /*
-     * Scale whichever field carries the rank's magnitude. `value` covers most effects, but
-     * chance effects carry it in `pct` (chance {pct, extra}, coin_chance {pct, coins}) — the
-     * rank raises the CHANCE, the payout stays — and scaling only `value` made every chance
-     * skill's ranks (Money Tree, Greenhouse Gamble, Fishy Chance…) compute a delta of exactly 0.
-     */
-    const scale = (e) => {
-      const fac = (up.kind === "yieldWithDebuff" && typeof e.value === "number" && e.value < 0) ? df : f;
-      if (typeof e.value === "number") return Object.assign({}, e, { value: e.value * fac });
-      if (typeof e.pct === "number") return Object.assign({}, e, { pct: e.pct * fac });
-      return e;
-    };
-    const sb = Object.assign({}, b, { effects: (b.effects || []).map(scale) });
+    // rank1Effects: an owned skill's `effects` are already at the rank the farm has (power.mjs).
+    const sb = Object.assign({}, b, { effects: skillEffectsAtRank(b.name, b.rank1Effects || b.effects, lvl) });
     try { const v = calcBoostValue(sb, catId, product, capacity, p2pPrices, allCatBoosts, isOwned, effMode); return (v && isFinite(v.synergy)) ? v.synergy : 0; } catch (e) { return 0; }
   };
   let prev = valAt(1);
@@ -283,5 +295,5 @@ function powerCooldownEffects(skills, mult) {
 export {
   POWER_SKILL_CATS, powerCooldownEffects,
   SKILL_UPGRADES, SKILL_RANK_PRICEABLE,
-  skillUpgradeCost, skillRankMag, skillRankFactor, skillRankText, powerSkillRankVals,
+  skillUpgradeCost, skillRankMag, skillRankFactor, skillRankText, skillEffectsAtRank, powerSkillRankVals,
 };

@@ -216,8 +216,8 @@ import { detectCookingBoosts, computeFoodXP } from "./cooking.mjs";
       "Pear Turbocharge":   { tree: "Fruit Patch", points: 2, tier: 2, buff: "Double Immortal Pear effect", debuff: null },
       "Crime Fruit":        { tree: "Fruit Patch", points: 2, tier: 2, buff: "+10 Tomato and Lemon seed stock", debuff: null },
       "Generous Orchard":   { tree: "Fruit Patch", points: 3, tier: 3, buff: "20% chance +1 Fruit yield", debuff: null },
-      "Long Pickings":      { tree: "Fruit Patch", points: 3, tier: 3, buff: "-50% Apple and Banana Growth Time", debuff: "+100% Growth Time other fruits" },
-      "Short Pickings":     { tree: "Fruit Patch", points: 3, tier: 3, buff: "-50% Blueberry and Orange Growth Time", debuff: "+100% Growth Time other fruits" },
+      "Long Pickings":      { tree: "Fruit Patch", points: 3, tier: 3, buff: "-25% Apple and Banana Growth Time", debuff: "+10% Growth Time other fruits" },
+      "Short Pickings":     { tree: "Fruit Patch", points: 3, tier: 3, buff: "-25% Blueberry and Orange Growth Time", debuff: "+10% Growth Time other fruits" },
       "Zesty Vibes":        { tree: "Fruit Patch", points: 3, tier: 3, buff: "+1 Tomato and Lemon yield", debuff: "-0.25 yield other fruits" },
       // ── Trees ──
       "Lumberjack's Extra": { tree: "Trees", points: 1, tier: 1, buff: "+0.1 Wood yield", debuff: null },
@@ -254,7 +254,7 @@ import { detectCookingBoosts, computeFoodXP } from "./cooking.mjs";
       "Fishy Fortune":      { tree: "Fishing", points: 2, tier: 2, buff: "+100% coins from Corale deliveries", debuff: null },
       "Fishy Gamble":       { tree: "Fishing", points: 2, tier: 2, buff: "20% chance +1 expert fish", debuff: null },
       "Frenzied Fish":      { tree: "Fishing", points: 3, tier: 3, buff: "Fish frenzy: +1 fish, 50% chance +1", debuff: null },
-      "More With Less":     { tree: "Fishing", points: 3, tier: 3, buff: "+15 daily fishing limit", debuff: "-1 worm from composters" },
+      "More With Less":     { tree: "Fishing", points: 3, tier: 3, buff: "+10 daily fishing limit", debuff: "-1 worm from composters" },
       "Fishy Feast":        { tree: "Fishing", points: 3, tier: 3, buff: "+20% Fish XP", debuff: null },
       // ── Animals ──
       "Efficient Feeding":  { tree: "Animals", points: 1, tier: 1, buff: "-5% feed for all animals", debuff: null },
@@ -263,18 +263,18 @@ import { detectCookingBoosts, computeFoodXP } from "./cooking.mjs";
       "Bountiful Bounties": { tree: "Animals", points: 1, tier: 1, buff: "+50% Coins from Animal Bounties", debuff: null },
       "Double Bale":        { tree: "Animals", points: 1, tier: 1, buff: "Double Bale effect", debuff: null },
       "Bale Economy":       { tree: "Animals", points: 1, tier: 1, buff: "Bale affects milk and wool production", debuff: null },
-      "Featherweight":      { tree: "Animals", points: 1, tier: 1, buff: "+0.25 Feather yield", debuff: "-0.35 Leather & Merino Wool yield" },
+      "Featherweight":      { tree: "Animals", points: 1, tier: 1, buff: "+0.35 Feather yield", debuff: "-0.1 Leather & Merino Wool yield" },
       "Abundant Harvest":   { tree: "Animals", points: 2, tier: 2, buff: "+0.2 Egg, Wool and Milk yield", debuff: null },
       "Heartwarming Instruments": { tree: "Animals", points: 2, tier: 2, buff: "+50% Animal XP from tools", debuff: null },
       "Kale Mix":           { tree: "Animals", points: 2, tier: 2, buff: "Mixed Grain requires 3 Kale instead", debuff: null },
       "Alternate Medicine": { tree: "Animals", points: 2, tier: 2, buff: "Barn Delight requires -1 Lemon and Honey", debuff: null },
       "Healthy Livestock":  { tree: "Animals", points: 2, tier: 2, buff: "-50% chance of sickness", debuff: null },
-      "Merino Whisperer":   { tree: "Animals", points: 2, tier: 2, buff: "+0.25 Merino Wool yield", debuff: "-0.35 Leather & Feather yield" },
+      "Merino Whisperer":   { tree: "Animals", points: 2, tier: 2, buff: "+0.35 Merino Wool yield", debuff: "-0.1 Leather & Feather yield" },
       "Clucky Grazing":     { tree: "Animals", points: 3, tier: 3, buff: "-25% feed for Chickens", debuff: "+50% feed other animals" },
       "Sheepwise Diet":     { tree: "Animals", points: 3, tier: 3, buff: "-25% feed for Sheep", debuff: "+50% feed other animals" },
       "Cow-Smart Nutrition":{ tree: "Animals", points: 3, tier: 3, buff: "-25% feed for Cows", debuff: "+50% feed other animals" },
       "Chonky Feed":        { tree: "Animals", points: 3, tier: 3, buff: "2x animal XP from feed", debuff: "+50% feed all animals" },
-      "Leathercraft Mastery":{ tree: "Animals", points: 3, tier: 3, buff: "+0.25 Leather yield", debuff: "-0.35 Feather & Merino Wool yield" },
+      "Leathercraft Mastery":{ tree: "Animals", points: 3, tier: 3, buff: "+0.35 Leather yield", debuff: "-0.1 Feather & Merino Wool yield" },
       "Barnyard Rouse":     { tree: "Animals", points: 3, tier: 3, buff: "Instantly wake all animals", debuff: null, power: true },
       // ── Bees & Flowers ──
       "Sweet Bonus":        { tree: "Bees & Flowers", points: 1, tier: 1, buff: "+0.1 Honey per hive", debuff: null },
@@ -312,7 +312,7 @@ import { detectCookingBoosts, computeFoodXP } from "./cooking.mjs";
       "Vine Velocity":      { tree: "Greenhouse", points: 2, tier: 2, buff: "-10% Grape Growth Time", debuff: null },
       "Seeded Bounty":      { tree: "Greenhouse", points: 2, tier: 2, buff: "+0.5 Greenhouse yield", debuff: "+1 seed to plant" },
       "Greenhouse Guru":    { tree: "Greenhouse", points: 3, tier: 3, buff: "Instantly harvest greenhouse", debuff: null, power: true },
-      "Greenhouse Gamble":  { tree: "Greenhouse", points: 3, tier: 3, buff: "25% chance +1 greenhouse produce", debuff: null },
+      "Greenhouse Gamble":  { tree: "Greenhouse", points: 3, tier: 3, buff: "30% chance +1 greenhouse produce", debuff: null },
       "Slick Saver":        { tree: "Greenhouse", points: 3, tier: 3, buff: "-1 Oil for greenhouse", debuff: null },
       "Greasy Plants":      { tree: "Greenhouse", points: 3, tier: 3, buff: "+1 Greenhouse yield", debuff: "+100% Oil consumption" },
       // ── Machinery ──
@@ -343,7 +343,7 @@ import { detectCookingBoosts, computeFoodXP } from "./cooking.mjs";
       "Composting Bonanza":  { tree: "Compost", points: 2, tier: 2, buff: "+1h compost speed when boosting", debuff: "2x resources to boost" },
       "Root Rocket":        { tree: "Compost", points: 2, tier: 2, buff: "Rapid Root on all plots", debuff: null, power: true },
       "Composting Overhaul":{ tree: "Compost", points: 3, tier: 3, buff: "+2 Worms", debuff: "-5 fertilisers" },
-      "Composting Revamp":  { tree: "Compost", points: 3, tier: 3, buff: "+5 fertilisers", debuff: "-3 Worms" },
+      "Composting Revamp":  { tree: "Compost", points: 3, tier: 3, buff: "+5 fertilisers", debuff: "-2 Worms" },
       // -- Aging (Salt) -- from sunflower-land bumpkinSkills.ts (tree "Aging"). Wide/Cheap Rakes buffs verified
       // from the live farm; others are concise (exact strings live behind i18n keys; salt income is minor).
       "Wide Rakes":         { tree: "Aging", points: 1, tier: 1, buff: "+2 Salt", debuff: null },
@@ -853,7 +853,8 @@ import { detectCookingBoosts, computeFoodXP } from "./cooking.mjs";
         unitsPerDay = n * cyclesPerDay * outputPerCycle;
       }
 
-      return { unitsPerDay, speedMult, yieldMult, yieldFlat, effectiveCycle, extraHarvest };
+      // cyclesPerDay includes the extra ones: tools, seeds and output must all count the same cycles.
+      return { unitsPerDay, speedMult, yieldMult, yieldFlat, effectiveCycle, cyclesPerDay, extraHarvest };
     }
 
     // ── flowers.html 14641-14682: detectStockModifiers + getEffectiveStock ──
@@ -912,10 +913,10 @@ import { detectCookingBoosts, computeFoodXP } from "./cooking.mjs";
         const ns = Object.values(pf[fk] || {});
         toolNodes = oneToolPerNode ? ns.length : ns.reduce((s, n) => s + ((n && n.multiplier) || 1), 0);
       } else { toolNodes = capacity[fk] || 0; }
-      let ec = 0;
-      try { ec = applyBoosts(catId, getDefaultProduct(catId), capacity, effects, farm).effectiveCycle || 0; } catch {}
-      if (!(ec > 0)) { const rk = { trees:"Wood", stone:"Stone", iron:"Iron", gold:"Gold", crimstone:"Crimstone", oil:"Oil" }[catId]; const d = RESOURCE_RESPAWN_DATA[rk]; ec = d ? d.respawnSec : 0; }
-      return ec > 0 ? toolNodes * (86400 / ec) : 0;
+      let cycles = 0;
+      try { cycles = applyBoosts(catId, getDefaultProduct(catId), capacity, effects, farm).cyclesPerDay || 0; } catch {}
+      if (!(cycles > 0)) { const rk = { trees:"Wood", stone:"Stone", iron:"Iron", gold:"Gold", crimstone:"Crimstone", oil:"Oil" }[catId]; const d = RESOURCE_RESPAWN_DATA[rk]; cycles = d ? 86400 / d.respawnSec : 0; }
+      return toolNodes * cycles;
     }
     // Deviation 3 (see header): optional trailing farm/effects forwarded to miningToolsPerDay.
     function calcToolCostPerDay(catId, capacity, exchangeRates, p2pPrices, stockMods, skipDiscount, farm, effects) {
@@ -1092,7 +1093,7 @@ import { detectCookingBoosts, computeFoodXP } from "./cooking.mjs";
       // ── FRUITS (game fruitHarvested.ts) ──
       const _wingsEq = wings && farmWearableEquipped(farm, wings);
       if (_wingsEq) out.push({ type: "yield_flat", value: 0.25, cat: "fruits", raw: "Faction Quiver +0.25 fruit", source: wings });
-      if (ownsC("Macaw")) out.push({ type: "yield_flat", value: skills["Loyal Macaw"] ? 0.2 : 0.1, cat: "fruits", raw: (skills["Loyal Macaw"] ? "Loyal Macaw +0.2" : "Macaw +0.1") + " fruit", source: "Macaw" });
+      if (ownsC("Macaw")) out.push({ type: "yield_flat", value: 0.1, cat: "fruits", raw: "Macaw +0.1 fruit", source: "Macaw" });   // Loyal Macaw's extra is the skill's own effect
       if (farmWearableEquipped(farm, "Fruit Picker Apron")) out.push({ type: "yield_flat", value: 0.1, cat: "fruits", raw: "Fruit Picker Apron +0.1 fruit", source: "Fruit Picker Apron" });
       if (farmWearableEquipped(farm, "Camel Onesie")) out.push({ type: "yield_flat", value: 0.1, cat: "fruits", raw: "Camel Onesie +0.1 fruit", source: "Camel Onesie" });
       if (ownsC("Black Bearry")) out.push({ type: "yield_flat", value: 1, cat: "fruits", product: "Blueberry", raw: "Black Bearry +1 Blueberry", source: "Black Bearry" });
@@ -1103,11 +1104,12 @@ import { detectCookingBoosts, computeFoodXP } from "./cooking.mjs";
       /*
        * Untradeable boosters the marketplace feed never lists, so nothing else adds them (game
        * source 2026-09-23). A ranked skill's level multiplies the base like SKILL_UPGRADES in
-       * skill-ranks.mjs (Double Bale ×2/2.5/3, Pear Turbocharge ×2/3/4).
+       * skill-ranks.mjs (Double Bale ×2/2.5/3).
        */
       const rankMult = (name, table) => { const l = Math.floor(+skills[name] || 0); return l > 0 ? table[Math.min(l, table.length) - 1] : 1; };
-      // Immortal Pear: +1 harvest per fruit seed (landExpansion/utils.ts getFruitHarvests).
-      if (ownsC("Immortal Pear")) out.push({ type: "extra_harvest", value: rankMult("Pear Turbocharge", [2, 3, 4]), cat: "fruits", raw: "Immortal Pear +harvest per seed", source: "Immortal Pear" });
+      // Immortal Pear: +1 harvest per fruit seed (landExpansion/utils.ts getFruitHarvests); Pear
+      // Turbocharge's extra is the skill's own effect.
+      if (ownsC("Immortal Pear")) out.push({ type: "extra_harvest", value: 1, cat: "fruits", raw: "Immortal Pear +harvest per seed", source: "Immortal Pear" });
       // Basic Scarecrow: ×0.8 basic-crop growth time inside its area (plant.ts); Chonky Scarecrow's
       // extra is its own parsed skill effect, kept by power.mjs only while this is placed.
       if (ownsC("Basic Scarecrow")) out.push({ type: "speed_mult", value: 0.8, cat: "crops", cropTier: "basic", raw: "Basic Scarecrow ×0.8 basic crop time", source: "Basic Scarecrow", aoe: true, aoeTiles: aoeRank("Chonky Scarecrow") });

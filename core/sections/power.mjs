@@ -21,7 +21,7 @@ import {
   CROP_GROW_DATA, PRODUCT_TO_CATEGORY,
 } from "../engine/power-boosts.mjs";
 import { computeBettyRate, pickCoinsPerSFL } from "../engine/prices.mjs";
-import { SIDE_MODELS, noValueReason } from "../engine/side-values.mjs";
+import { SIDE_MODELS, noValueReason, farmPigs, farmBins } from "../engine/side-values.mjs";
 import { CHAPTER_BOOST_ITEMS, CHAPTER_TICKET } from "../data/chapter-items.mjs";
 import { SEED_COSTS } from "../data/economy.mjs";
 import {
@@ -33,15 +33,15 @@ import {
   calcSkillPointCost, SKILL_TREE_DATA, POWER_CATEGORIES, CROP_TIERS, getBaseYield,
   detectFarmCapacity, detectStockModifiers, isAnimalCat,
   getEffectsForCategory, applyBoosts, calcToolCostPerDay, gameExtraEffects,
-  getDefaultProduct,
+  getDefaultProduct, getCapacityCount, ANIMAL_CAT_MAP,
 } from "../engine/power-helpers.mjs";
 import {
   unitToSfl, calcSeedCostPerDay, calcAnimalFeedCost, calcSicknessCost,
   calcLavaPitCostPerDay, getAnimalCatSfl, getPriceProduct, activeShrineEffects,
   buildQueueData, shrineStatuses, weatherProtection,
 } from "../engine/power-costs.mjs";
-import { _setPowerContext, calcBoostValue, roadmapEffFactor, getRoadmapSettings, roadmapSideRankDelta, roadmapCavePigs } from "../engine/roadmap.mjs";
-import { SKILL_UPGRADES, powerSkillRankVals, skillRankText, skillUpgradeCost, powerCooldownEffects } from "../engine/skill-ranks.mjs";
+import { _setPowerContext, calcBoostValue, roadmapEffFactor, getRoadmapSettings, roadmapSideRankDelta, roadmapCavePigs, roadmapCoinsFree, valuedProduct } from "../engine/roadmap.mjs";
+import { SKILL_UPGRADES, powerSkillRankVals, skillEffectsAtRank, skillRankText, skillUpgradeCost, powerCooldownEffects } from "../engine/skill-ranks.mjs";
 import { buildFormulaHTML } from "../engine/power-formula.mjs";
 // A composter is a PERIODIC action — cycle + inputs — so it is served as a per-day net here
 // rather than folded into the permanent-upgrade valuations.
@@ -221,15 +221,18 @@ export function buildPowerSection(farm, p2p, nftData, exchange, settings = {}) {
    * carries the +0.2); Chonky Scarecrow turns the Basic Scarecrow's ×0.8 basic-crop time into
    * ×0.7, i.e. ×0.875 more (its SKILL_TREE_DATA text).
    */
-  const skillNeedsPlaced = { "Horror Mike": "Scary Mike", "Laurie's Gains": "Laurie the Chuckle Crow", "Chonky Scarecrow": "Basic Scarecrow" };
+  const skillNeedsPlaced = { "Horror Mike": "Scary Mike", "Laurie's Gains": "Laurie the Chuckle Crow", "Chonky Scarecrow": "Basic Scarecrow",
+    "Loyal Macaw": "Macaw", "Pear Turbocharge": "Immortal Pear" };
   for (const [skillName, skill] of Object.entries(SKILL_TREE_DATA)) {
     const has = skills[skillName] !== undefined;
     const boostText = skill.buff + (skill.debuff ? "\n" + skill.debuff : "");
     const needs = skillNeedsPlaced[skillName];
     const inactive = !!(needs && !collectibleActive(needs));
-    const effects = inactive ? [] : parseBoostEffects(boostText, skillName);
-    // Inject feed reduction effects for named animal skills
+    let effects = inactive ? [] : parseBoostEffects(boostText, skillName);
+    // Feed effects of the named animal skills come from the table alone — the text's own
+    // "-25% feed for Chickens" on top of it cut that animal's feed twice.
     if (SKILL_FEED_EFFECTS[skillName]) {
+      effects = effects.filter((e) => e.type !== "feed_reduction");
       for (const [cat, value] of Object.entries(SKILL_FEED_EFFECTS[skillName])) {
         effects.push({ type: "feed_reduction", value, cat });
       }
@@ -256,11 +259,15 @@ export function buildPowerSection(farm, p2p, nftData, exchange, settings = {}) {
         categories.push(...treeCats);
       }
     }
+    // A taken skill works at the rank the farm has; the text and `rank1Effects` are rank 1.
+    const rank1Effects = effects;
+    if (has && Number(skills[skillName]) > 1) effects = skillEffectsAtRank(skillName, rank1Effects, skills[skillName]);
     // Skill cost = skill points × SFL per skill point
     const skillFloor = skillCostInfo.sflPerPoint > 0 ? skill.points * skillCostInfo.sflPerPoint : 0;
     boostItems.push({
       name: skillName, type: "Skill", boost: boostText,
       floor: skillFloor, supply: 0, has, effects, categories,
+      ...(effects !== rank1Effects ? { rank1Effects } : {}),
       skillPoints: skill.points, skillTree: skill.tree, skillTier: skill.tier,
       isPower: skill.power || false,
       ...(needs ? { requires: needs, requiresActive: !inactive } : {}),
@@ -519,7 +526,7 @@ export function buildPowerSection(farm, p2p, nftData, exchange, settings = {}) {
   const boostValues = {};
   for (const [catId, catDef] of Object.entries(POWER_CATEGORIES)) {
     if (!catDef.quantifiable) continue;
-    const product = savedProducts[catId] || getDefaultProduct(catId);
+    const product = valuedProduct(catId, savedProducts);
     boostValues[catId] = {};
     for (const b of catBoosts[catId]) {
       try {
@@ -580,6 +587,32 @@ export function buildPowerSection(farm, p2p, nftData, exchange, settings = {}) {
     (boostValues[m.cat] = boostValues[m.cat] || {})[b.name] = { ...r, roi: isFinite(r.roi) ? r.roi : null };
   }
 
+  // A 0 always says why, so "worth nothing here" cannot be mistaken for "the tracker missed it".
+  const coinsFreeNow = roadmapCoinsFree(effRs);
+  const zeroReason = (b, catId) => {
+    const def = POWER_CATEGORIES[catId], what = def.label.toLowerCase();
+    const n = def.side ? ({ pigs: farmPigs(farm).length, cave: farmBins(farm), machine: farmHasCropMachine(farm) ? 1 : 0 })[catId]
+      : catId === "fishing" ? 1 : getCapacityCount(catId, capacity);
+    if (n === 0) return `you have no ${what}`;
+    const effs = b.effects.filter((e) => e.cat === catId);
+    if (b.name === "Petal Blessed") return "flowers cannot be sold — a flower has no FLOWER price";
+    if (b.name === "Grease Lightning") return "refills the wells sooner, but every drill still costs its tool and Oil cannot be sold";
+    if (b.requires && !b.requiresActive) return `works only with ${b.requires} placed`;
+    if (catId === "fishing") return "fish have no market price — the LEVELING page values fishing items by the XP they bring";
+    if (catId === "flowers") return "flowers cannot be sold — a flower has no FLOWER price";
+    if (catId === "obsidian" && effs.some((e) => /^speed/.test(e.type))) return "only lights the pits faster: each Obsidian costs the same fuel and cannot be sold";
+    if (effs.some((e) => /^feed_reduction$|^free_feed$/.test(e.type)) && (capacity.goldenAnimals || {})[ANIMAL_CAT_MAP[catId]]) return `your ${what} already eat for free`;
+    if (coinsFreeNow && (effs.some((e) => /^(cost_reduction|seed_cost_pct)$/.test(e.type)) || ["Cheap Rakes", "Alchemist Apron"].includes(b.name))) return "saves coins only, and you have enough of them (coins count as free)";
+    if (def.side && !settings.activity && ["aging", "xp"].includes(catId)) return "needs the farm history (tracked farms only)";
+    if (effs.length && effs.every((e) => e.type === "qualitative")) return noValueReason(b.name, [catId]);
+    return "adds nothing with your current setup and prices";
+  };
+  for (const [catId, vals] of Object.entries(boostValues)) for (const [name, v] of Object.entries(vals)) {
+    if (Math.abs(v.synergy) > 1e-9 || v.disabled || v.redundantFreeTool || v.ifGrown) continue;
+    const b = boostItems.find((x) => x.name === name);
+    if (b) v.zeroReason = zeroReason(b, catId);
+  }
+
   /*
    * Ascension RANKS (Level 2 / Level 3), computed here rather than on the page.
    *
@@ -601,7 +634,7 @@ export function buildPowerSection(farm, p2p, nftData, exchange, settings = {}) {
     let info = null;
     const byLvl = new Map();
     for (const catId of cats) {
-      const product = savedProducts[catId] || getDefaultProduct(catId);
+      const product = valuedProduct(catId, savedProducts);
       let r = null;
       try { r = powerSkillRankVals(b, catId, product, capacity, p2pPrices, catBoosts[catId] || [], b.has, effMode); } catch { r = null; }
       if (!r || !r.rows.length) continue;
@@ -685,7 +718,7 @@ export function buildPowerSection(farm, p2p, nftData, exchange, settings = {}) {
     const measRs = Object.assign({}, effRs, { effMode: "real" });
     for (const [catId, catDef] of Object.entries(POWER_CATEGORIES)) {
       if (!catDef.quantifiable) continue;
-      const product = savedProducts[catId] || getDefaultProduct(catId);
+      const product = valuedProduct(catId, savedProducts);
       const f = roadmapEffFactor(catId, measRs);
       for (const b of catBoosts[catId]) {
         if (!effFor.has(b.name)) continue;
@@ -878,7 +911,10 @@ export function buildPowerSection(farm, p2p, nftData, exchange, settings = {}) {
       : (catBoosts[settings.formulaCat] || []).find(b => b.name === settings.formulaFor);
     if (bi) {
       const fc = isQual ? ((bi.categories || ["other"])[0]) : settings.formulaCat;
-      const product = savedProducts[fc] || getDefaultProduct(fc);
+      // On the best mix the derivation needs one product to show: the one the boost is for.
+      const own = bi.effects.find((e) => e.cat === fc && (e.product || e.cropTier)) || {};
+      const onMix = !savedProducts[fc] && valuedProduct(fc, savedProducts) === null;
+      const product = savedProducts[fc] || (onMix && (own.product || (CROP_TIERS[own.cropTier] || [])[0])) || getDefaultProduct(fc);
       /*
        * The panel explains the number the value list SHOWS: boostValues[fc][name] (net, same
        * engine, same efficiency scale) plus the with/without nets it is the difference of. It
@@ -887,9 +923,9 @@ export function buildPowerSection(farm, p2p, nftData, exchange, settings = {}) {
        */
       let explain = null;
       try {
-        const raw = calcBoostValue(bi, fc, product, capacity, p2pPrices, catBoosts[fc] || [], bi.has, effMode);
+        const raw = calcBoostValue(bi, fc, valuedProduct(fc, savedProducts), capacity, p2pPrices, catBoosts[fc] || [], bi.has, effMode);
         explain = { shown: (boostValues[fc] || {})[bi.name] || null, netWith: raw.netWith, netWithout: raw.netWithout,
-          rawSynergy: raw.synergy, effFactor: effScale(fc), marketFee: effRs.marketFee };
+          rawSynergy: raw.synergy, mixExample: onMix ? product : null, effFactor: effScale(fc), marketFee: effRs.marketFee };
       } catch {}
       try { formulaHtml = buildFormulaHTML(bi, fc, product, capacity, p2pPrices, catBoosts[fc] || [], explain); } catch {}
     }

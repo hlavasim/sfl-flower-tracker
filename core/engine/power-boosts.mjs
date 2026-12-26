@@ -59,6 +59,11 @@ import { SIDE_MODELS } from "./side-values.mjs";
     const PROD_ALT_RX = new RegExp(`^([+-]?\\d+\\.?\\d*)%\\s+(${PROD_ALT})\\b`, 'i');
     const PROD_FLAT_RX = new RegExp(`^([+-]?\\d+\\.?\\d*)\\s+(${PROD_ALT})\\b`, 'i');
 
+    const fruitSplit = (type, names, buff, debuff, what) => Object.keys(FRUIT_GROW_DATA).map((product) => {
+      const value = names.includes(product) ? buff : debuff;
+      return { type, value, cat: "fruits", product, raw: `${value > 0 ? "+" : ""}${value}${type === "speed_pct" ? "%" : ""} ${product} ${what}` };
+    });
+
     // Boost text parser rules (ordered by priority)
     // Item-name-based effect overrides (when buff text can't be regex-parsed reliably)
     const BOOST_EFFECT_OVERRIDES = {
@@ -87,6 +92,21 @@ import { SIDE_MODELS } from "./side-values.mjs";
       ],
       "Hungry Caterpillar": [
         { type: "seed_cost_pct", value: -100, cat: "flowers", raw: "Free Flower Seeds" },
+      ],
+      // fruitPlanted.ts / fruitHarvested.ts: the buff on two fruits, the debuff on every other patch fruit.
+      "Long Pickings": fruitSplit("speed_pct", ["Apple", "Banana"], -25, 10, "Growth Time"),
+      "Short Pickings": fruitSplit("speed_pct", ["Blueberry", "Orange"], -25, 10, "Growth Time"),
+      "Zesty Vibes": fruitSplit("yield_flat", ["Tomato", "Lemon"], 1, -0.25, "yield"),
+      // What the skill adds to the placed item it doubles (power.mjs drops it when that is not placed).
+      "Loyal Macaw": [
+        { type: "yield_flat", value: 0.1, cat: "fruits", raw: "Macaw +0.2 instead of +0.1 fruit" },
+      ],
+      "Pear Turbocharge": [
+        { type: "extra_harvest", value: 1, cat: "fruits", raw: "Immortal Pear +2 harvests instead of +1" },
+      ],
+      // plantGreenhouse.ts: usage -= 1 per planting, after Greasy Plants' multiplier.
+      "Slick Saver": [
+        { type: "oil_consumption_flat", value: -1, cat: "greenhouse", raw: "-1 Oil per greenhouse planting" },
       ],
       "Rice Shirt": [
         { type: "yield_flat", value: 1, cat: "greenhouse", product: "Rice", raw: "+1 Rice" },
@@ -259,6 +279,9 @@ import { SIDE_MODELS } from "./side-values.mjs";
       { rx: /Oil\s+in\s+Crop\s+Machine/i,
         fn: m => ({ type: "qualitative", cat: "other", raw: m[0] }) },
       { rx: /oil\s+tank\s+in\s+crop/i,
+        fn: m => ({ type: "qualitative", cat: "other", raw: m[0] }) },
+      // Fish Market job time and an expansion's cost are not fish caught / Obsidian mined.
+      { rx: /Fish\s+Market|\bfor\s+expansions?\b/i,
         fn: m => ({ type: "qualitative", cat: "other", raw: m[0] }) },
       // "+N% Oil consumption" (Greasy Plants) → greenhouse burns more oil per seed = a COST penalty, not oil yield
       { rx: /([+-]?\d+)%\s+Oil\s+consumption/i,
@@ -488,7 +511,7 @@ import { SIDE_MODELS } from "./side-values.mjs";
         }},
       // Crop Machine boosts: "-50% Growth Time in Crop Machine" (Groovy Gramophone) — qualitative for crops
       { rx: /Growth\s+Time\s+in\s+Crop\s+Machine|Crop\s+Machine\s+(?:Growth|Production)/i,
-        fn: m => ({ type: "qualitative", cat: "crops", raw: m[0] }) },
+        fn: m => ({ type: "qualitative", cat: "other", raw: m[0] }) },   // valued by the machine side model
       // Fishing minigame / fishing-treasure qualitative: surfaces in FISHING row
       { rx: /fishing\s+minigame|treasure\s+when\s+fishing/i,
         fn: m => ({ type: "qualitative", cat: "fishing", raw: m[0] }) },
@@ -596,7 +619,7 @@ import { SIDE_MODELS } from "./side-values.mjs";
         }},
 
       // ── FISHING ──
-      { rx: /(\d+)\s+daily/i,
+      { rx: /(\d+)\s+daily\s+(?:fishing|reels?)/i,   // not daily digs or cheers
         fn: m => ({ type: "daily_flat", value: parseFloat(m[1]), cat: "fishing" }) },
       // ── Pet boosts (qualitative — pets system: feeding, XP, satiation) ──
       // Match before generic XP rule (which would route "Pet XP" to "other").

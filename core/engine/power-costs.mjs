@@ -193,8 +193,7 @@ import { SEED_COSTS, TOOL_COSTS } from "../data/economy.mjs";
 
       // Apply speed boosts to get effective cycles/day
       const result = applyBoosts(catId, product, capacity, boostEffects);
-      const effectiveCycle = result.effectiveCycle || getCycleSec(catId, product);
-      const cyclesPerDay = effectiveCycle > 0 ? 86400 / effectiveCycle : 0;
+      const cyclesPerDay = result.cyclesPerDay || 0;
 
       // Fruit harvest count: one seed produces multiple harvests
       let effectiveHarvests = 1;
@@ -213,10 +212,12 @@ import { SEED_COSTS, TOOL_COSTS } from "../data/economy.mjs";
       let oilPerSeed = 0, oilSflPerSeed = 0, oilCostPerDay = 0;
       if (catId === "greenhouse" && GREENHOUSE_OIL_COSTS[product]) {
         oilPerSeed = GREENHOUSE_OIL_COSTS[product];
-        if (stockMods.slickSaver) oilPerSeed = Math.max(0, oilPerSeed - 1);
         // "+N% Oil consumption" debuffs (e.g. Greasy Plants) multiply greenhouse oil use — a real cost.
-        const _oilConsPct = (boostEffects || []).filter(e => e && e.type === "oil_consumption_pct" && (!e.product || e.product === product)).reduce((s, e) => s + (e.value || 0), 0);
-        if (_oilConsPct) oilPerSeed *= (1 + _oilConsPct / 100);
+        // The game's order (plantGreenhouse.ts): Greasy Plants multiplies, Slick Saver subtracts, Rice Shirt halves.
+        const oilEff = (type, up) => (boostEffects || []).filter(e => e && e.type === type && (!e.product || e.product === product) && (up == null || e.value > 0 === up));
+        for (const e of oilEff("oil_consumption_pct", true)) oilPerSeed *= 1 + e.value / 100;
+        for (const e of oilEff("oil_consumption_flat")) oilPerSeed = Math.max(0, oilPerSeed + e.value);
+        for (const e of oilEff("oil_consumption_pct", false)) oilPerSeed *= 1 + e.value / 100;
         oilSflPerSeed = oilPerSeed * ((p2pPrices && p2pPrices["Oil"]) || 0);
         oilCostPerDay = oilSflPerSeed * seedsPerDay;
         costPerDay += oilCostPerDay;

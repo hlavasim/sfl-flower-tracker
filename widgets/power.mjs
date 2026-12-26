@@ -6,6 +6,7 @@
 import { POWER_CATEGORIES, getDefaultProduct, isAnimalCat, SEED_DATA } from "../core/engine/power-helpers.mjs";
 import { CROP_GROW_DATA, FRUIT_GROW_DATA, GREENHOUSE_GROW_DATA } from "../core/engine/power-boosts.mjs";
 import { getPriceProduct } from "../core/engine/buds.mjs";
+import { valuedProduct } from "../core/engine/roadmap.mjs";
 import { bar, kpis, bigBar, pill } from "../ui/viz.mjs";
 import { compact } from "../ui/glance.mjs";
 
@@ -43,7 +44,7 @@ export function productChoices(catId) {
   const sel = (POWER_CATEGORIES[catId] || {}).selector;
   const list = sel === "crop" ? Object.keys(CROP_GROW_DATA).map((k) => [k, k]) : sel === "fruit" ? Object.keys(FRUIT_GROW_DATA).map((k) => [k, k])
     : sel === "greenhouse" ? Object.keys(GREENHOUSE_GROW_DATA).map((k) => [k, k]) : sel === "flower" ? Object.keys(SEED_DATA).map((k) => [k, SEED_DATA[k].label]) : [];
-  return list.length ? [["", "the saved one (default)"], ...list] : [];
+  return list.length ? [["", sel === "flower" ? "the saved one (default)" : "best-paying mix (default)"], ...list] : [];
 }
 // a copy's product only counts for the category it belongs to (the category may have changed since)
 const validProduct = (catId, product) => (product && productChoices(catId).some(([v]) => v === product) ? product : "");
@@ -220,7 +221,7 @@ export const powerCategories = {
 function valueText(val) {
   if (val.disabled) return `<span class="v-dim">DISABLED</span>`;
   if (val.redundantFreeTool) return `<span class="v-dim">NO EFFECT</span>`;
-  if (val.synergy === 0) return "—";
+  if (Math.abs(val.synergy) < 1e-9) return "—";
   const s = val.synergy.toFixed(2);
   const t = val.isFreeTool ? `🆓⬇${s}` : val.isCostReduction ? `⬇${s}` : val.isLavaCostReduction ? `🌋⬇${s}`
     : val.isFruitStump ? `🪵${val.synergy > 0 ? "+" : ""}${s}` : `${val.synergy > 0 ? "+" : ""}${s}`;
@@ -233,8 +234,14 @@ function boostRow(b, catId, val, isOwned, ctx, { qual = false, rank = null } = {
     iconHtml: boostIcon(ctx, b), value: qual || dimmed ? null : val.synergy, valueHtml: qual ? "" : valueText(val), roi,
     loss: !qual && !dimmed && !(roi) && val.synergy < 0 && b.floor > 0, cost: b.floor || 0, costHtml: qual && isOwned ? "" : costLabel(b, ctx),
     note: dimmed ? (val.disabled ? `<div class="v-power-warn">⛔ Superseded by ${esc(val.disabledByName || "a stronger item")}</div>` : `<div class="v-dim">🆓 No effect — tools are already free</div>`)
-      : qual && b.noValueReason ? `<div class="v-dim"><i>No FLOWER value: ${esc(b.noValueReason)}</i></div>` : "",
+      : qual && b.noValueReason ? `<div class="v-dim"><i>No FLOWER value: ${esc(b.noValueReason)}</i></div>` : noteOf(val, ctx),
     chainHtml: qual ? "" : chainHtml(call(ctx, "chain", catId, b)), formulaCat: qual ? "qual" : catId };
+}
+// Why a boost reads 0 here, or what it would be worth on the crop it is for.
+function noteOf(val, ctx) {
+  if (!val) return "";
+  if (val.ifGrown) return `<div class="v-dim"><i>+${val.ifGrown.perDay.toFixed(2)}/day if you grow ${icon(ctx, val.ifGrown.product)}${esc(val.ifGrown.product)} — it is not in your best-paying mix</i></div>`;
+  return val.zeroReason ? `<div class="v-dim"><i>0: ${esc(val.zeroReason)}</i></div>` : "";
 }
 function chainHtml(ds) {
   if (!ds || !ds.length) return "";
@@ -279,12 +286,14 @@ export const powerBoosts = {
     const def = POWER_CATEGORIES[catId], items = catBoostsOf(power)[catId];
     const qual = !def.quantifiable && !def.side;
     const product = def.quantifiable ? productOf(ctx, catId, validProduct(catId, opts.product)) : null;
+    // what the boosts are VALUED on: the chosen product, else (crops, fruits, greenhouse) the best mix
+    const valuedOn = def.quantifiable ? validProduct(catId, opts.product) || valuedProduct(catId, call(ctx, "products")) : null;
     const owned = items.filter((b) => b.has || b.owned), missing = items.filter((b) => !b.has && !b.owned);
     const all = [];
     const add = (b, isOwned, val) => {
       all.push(boostRow(b, catId, val, isOwned, ctx, { qual }));
       if (qual) return;
-      const rr = call(ctx, "rankRows", power, farm, b, catId, product, isOwned);
+      const rr = call(ctx, "rankRows", power, farm, b, catId, valuedOn, isOwned);
       for (const x of (rr && rr.rows) || []) {
         all.push({ ...boostRow({ ...b, name: x.name, boost: x.boost, floor: x.floor, skillPoints: x.skillPoints, rankShards: x.rankShards }, catId,
           { synergy: x.synergy, roi: x.roi }, isOwned, ctx, { rank: rr.title }), key: `${x.name}|${isOwned ? "o" : "m"}` });
@@ -315,7 +324,8 @@ export const powerBoosts = {
       summary = tiles([{ h: `${owned.length} / ${items.length}`, l: "boosts owned", c: "var(--c-green)" }]) + bigBar(items.length ? (owned.length / items.length) * 100 : 0);
       if (def.side) summary += call(ctx, "cavePigs", power, catId) || "";
     }
-    return { rows, summary, footer: def.side ? `<div class="v-dim">Valued by the game's rule for the activity at your measured activity.</div>` : "",
+    return { rows, summary, footer: def.side ? `<div class="v-dim">Valued by the game's rule for the activity at your measured activity.</div>`
+      : def.selector && def.selector !== "flower" ? `<div class="v-dim">Valued on ${valuedOn ? esc(valuedOn) : "your best-paying mix of the year"}.</div>` : "",
       empty: items.length ? "Nothing to show with this filter." : "No boosts in this category." };
   },
 };

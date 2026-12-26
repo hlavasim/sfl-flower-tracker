@@ -102,8 +102,7 @@ function _setRoadmapState(rs) { roadmapState = rs; } // deviation 3: eff arrives
       if (!RES_FARMKEY[cat]) return 0;
       const eff = effects || roadmapOwnedEffects(cat);
       const ab = applyBoosts(cat, getDefaultProduct(cat), capacity, eff, farm); // deviation 4
-      const ec = ab.effectiveCycle || getCycleSec(cat, getDefaultProduct(cat));
-      return ec > 0 ? gameResYield(farm, cat, eff) * (86400 / ec) : 0;
+      return gameResYield(farm, cat, eff) * (ab.cyclesPerDay || 0);
     }
     // Average resource per single node-harvest (per tool used) — for the mining-strategy tool cost.
 
@@ -197,7 +196,7 @@ function _setRoadmapState(rs) { roadmapState = rs; } // deviation 3: eff arrives
       const grossAll = unitToSfl(ab.unitsPerDay, getPriceProduct(cat, p), p2pPrices) || 0;
       let costAll = 0;
       try { costAll = (calcSeedCostPerDay(cat, p, capacity, er, stockMods, effects, p2pPrices).costPerDay) || 0; } catch {}
-      const cyclesPerDay = ab.effectiveCycle > 0 ? 86400 / ab.effectiveCycle : 0;
+      const cyclesPerDay = ab.cyclesPerDay || 0;
       // Seed-restock cap → plots that product p can keep continuously planted from daily Betty restocks.
       let maxPlots = plots;
       const capSeeds = (settings.restocksPerDay || 2) * (cmGetSeedRestockCount(powerState.farm, p) || 0);
@@ -462,6 +461,15 @@ function _setRoadmapState(rs) { roadmapState = rs; } // deviation 3: eff arrives
       } catch {}
       return { gross, cost, net: gross - cost };
     }
+    const PLOT_CATS = { crops: 1, fruits: 1, greenhouse: 1 };
+    /*
+     * The product a boost is valued on: the one chosen in POWER, else for crops / fruits /
+     * greenhouse none at all — the best-paying mix (calcBoostValue). The old fallback to a fixed
+     * default (Kale, Blueberry, Grape) read every boost for another crop as 0.
+     */
+    function valuedProduct(cat, savedProducts) {
+      return (savedProducts || {})[cat] || (PLOT_CATS[cat] ? null : getDefaultProduct(cat));
+    }
     function roadmapCatNet(cat, effects, settings) { return roadmapCatBreakdown(cat, effects, settings).net; }
 
     /*
@@ -592,7 +600,7 @@ function _setRoadmapState(rs) { roadmapState = rs; } // deviation 3: eff arrives
         ? Object.assign({}, getRoadmapSettings(powerState.roadmapSettingsRaw), { seasonBasis: "annual" })
         : Object.assign({}, getRoadmapSettings(powerState.roadmapSettingsRaw), { effMode: "theoretical", effOverrides: {}, seasonBasis: "annual" });
       const ownedEff = allCatBoosts.filter(b => b.has && !b.isDisabled && b.name !== boostItem.name).flatMap(b => getEffectsForCategory(b, catId)).concat(_shrineEffectsFor(catId)); // deviation 4
-      let synergy, solo, netWith, netWithout;
+      let synergy, solo, netWith, netWithout, ifGrown = null;
       if (ROADMAP_INPUT_CATS.indexOf(catId) >= 0 && roadmapInputActive(catId, _s)) {
         // Oil / lava pits as self-use inputs (see roadmapInputRun): worth the running cost saved
         // for the same output, not the sale value of something that is never sold. At the
@@ -640,6 +648,13 @@ function _setRoadmapState(rs) { roadmapState = rs; } // deviation 3: eff arrives
           : (ef) => roadmapCatNet(catId, ef, _s);
         synergy = net(ownedEff.concat(catEffects)) - net(ownedEff);
         solo = net(catEffects) - net([]);
+        // Nothing for the best mix: what it would be worth on the crop it is for, if you grew it.
+        if (!product && PLOT_CATS[catId] && Math.abs(synergy) < 1e-9) {
+          for (const p of Object.keys(catId === "crops" ? CROP_GROW_DATA : catId === "fruits" ? FRUIT_GROW_DATA : GREENHOUSE_GROW_DATA)) {
+            const d = roadmapProductNetEff(catId, p, ownedEff.concat(catEffects), _s) - roadmapProductNetEff(catId, p, ownedEff, _s);
+            if (d > (ifGrown ? ifGrown.perDay : 1e-9)) ifGrown = { product: p, perDay: d };
+          }
+        }
         netWithout = net(ownedEff); netWith = netWithout + synergy;   // for the formula panel
         if (stallGain !== null && stallGain > synergy) { synergy = stallGain; solo = Math.max(solo, stallGain); }
       }
@@ -673,7 +688,7 @@ function _setRoadmapState(rs) { roadmapState = rs; } // deviation 3: eff arrives
       const roi = (boostItem.floor > 0 && synergy > 0) ? boostItem.floor / synergy : Infinity;
       // netWith / netWithout: the two category nets `synergy` is the difference of — the formula
       // panel shows them so it explains the number the value list shows (callers strip them).
-      const out = { solo, synergy, roi, netWith, netWithout };
+      const out = { solo, synergy, roi, netWith, netWithout, ...(ifGrown ? { ifGrown } : {}) };
       if (catEffects.some(e => e.type === "free_tool")) out.isFreeTool = true;
       else if (catEffects.some(e => e.type === "lava_cost_reduction")) out.isLavaCostReduction = true;
       else if (catEffects.some(e => e.type === "fruit_stump_wood" || e.type === "fruit_free_chop")) out.isFruitStump = true;
@@ -719,9 +734,8 @@ function _setRoadmapState(rs) { roadmapState = rs; } // deviation 3: eff arrives
         const sessions = [];
         if (digTimes.length) { let ss = digTimes[0], se = digTimes[0]; for (let i = 1; i < digTimes.length; i++) { if (digTimes[i] - se <= 1800000) se = digTimes[i]; else { sessions.push(ss); ss = digTimes[i]; se = digTimes[i]; } } sessions.push(ss); }
         // Theoretical cycles/day from the boosted respawn (animals have none → unmeasured; roadmapEffFactor returns 1 for them).
-        let effectiveCycle = 0;
-        try { effectiveCycle = applyBoosts(catId, getDefaultProduct(catId), powerState.capacity, oeff, powerState.farm).effectiveCycle || 0; } catch {}
-        const theoPerDay = effectiveCycle > 0 ? 86400 / effectiveCycle : 0;
+        let theoPerDay = 0;
+        try { theoPerDay = applyBoosts(catId, getDefaultProduct(catId), powerState.capacity, oeff, powerState.farm).cyclesPerDay || 0; } catch {}
         const actualPerDay = sessions.length / pDays;
         let ratio = theoPerDay > 0 ? actualPerDay / theoPerDay : 0;
         if (ratio > 1.5) ratio = 1.5; // same clamp as the Nodes page
@@ -1023,13 +1037,13 @@ function _setRoadmapState(rs) { roadmapState = rs; } // deviation 3: eff arrives
       if (farm && farmHasCropMachine(farm)) {
         const cm = roadmapCropMachineMix(settings);
         const MSK = ["Oil Gadget", "Efficiency Extension Module", "Field Extension Module", "Crop Extension Module I",
-          "Crop Extension Module II", "Crop Extension Module III", "Leak-Proof Tank", "Field Expansion Module"];
-        if (cm) machineNet = (skills) => {
+          "Crop Extension Module II", "Crop Extension Module III", "Leak-Proof Tank", "Field Expansion Module", "Crop Processor Unit", "Rapid Rig"];
+        if (cm) machineNet = (skills, speedFactor = 1) => {
           const base = Object.assign({}, (farm.bumpkin && farm.bumpkin.skills) || {});
           for (const n of MSK) delete base[n];
           const f2 = Object.assign({}, farm, { bumpkin: Object.assign({}, farm.bumpkin, { skills: Object.assign(base, skills) }) });
           const crops = cropMachineCrops(f2).filter((c) => (settings.excludeCats || []).indexOf("cm:" + c) < 0);
-          return cropMachineMix(f2, crops, cm.p2p, cm.er, cm.opts).net;
+          return cropMachineMix(f2, crops, cm.p2p, cm.er, Object.assign({}, cm.opts, { speedFactor })).net;
         };
       }
       const ctxPrices = prices || roadmapPrices(settings), ctxCoins = (exchangeRates && exchangeRates.coinsPerSFL) || 0;
@@ -1059,10 +1073,13 @@ function _setRoadmapState(rs) { roadmapState = rs; } // deviation 3: eff arrives
 
     function roadmapItemValue(clone, catBoostsW, settings) {
       if (!clone) return 0;
-      if (clone.fixedMarginal !== undefined) return clone.fixedMarginal; // node merge/expand actions
+      const _exV = (settings.excludeCats || []);
+      if (clone.fixedMarginal !== undefined) { // node merge/expand actions, skill ranks, pigpen and cave steps
+        const cats = clone.categories || [];
+        return cats.length && cats.every((c) => _exV.indexOf(c) >= 0) ? 0 : clone.fixedMarginal;
+      }
       if (clone.bud) return roadmapBudMarginal(clone, settings);
       let total = 0;
-      const _exV = (settings.excludeCats || []);
       const { capacity, p2pPrices, savedProducts } = powerState;
       for (const cat of clone.categories) {
         if (_exV.indexOf(cat) >= 0) continue; // user filtered this activity out
@@ -1070,7 +1087,7 @@ function _setRoadmapState(rs) { roadmapState = rs; } // deviation 3: eff arrives
         if (!clone.effects.some(e => e.cat === cat)) continue;
         const allCatBoosts = catBoostsW[cat];
         if (!allCatBoosts) continue;
-        const product = (savedProducts || {})[cat] || getDefaultProduct(cat);
+        const product = valuedProduct(cat, savedProducts);
         // A product the user unchecked in the filter is not grown: a boost valued on it (Vinny's
         // +0.25 Grape with Grape unchecked) must not count toward the plan.
         if (_exV.indexOf(product) >= 0) continue;
@@ -1089,7 +1106,7 @@ function _setRoadmapState(rs) { roadmapState = rs; } // deviation 3: eff arrives
       // What it adds to the Crop Machine's mix — separate production from the plots above, so a
       // crop NFT that helps both (Infernal Pitchfork) is worth both. Unscaled, like the machine's
       // income.
-      if (!clone.has && (CROP_MACHINE_SPEED_ITEMS[clone.name] || CROP_MACHINE_NFTS.some((n) => n.name === clone.name))) {
+      if (!clone.has && !clone.categories.includes("machine") && (CROP_MACHINE_SPEED_ITEMS[clone.name] || CROP_MACHINE_NFTS.some((n) => n.name === clone.name))) {
         const cm = roadmapCropMachineMix(settings);
         if (cm) total += cropMachineItemGain(clone.name, powerState.farm, cm.crops, cm.p2p, cm.er, cm.opts);
       }
@@ -1596,7 +1613,6 @@ function _setRoadmapState(rs) { roadmapState = rs; } // deviation 3: eff arrives
      * For a plot category the product matters, so every product it can grow is tried and the best
      * net wins — the startup question is "what is the best this could do", not "what is it set to".
      */
-    const PLOT_CATS = { crops: 1, fruits: 1, greenhouse: 1 };
     function roadmapAnyCatNet(cat, effects, settings) {
       if (!PLOT_CATS[cat]) return roadmapCatNet(cat, effects, settings);
       const l = roadmapCatProductNets(cat, effects, settings);
@@ -2043,6 +2059,12 @@ function _setRoadmapState(rs) { roadmapState = rs; } // deviation 3: eff arrives
       for (const ac of roadmapAscensionCandidates(settings)) { if (ac.floor <= maxP) econ.push(ac); }
       // Pigpen levels and cave tiers, on the same terms.
       for (const cc of roadmapCaveCandidates(settings)) { if (cc.floor <= maxP) econ.push(cc); }
+      // An unchecked activity is out of the plan altogether, not listed as worth 0.
+      const _off = settings.excludeCats || [];
+      for (let i = econ.length - 1; i >= 0; i--) {
+        const cats = econ[i].clone.categories || [];
+        if (cats.length && cats.every((c) => _off.indexOf(c) >= 0)) econ.splice(i, 1);
+      }
       /*
        * BUDS currently listed on the marketplace (settings.budFloors, { "<id>": floor } — the page
        * fetches it, compute cannot read the marketplace DB). Each is 1-of-1. Only the BUD_CANDIDATES
@@ -2408,7 +2430,7 @@ function _setRoadmapState(rs) { roadmapState = rs; } // deviation 3: eff arrives
 
 export {
   farmHasWarehouse, gameResUnitsPerDay, roadmapPrices, roadmapProductNetEff,
-  roadmapProductBreakdown, roadmapSaltBreakdown, roadmapEffFactor, roadmapSideRankDelta,
+  valuedProduct, roadmapProductBreakdown, roadmapSaltBreakdown, roadmapEffFactor, roadmapSideRankDelta,
   roadmapCoinsFree, roadmapInSeason, MINE_RES,
   roadmapPerPlot,   BASE_NODE_COUNTS, MERGE_COSTS, countNodeTiers, roadmapCurrentProduction,
   roadmapItemValue, roadmapItemSituational, roadmapSimulate, _setRoadmapState,

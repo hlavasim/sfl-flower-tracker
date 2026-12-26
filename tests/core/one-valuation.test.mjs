@@ -4,8 +4,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { buildPowerSection } from "../../core/sections/power.mjs";
-import { calcBoostValue, roadmapItemValue, roadmapBuildClones, getRoadmapSettings } from "../../core/engine/roadmap.mjs";
-import { getDefaultProduct } from "../../core/engine/power-helpers.mjs";
+import { calcBoostValue, roadmapItemValue, roadmapBuildClones, getRoadmapSettings, valuedProduct } from "../../core/engine/roadmap.mjs";
 
 /*
  * The buy path and the Power page must answer "what is this boost worth" with ONE function.
@@ -42,8 +41,8 @@ test("roadmapItemValue equals the sum of calcBoostValue over the item's categori
         if (!list || !clone.effects.some((e) => e.cat === c)) continue;
         try {
           // The exact product roadmapItemValue passes, so the equality holds now that crop
-          // boosts are valued per-product: savedProducts[cat] || getDefaultProduct(cat).
-          const product = (out.savedProducts && out.savedProducts[c]) || getDefaultProduct(c);
+          // boosts are valued per-product (or on the best mix when none is chosen).
+          const product = valuedProduct(c, out.savedProducts);
           const v = calcBoostValue(clone, c, product, out.capacity, out.p2pPrices, list, clone.has);
           if (v && isFinite(v.synergy) && v.synergy > 0) expected += v.synergy;
         } catch { /* same swallow the engine does */ }

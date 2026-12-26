@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
 import { gameExtraEffects } from "../../core/engine/power-helpers.mjs";
+import { buildPowerSection } from "../../core/sections/power.mjs";
 
 /*
  * Immortal Pear, Basic Scarecrow, Bale and Radiant Ray never trade, so the marketplace feed the
@@ -11,6 +12,7 @@ import { gameExtraEffects } from "../../core/engine/power-helpers.mjs";
  */
 const wrap = JSON.parse(readFileSync(new URL("../fixtures/farm-155498.json", import.meta.url)));
 const base = wrap.farm || wrap;
+const p2p = JSON.parse(readFileSync(new URL("../fixtures/p2p-prices.json", import.meta.url)));
 const farmWith = (names, skills = {}) => {
   const f = JSON.parse(JSON.stringify(base));
   f.collectibles = f.collectibles || {};
@@ -28,9 +30,16 @@ test("none of the four is added when it is not placed", () => {
   for (const n of ["Immortal Pear", "Basic Scarecrow", "Bale", "Radiant Ray"]) assert.equal(bySource(f, n).length, 0, n);
 });
 
-test("Immortal Pear: +1 fruit harvest per seed, +2 with Pear Turbocharge", () => {
+test("Immortal Pear: +1 fruit harvest per seed; Pear Turbocharge's extra is the skill's own effect, counted once", () => {
   assert.deepEqual(bySource(farmWith(["Immortal Pear"]), "Immortal Pear").map((e) => [e.type, e.cat, e.value]), [["extra_harvest", "fruits", 1]]);
-  assert.equal(bySource(farmWith(["Immortal Pear"], { "Pear Turbocharge": 1 }), "Immortal Pear")[0].value, 2);
+  // +2 / +3 / +4 in all, whatever the rank
+  const run = (names, skills) => buildPowerSection(farmWith(names, skills), p2p, { collectibles: [], wearables: [] }, null, {}).boostItems;
+  for (const [rank, total] of [[1, 2], [2, 3], [3, 4]]) {
+    const sum = run(["Immortal Pear"], { "Pear Turbocharge": rank }).filter((b) => b.has).flatMap((b) => b.effects)
+      .filter((e) => e.type === "extra_harvest").reduce((a, e) => a + e.value, 0);
+    assert.equal(sum, total, `rank ${rank}`);
+  }
+  assert.deepEqual(run([], { "Pear Turbocharge": 1 }).find((b) => b.name === "Pear Turbocharge").effects, [], "nothing without the Pear");
 });
 
 test("Basic Scarecrow: ×0.8 growth time on basic crops only, inside its area", () => {

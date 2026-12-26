@@ -272,12 +272,15 @@ function potionNet(ctx, st) {
  * and queue clicks — no change in a day's output, so 0.
  */
 const MACHINE_SKILLS = ["Oil Gadget", "Efficiency Extension Module", "Field Extension Module",
-  "Crop Extension Module I", "Crop Extension Module II", "Crop Extension Module III", "Leak-Proof Tank", "Field Expansion Module"];
+  "Crop Extension Module I", "Crop Extension Module II", "Crop Extension Module III", "Leak-Proof Tank", "Field Expansion Module",
+  "Crop Processor Unit", "Rapid Rig"];
 function machineNet(ctx, st) {
   if (!ctx.machineNet) return 0;
   const skills = {};
   for (const n of MACHINE_SKILLS) { const l = lvl(st, n); if (l) skills[n] = l; }
-  return ctx.machineNet(skills) || 0;
+  // The Gramophone halves the grow time: relative to the farm's own machine, which has it or not.
+  const want = on(st, "Groovy Gramophone"), has = ctx.isActive("Groovy Gramophone");
+  return ctx.machineNet(skills, want === has ? 1 : want ? 0.5 : 2) || 0;
 }
 
 /* ── POWER SKILLS (skillUsed.ts): each use finishes a whole cycle of its category ───────── */
@@ -723,6 +726,7 @@ export const SIDE_MODELS = {
   "Fish Trap": { cat: "aging", net: agingAll },
   // crop machine
   ...Object.fromEntries(MACHINE_SKILLS.map((n) => [n, { cat: "machine", net: machineNet, skill: true, maxLevel: /^Crop Extension/.test(n) ? 1 : 3 }])),
+  "Groovy Gramophone": { cat: "machine", net: machineNet },
   // bumpkin XP
   "Observatory": { cat: "xp", net: xpNet },
   "Golden Spatula": { cat: "xp", net: xpNet },
@@ -766,7 +770,7 @@ const NO_VALUE = [
   [["Cyclops Bloom", "Pot of Luck"], "a faster Fish Market / desert treasures — the tracker does not value these activities yet"],
   [["Rooster", "Carrot Sword"], "a chance of a mutant — a random drop with no market price"],
   [["Bee Collective", "Hornet Mask"], "a chance of a bee swarm — the server decides how often one comes"],
-  [["Loyal Macaw", "Pear Turbocharge", "Gnome"], "doubles another item's effect — not valued yet"],
+  [["Gnome"], "doubles another item's effect — not valued yet"],
   [["Golden Sunflower"], "a chance of gold when harvesting sunflowers — not valued yet"],
   [["Stick House", "Brick House", "Hercules Beetle Hat", "Duende Monument", "Spooky Bed"],
     "cheaper / faster expansions or an extra farmhand — a one-off effect, no daily yield"],

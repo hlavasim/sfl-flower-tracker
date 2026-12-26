@@ -60,6 +60,7 @@ function escHTML(s) {
           o += `<div>Category net WITH it ${explain.netWith.toFixed(4)} − WITHOUT it ${explain.netWithout.toFixed(4)} = ${f4(explain.netWith - explain.netWithout)} ${sflIcon()}/day</div>`;
           o += `<div style="color:var(--text-dim)">(net = output − tool/seed/feed costs${explain.marketFee ? `, sold after the ${explain.marketFee}% market fee` : ""}; seasonal crops averaged over the year)</div>`;
         }
+        if (explain.mixExample) o += `<div style="color:var(--text-dim)">This value is on your best-paying mix of the year; the steps above are an example on ${escHTML(explain.mixExample)}.</div>`;
         if (s.coinsFree) o += `<div style="color:var(--text-dim)">Coins are treated as free on this farm, so a coin discount saves nothing.</div>`;
         if (isFinite(explain.effFactor) && Math.abs(explain.effFactor - 1) > 1e-9) o += `<div>× your measured efficiency ${Math.round(explain.effFactor * 100)}%</div>`;
         o += `<div><strong>= ${f4(s.synergy)} ${sflIcon()}/day</strong></div>`;
