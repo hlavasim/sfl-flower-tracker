@@ -1,6 +1,6 @@
 import { COOKING_RECIPES_DATA, BUMPKIN_DEFAULT_RECIPES, COOKING_BUILDING_NAMES } from "../data/cooking.mjs";
 import { findCollectible } from "../derive/items.mjs";
-import { detectCookingBoosts, computeFoodXP, computeCookTime, computeCookAmount, computeBankedFoodXp } from "../engine/cooking.mjs";
+import { detectCookingBoosts, computeFoodXP, computeCookTime, computeCookAmount, computeBankedFoodXp, doubleNomSets } from "../engine/cooking.mjs";
 import { computeRecipeCost, computeSaltYieldPerRake, computeSaltRakeCoinMult, computeFishYieldPerCast } from "../engine/cooking-cost.mjs";
 
 const rnd = (x) => (x == null || !isFinite(x)) ? null : Math.round(x * 1000) / 1000;
@@ -64,7 +64,7 @@ export function buildCookingSection(farm, prices = {}, settings = {}) {
         const cost = (rc && rc.total > 0) ? rc.total : null;
         // Double Nom doubles the ingredients too (getCookingRequirements, cook.ts:174-176), so only
         // the chance-based extras make a dish cheaper; cost stays the one-set recipe cost.
-        const ingSets = (skills["Double Nom"] && bd !== "Aging Shed") ? 2 : 1;
+        const ingSets = bd !== "Aging Shed" ? doubleNomSets(skills) : 1;
         const xpPerSfl = (cost && cost > 0) ? (xp * amount) / (cost * ingSets) : 0;
         // Cost breakdown for the page's Cost/cook tooltip (items) and +self badge
         // (hasUnpriced) — flowers.html:10802 (costTip) and :10854 (+self badge).

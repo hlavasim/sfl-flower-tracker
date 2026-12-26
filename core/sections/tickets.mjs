@@ -12,6 +12,7 @@
  *   daily reward +1 ticket per day (dailyRewards.ts)
  * Ticket amounts on boards come from the game server; they are read from the farm as they are.
  */
+import { fishXpBoost } from "../engine/cooking.mjs";
 import {
   CHAPTERS, TICKET_REWARDS, dashHasVipAccess, _dashHasWearable,
 } from "../engine/gifts-deliveries.mjs";
@@ -648,7 +649,7 @@ function auctionItemValues(farm, prices, opts) {
    */
   const sideCtx = {
     farm, prices: new Proxy({}, { get: (_, n) => (typeof n === "string" ? mv(n) : undefined) }),
-    coinsPerSFL, coinsFree: false, activity: act, sflPerXP,
+    coinsPerSFL, coinsFree: false, activity: act, sflPerXP, fishXpBoost: fishXpBoost(farm),
     isActive: (n) => findCollectible(farm, n).length > 0 || (() => { try { return isWearableEquipped(farm, n); } catch { return false; } })(),
   };
   for (const it of items) {

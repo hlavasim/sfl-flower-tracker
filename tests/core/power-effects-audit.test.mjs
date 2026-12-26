@@ -87,9 +87,9 @@ test("Slick Saver: the oil it saves is its value, taken off after Greasy Plants 
   assert.ok(o.boostValues.greenhouse["Slick Saver"].synergy > 0);
   const cap = detectFarmCapacity(base), mods = detectStockModifiers(base);
   const oil = (es) => calcSeedCostPerDay("greenhouse", "Olive", cap, { coinsPerSFL: 320 }, mods, es, { ...p2p, Oil: 0.1 }).oilPerSeed;
-  // plantGreenhouse.ts: 5 oil × 2 − 1
-  assert.equal(oil([...eff("Greasy Plants"), ...eff("Slick Saver")]), 9);
-  assert.equal(oil(eff("Slick Saver")), 4);
+  // plantGreenhouse.ts: 6 oil × 2 − 1
+  assert.equal(oil([...eff("Greasy Plants"), ...eff("Slick Saver")]), 11);
+  assert.equal(oil(eff("Slick Saver")), 5);
 });
 
 test("Tree Blitz is a whole extra chop of the trees, and its axes are paid", () => {

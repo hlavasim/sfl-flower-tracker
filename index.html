@@ -4890,20 +4890,20 @@
     // ── Seed costs (coins per seed) ──
     const SEED_COSTS = {
       "Sunflower": 0.01, "Potato": 0.10, "Rhubarb": 0.15, "Pumpkin": 0.20,
-      "Carrot": 0.50, "Cabbage": 1.0, "Soybean": 0.50, "Beetroot": 2.0,
-      "Cauliflower": 3.0, "Parsnip": 4.0, "Eggplant": 3.0, "Corn": 2.5,
-      "Radish": 4.0, "Wheat": 2.0, "Kale": 7.0, "Turnip": 2.0,
-      "Onion": 3.0, "Pepper": 1.0, "Zucchini": 0.10, "Yam": 0.50,
-      "Broccoli": 0.50, "Artichoke": 4.0, "Barley": 10.0,
+      "Carrot": 0.50, "Cabbage": 1.0, "Soybean": 1.5, "Beetroot": 2.0,
+      "Cauliflower": 3.0, "Parsnip": 5.0, "Eggplant": 6.0, "Corn": 7.0,
+      "Radish": 7.0, "Wheat": 5.0, "Kale": 7.0, "Turnip": 5.0,
+      "Onion": 7.0, "Pepper": 2.0, "Zucchini": 0.20, "Yam": 0.50,
+      "Broccoli": 1.0, "Artichoke": 7.0, "Barley": 10.0,
       // Fruits
       "Tomato": 5, "Blueberry": 30, "Orange": 50, "Apple": 70,
-      "Banana": 70, "Lemon": 20,
+      "Banana": 70, "Lemon": 15,
       // Greenhouse
       "Grape": 160, "Rice": 240, "Olive": 320,
     };
 
     // ── Greenhouse oil costs per seed ──
-    const GREENHOUSE_OIL_COSTS = { "Grape": 3, "Rice": 4, "Olive": 5 };
+    const GREENHOUSE_OIL_COSTS = { "Grape": 3, "Rice": 4, "Olive": 6 };
 
     // Crops unlocked for Crop Machine. Default basic set + skill-gated additions.
     const CROP_MACHINE_BASIC = ["Sunflower", "Potato", "Pumpkin"];
@@ -5409,7 +5409,7 @@
       "Fishy Roll":                  { tier: 1, maxLevel: 3, kind: "chance", ranks: [10, 12.5, 15] },
       "Flower Power":                { tier: 3, maxLevel: 3, kind: "growthMultiplier", ranks: [0.8, 0.7, 0.6] },
       "Flower Sale":                 { tier: 1, maxLevel: 3, kind: "costMultiplier", ranks: [0.8, 0.75, 0.7] },
-      "Flowery Abode":               { tier: 3, maxLevel: 3, kind: "rateWithGrowthDebuff", ranks: [0.5, 0.75, 1] },
+      "Flowery Abode":               { tier: 3, maxLevel: 3, kind: "rateWithGrowthDebuff", ranks: [0.5, 0.75, 1], debuff: [1.5, 1.6, 1.7] },
       "Forge-Ward Profits":          { tier: 1, maxLevel: 3, kind: "coinBonus", ranks: [0.2, 0.3, 0.4] },
       "Frenzied Fish":               { tier: 3, maxLevel: 3, kind: "frenziedFish", ranks: [1, 2, 3] },
       "Frosted Cakes":               { tier: 2, maxLevel: 3, kind: "timeReduction", ranks: [0.1, 0.2, 0.3] },
@@ -5757,7 +5757,7 @@
     const cookableCakes = [
       "Sunflower Cake", "Potato Cake", "Pumpkin Cake", "Carrot Cake", "Cabbage Cake", "Beetroot Cake",
       "Cauliflower Cake", "Parsnip Cake", "Radish Cake", "Wheat Cake", "Eggplant Cake", "Orange Cake",
-      "Honey Cake", "Lemon Cheesecake",
+      "Honey Cake", "Lemon Cheesecake", "Truffle Cake",
     ];
 
     // Generate Aged Fish recipes from FISH_BASE_XP (1 fish + N salt → 1 Aged Fish).
@@ -6637,7 +6637,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.39</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.40</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6665,6 +6665,13 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v7.40", items: [
+          { t: "fix", text: "POWER / ROADMAP: every boost and skill was run against the game's own functions. Items that counted for nothing now count: Rock Golem's 10% chance of +2 Stone, Macropinna (+0.1 Obsidian), Red Pepper Onesie, and Scarecrow, Kuebiko, Nancy, Lunar Calendar and Infernal Pitchfork on greenhouse Rice and Olive. The faction Quiver covers the whole greenhouse; the faction Shield no longer adds Crimstone." },
+          { t: "fix", text: "Aging Shed: aged fish are valued with your fish XP boosts. Ager, Speedy Aging and Fish Trap showed a loss they do not make." },
+          { t: "fix", text: "Skill Levels 2 and 3 now count for Feller's Discount, Frugal Miner, More Axes, More Picks, Oil Rig, Kale Mix, Hyper Bees, Flowery Abode and the cooking skills (Double Nom, Fiery Jackpot, Fast Feasts and the others)." },
+          { t: "fix", text: "Seed prices (13 crops and fruits, all flowers) and the Olive's oil follow the current game. Flower beds now pay for their seeds." },
+          { t: "fix", text: "Lava Swimwear and other permanent lava boosts are priced on the average fuel of all four seasons, not on the current one. Honey production speed multiplies honey per hive. Wood from fruit stumps follows your real tree life. Extra animal cycles cost feed. Truffle Cake counts as a cake." },
+        ]},
         { ver: "v7.39", items: [
           { t: "new", text: "ROADMAP: checkboxes for Salt, Cave and Pigs. An unchecked activity now also drops its Level 2/3 skill upgrades and its buildings from the plan." },
           { t: "fix", text: "POWER: a crop, fruit or greenhouse boost is valued on your best-paying mix of the year instead of always on Kale, Blueberry or Grape, so Sickle, Tomato Clown, Rice Shirt and dozens of others no longer read 0. A boost for a crop outside the mix says what it would add if you grew it. Choosing a product still values boosts on that product." },
@@ -15411,17 +15418,14 @@
       }
       const tools = [];
       for (const [toolName, tool] of Object.entries(TOOL_COSTS)) {
-        let discount = 0, discountLabel = "";
-        if (toolName === "Axe" && stockMods.fellersDiscount) { discount = 0.2; discountLabel = "-20% Feller's Discount"; }
-        else if (toolName !== "Axe" && toolName !== "Oil Drill" && stockMods.frugalMiner) { discount = 0.2; discountLabel = "-20% Frugal Miner"; }
+        const { pct: discount, source } = toolCoinDiscount(toolName, stockMods);
+        let discountLabel = discount ? `-${Math.round(discount * 100)}% ${source}` : "";
         const effectiveCoins = tool.coins * (1 - discount);
         let sfl = exchangeRates.coinsPerSFL > 0 ? effectiveCoins / exchangeRates.coinsPerSFL : 0;
-        // Oil Rig skill: the Oil Drill takes Wool×20 instead of Leather×10
+        // Oil Rig skill: the Oil Drill takes Wool ×20/15/10 (by rank) instead of Leather×10
         let mats = tool.materials;
         if (toolName === "Oil Drill" && stockMods.oilRigActive && tool.materials) {
-          mats = { ...tool.materials };
-          delete mats["Leather"];
-          mats["Wool"] = 20;
+          mats = oilRigMaterials(tool.materials, stockMods.oilRigActive);
           discountLabel = discountLabel || "Oil Rig (Wool)";
         }
         const list = [];

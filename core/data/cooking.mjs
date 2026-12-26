@@ -252,7 +252,7 @@ export const FISH_COOKABLE_NAMES = [
 export const COOKABLE_CAKES = [
   "Sunflower Cake", "Potato Cake", "Pumpkin Cake", "Carrot Cake", "Cabbage Cake", "Beetroot Cake",
   "Cauliflower Cake", "Parsnip Cake", "Radish Cake", "Wheat Cake", "Eggplant Cake", "Orange Cake",
-  "Honey Cake", "Lemon Cheesecake",
+  "Honey Cake", "Lemon Cheesecake", "Truffle Cake",
 ];
 
 // Generate Aged Fish recipes from FISH_BASE_XP (1 fish + N salt → 1 Aged Fish).

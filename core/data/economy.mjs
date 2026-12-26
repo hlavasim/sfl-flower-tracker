@@ -1,14 +1,14 @@
 // ── Seed costs (coins per seed) ──
 export const SEED_COSTS = {
   "Sunflower": 0.01, "Potato": 0.10, "Rhubarb": 0.15, "Pumpkin": 0.20,
-  "Carrot": 0.50, "Cabbage": 1.0, "Soybean": 0.50, "Beetroot": 2.0,
-  "Cauliflower": 3.0, "Parsnip": 4.0, "Eggplant": 3.0, "Corn": 2.5,
-  "Radish": 4.0, "Wheat": 2.0, "Kale": 7.0, "Turnip": 2.0,
-  "Onion": 3.0, "Pepper": 1.0, "Zucchini": 0.10, "Yam": 0.50,
-  "Broccoli": 0.50, "Artichoke": 4.0, "Barley": 10.0,
+  "Carrot": 0.50, "Cabbage": 1.0, "Soybean": 1.5, "Beetroot": 2.0,
+  "Cauliflower": 3.0, "Parsnip": 5.0, "Eggplant": 6.0, "Corn": 7.0,
+  "Radish": 7.0, "Wheat": 5.0, "Kale": 7.0, "Turnip": 5.0,
+  "Onion": 7.0, "Pepper": 2.0, "Zucchini": 0.20, "Yam": 0.50,
+  "Broccoli": 1.0, "Artichoke": 7.0, "Barley": 10.0,
   // Fruits
   "Tomato": 5, "Blueberry": 30, "Orange": 50, "Apple": 70,
-  "Banana": 70, "Lemon": 20,
+  "Banana": 70, "Lemon": 15,
   // Greenhouse
   "Grape": 160, "Rice": 240, "Olive": 320,
 };
@@ -58,9 +58,9 @@ export const TOOL_COSTS = {
 };
 
 export const FLOWER_SEED_COIN_COSTS = {
-  "Sunpetal Seed": 240, "Bloom Seed": 480, "Lily Seed": 1200,
-  "Celestine Seed": 720, "Clover Seed": 720, "Edelweiss Seed": 720,
-  "Lavender Seed": 720, "Gladiolus Seed": 720,
+  "Sunpetal Seed": 16, "Bloom Seed": 32, "Lily Seed": 48,
+  "Celestine Seed": 720, "Clover Seed": 96, "Edelweiss Seed": 96,
+  "Lavender Seed": 96, "Gladiolus Seed": 96,
 };
 
 // ── Fish/food XP values (for XP-based pricing) ──

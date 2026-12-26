@@ -186,7 +186,9 @@ function agedRows(ctx) {
 /**
  * The aging shed's net a day: each aged fish is worth the XP it gives over the raw fish it was
  * made from (that fish could be eaten as it is), less its salt. The count scales from the measured
- * one by the speed and the Ager batch the state has against the farm's own.
+ * one by the speed and the Ager batch the state has against the farm's own — but nobody ages MORE
+ * of a fish whose salt costs more than its XP. ctx.sflPerXP prices BOOSTED XP, so the fish's base
+ * XP takes the farm's fish boosts first (ctx.fishXpBoost, cooking.mjs).
  */
 function agingNet(ctx, st) {
   const rows = agedRows(ctx);
@@ -200,7 +202,8 @@ function agingNet(ctx, st) {
   for (const r of rows) {
     const max = getAgingMaxXP(r.base), prime = Math.floor(max * PRIME_XP);
     const xp = ((1 - c) * max + c * prime) * astro - r.base;
-    v += r.perDay * scale * (xp * ctx.sflPerXP - getAgingSaltCost(r.base) * saltMult * saltP);
+    const net = xp * (ctx.fishXpBoost || 1) * ctx.sflPerXP - getAgingSaltCost(r.base) * saltMult * saltP;
+    v += r.perDay * (net > 0 ? scale : Math.min(1, scale)) * net;
   }
   return v;
 }
@@ -659,7 +662,7 @@ export function farmBins(farm) {
 /** The cave's day: each bin runs its best recipe; Mud is worth its coat saving only up to what the pigs use. */
 export function caveDay(ctx, st, bins) {
   const n = bins != null ? bins : farmBins(ctx.farm);
-  const per = DAY_MS / (CAVE_BATCH_H * 3600000 * cs(st, "Rapid Mycelium", 1));
+  const slow = DAY_MS / (CAVE_BATCH_H * 3600000), per = slow / cs(st, "Rapid Mycelium", 1);
   let { need, perMud } = mudUse(ctx, st);
   const out = [];
   let net = 0;
@@ -667,10 +670,12 @@ export function caveDay(ctx, st, bins) {
     let best = null;
     for (const rec of Object.keys(CAVE_RECIPES)) {
       const b = caveBatch(ctx, st, rec, 0);
-      const mudPerDay = b.mud * per;
-      const useful = Math.min(mudPerDay, Math.max(0, need));
-      const dayNet = b.net * per + useful * perMud;
-      if (!best || dayNet > best.dayNet) best = { ...b, dayNet, mudUsed: useful };
+      // A recipe that costs more than it gives is not run faster just because it could be.
+      for (const pace of [per, slow]) {
+        const useful = Math.min(b.mud * pace, Math.max(0, need));
+        const dayNet = b.net * pace + useful * perMud;
+        if (!best || dayNet > best.dayNet) best = { ...b, dayNet, mudUsed: useful };
+      }
     }
     need -= best.mudUsed;
     net += best.dayNet;

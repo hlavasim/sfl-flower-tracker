@@ -21,7 +21,7 @@ import { computeRodCostSFL, computeBaitCostSFL, itemMarketValue, computeWaterTra
 import { crustaceanCost, waterTraps, WATER_TRAP_HOURS } from "../engine/crustaceans.mjs";
 import { sideSaltNow } from "../engine/side-values.mjs";
 import { ascensionXpFor, ascensionStanding } from "../engine/ascension.mjs";
-import { computeFoodXP, detectCookingBoosts } from "../engine/cooking.mjs";
+import { computeFoodXP, detectCookingBoosts, doubleNomSets } from "../engine/cooking.mjs";
 import { FISH_BASE_XP, getAgingSaltCost, COOKING_RECIPES_DATA } from "../data/cooking.mjs";
 import { FISH_TIER_MAP, FISH_BAIT_CATCH, FISH_MARKET_RECIPES, FISH_COMMUNITY_CATCH } from "../data/fishing.mjs";
 import { dashHasVipAccess } from "../engine/gifts-deliveries.mjs";
@@ -281,7 +281,7 @@ export function levelingPlan(farm, inputs, config) {
   const jobHours = (bait) => { const h = FISH_MARKET_HOURS[bait] * jobMult; return vip ? h : cycleHours(h, restarts); };
 
   // ── kitchens: the main recipe, plus the extras up to their caps ──
-  const nom = skills["Double Nom"] ? 2 : 1;
+  const nom = doubleNomSets(skills);
   const fishTotal = {}, avail = {};                      // fish a day caught / not yet spoken for
   for (const [name, sh] of Object.entries(mix.share)) fishTotal[lc(name)] = (fishTotal[lc(name)] || 0) + fishPerDay * sh;
   Object.assign(avail, fishTotal);
@@ -609,7 +609,7 @@ export function levelingRecipeOptions(farm, inputs, restarts, ticked = []) {
   const tk = (ticked || []).filter((n) => LEVELING_ITEM_BY_NAME[n] && !owned.has(n));
   const w = tk.length ? applyWhatIf(farm, tk) : farm;
   const ck = tk.length ? cookingForWhatIf(farm, inputs, tk, w) : cookingFor(farm, inputs);
-  const nom = ((w.bumpkin && w.bumpkin.skills) || {})["Double Nom"] ? 2 : 1;
+  const nom = doubleNomSets(w.bumpkin && w.bumpkin.skills);
   const out = {};
   for (const name of LEVELING_KITCHENS) {
     const b = ck.buildings[name];

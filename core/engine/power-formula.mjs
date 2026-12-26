@@ -12,10 +12,10 @@ import {
 } from "./power-helpers.mjs";
 import {
   unitToSfl, getPriceProduct, getAnimalCatSfl, calcLavaPitCostPerDay,
-  calcAnimalFeedCost, calcSicknessCost, activeShrineEffects, getAnimalDropsPerCycle,
+  calcAnimalFeedCost, calcSicknessCost, activeShrineEffects, getAnimalDropsPerCycle, LAVA_PIT_REQUIREMENTS,
 } from "./power-costs.mjs";
 import { TOOL_COSTS } from "../data/economy.mjs";
-import { FRUIT_HARVEST_COUNT, FRUIT_GROW_DATA } from "./power-boosts.mjs";
+import { FRUIT_HARVEST_COUNT } from "./power-boosts.mjs";
 
 const SFL_ICON_URL = "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/icons/flower_token.webp";
 function sflIcon(size) {
@@ -159,13 +159,17 @@ function escHTML(s) {
       // Lava pit cost reduction formula (e.g., Lava Swimwear -50% resources)
       const lavaCostFx = catEffects.filter(e => e.type === "lava_cost_reduction");
       if (lavaCostFx.length > 0 && catId === "obsidian") {
-        const { season } = powerState;
+        // The fuel differs by season and the item is worn all year: the four-season average, as the value uses.
         const costMult = lavaCostFx.reduce((acc, e) => acc * (1 - e.value), 1);
-        const baseCost = calcLavaPitCostPerDay(capacity, p2pPrices, season);
-        const reducedCost = calcLavaPitCostPerDay(capacity, p2pPrices, season, costMult);
+        const seasons = Object.keys(LAVA_PIT_REQUIREMENTS);
+        const yearCost = (mult) => {
+          const all = seasons.map((s) => calcLavaPitCostPerDay(capacity, p2pPrices, s, mult));
+          const avg = (k) => all.reduce((sum, c) => sum + (c[k] || 0), 0) / all.length;
+          return { costPerIgnition: avg("costPerIgnition"), costPerDay: avg("costPerDay"), ignitionsPerDay: all[0].ignitionsPerDay };
+        };
+        const baseCost = yearCost(1), reducedCost = yearCost(costMult);
         const savings = baseCost.costPerDay - reducedCost.costPerDay;
-        const seasonName = (season || "?").charAt(0).toUpperCase() + (season || "?").slice(1);
-        h += `<div style="margin-bottom:4px"><strong>Category:</strong> OBSIDIAN — ${n} lava pits, season: ${escHTML(seasonName)}</div>`;
+        h += `<div style="margin-bottom:4px"><strong>Category:</strong> OBSIDIAN — ${n} lava pits, average of the four seasons</div>`;
         h += `<div>Resource reduction: -${Math.round((1 - costMult) * 100)}% materials per ignition</div>`;
         h += `<div>Base cost/ignition: ${baseCost.costPerIgnition.toFixed(2)} ${sflIcon()}</div>`;
         h += `<div>Reduced cost/ignition: ${reducedCost.costPerIgnition.toFixed(2)} ${sflIcon()}</div>`;
@@ -184,15 +188,17 @@ function escHTML(s) {
       const fruitFreeChopFx = catEffects.filter(e => e.type === "fruit_free_chop");
       if ((fruitStumpWoodFx.length > 0 || fruitFreeChopFx.length > 0) && catId === "fruits") {
         const { exchangeRates } = powerState;
-        const harvestCount = FRUIT_HARVEST_COUNT[product] || 3;
-        const growSec = FRUIT_GROW_DATA[product] || 43200;
+        // The tree's real life: your growth boosts shorten it, extra harvests per seed lengthen it.
+        const ab = applyBoosts(catId, product, capacity, allCatBoosts.filter(b => b.has && !b.isDisabled).flatMap(b => getEffectsForCategory(b, catId)).concat(activeShrineEffects(powerState.farm, catId)), powerState.farm);
+        const harvestCount = (FRUIT_HARVEST_COUNT[product] || 4) + (ab.extraHarvest || 0);
+        const growSec = ab.effectiveCycle;
         const lifecycleSec = harvestCount * growSec;
         const lifecyclesPerDay = n > 0 ? n * (86400 / lifecycleSec) : 0;
         const woodPrice = p2pPrices["Wood"] || 0;
 
         h += `<div style="margin-bottom:4px"><strong>Category:</strong> FRUITS — ${n} patches, product: ${escHTML(product)}</div>`;
         h += `<div style="margin-bottom:4px"><strong>Fruit lifecycle:</strong> ${harvestCount} harvests × ${formatSec(growSec)} = ${formatSec(lifecycleSec)} per lifecycle</div>`;
-        h += `<div style="margin-bottom:4px"><strong>Lifecycles/day:</strong> ${n} patches × (86400 / ${lifecycleSec}) = ${lifecyclesPerDay.toFixed(2)}/day</div>`;
+        h += `<div style="margin-bottom:4px"><strong>Lifecycles/day:</strong> ${n} patches × (86400 / ${Math.round(lifecycleSec)}) = ${lifecyclesPerDay.toFixed(2)}/day</div>`;
 
         let totalValue = 0;
         if (fruitStumpWoodFx.length > 0) {

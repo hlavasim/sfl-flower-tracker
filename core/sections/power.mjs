@@ -140,6 +140,7 @@ export function buildPowerSection(farm, p2p, nftData, exchange, settings = {}) {
     { name: "Iron Beetle", boost: "+0.1 Iron", type: "Collectible", cost: { coins: 2000, materials: { Iron: 20 } } },
     { name: "Gilded Swordfish", boost: "+0.1 Gold", type: "Collectible", cost: null }, // fishing reward, no craft cost
     { name: "Volcano Gnome", boost: "+0.1 Stone, Iron & Gold (Volcano Island)", type: "Collectible", cost: null }, // free (Volcano Island reward)
+    { name: "Macropinna", boost: "+0.1 Obsidian", type: "Collectible", cost: null }, // not in the marketplace feed
   ];
   for (const extra of EXTRA_BOOST_ITEMS) {
     if (boostItems.some(b => b.name === extra.name)) continue;

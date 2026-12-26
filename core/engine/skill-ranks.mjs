@@ -75,7 +75,7 @@ const SKILL_UPGRADES = {
   "Fishy Roll":                  { tier: 1, maxLevel: 3, kind: "chance", ranks: [10, 12.5, 15] },
   "Flower Power":                { tier: 3, maxLevel: 3, kind: "growthMultiplier", ranks: [0.8, 0.7, 0.6] },
   "Flower Sale":                 { tier: 1, maxLevel: 3, kind: "costMultiplier", ranks: [0.8, 0.75, 0.7] },
-  "Flowery Abode":               { tier: 3, maxLevel: 3, kind: "rateWithGrowthDebuff", ranks: [0.5, 0.75, 1] },
+  "Flowery Abode":               { tier: 3, maxLevel: 3, kind: "rateWithGrowthDebuff", ranks: [0.5, 0.75, 1], debuff: [1.5, 1.6, 1.7] },
   "Forge-Ward Profits":          { tier: 1, maxLevel: 3, kind: "coinBonus", ranks: [0.2, 0.3, 0.4] },
   "Frenzied Fish":               { tier: 3, maxLevel: 3, kind: "frenziedFish", ranks: [1, 2, 3] },
   "Frosted Cakes":               { tier: 2, maxLevel: 3, kind: "timeReduction", ranks: [0.1, 0.2, 0.3] },
@@ -187,7 +187,7 @@ function skillRankFactor(up, rank) {
 
 // Kinds whose magnitude maps onto an effect our value engine already prices.
 const SKILL_RANK_PRICEABLE = ["additiveYield", "growthMultiplier", "costMultiplier", "coinBonus", "flatDebuff", "oilReduction", "multiplier", "flatReduction", "chance", "yieldWithDebuff",
-  "growthWithDebuff", "yieldWithOilDebuff", "costWithDebuff", "xpWithFeedDebuff", "aoe"];
+  "growthWithDebuff", "yieldWithOilDebuff", "costWithDebuff", "xpWithFeedDebuff", "aoe", "productionRate", "rateWithGrowthDebuff"];
 
 /*
  * A skill's effects at `rank`, from the ones its text gives (rank 1).
@@ -210,6 +210,7 @@ function skillEffectsAtRank(name, effects, rank) {
       if (up.kind === "growthWithDebuff") return set(((e.value < 0 ? buff : debuff) - 1) * 100);
       if (up.kind === "yieldWithOilDebuff") return set(e.type === "oil_consumption_pct" ? (debuff - 1) * 100 : e.value * f);
       if (up.kind === "costWithDebuff") return set((e.value < 0 ? buff : debuff) - 1);
+      if (up.kind === "rateWithGrowthDebuff") return set(e.type === "speed_pct" ? (debuff - 1) * 100 : buff);
       if (up.kind === "xpWithFeedDebuff") return set(debuff / buff - 1);
       return set(e.value * (up.kind === "yieldWithDebuff" && e.value < 0 ? df : f));
     }

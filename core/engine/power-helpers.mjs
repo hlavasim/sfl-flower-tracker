@@ -783,6 +783,7 @@ import { detectCookingBoosts, computeFoodXP } from "./cooking.mjs";
       let yieldFlat = 0; // added per cycle per slot
       let extraHarvest = 0; // extra fruit harvests per seed (Immortal Pear, etc.)
       let extraCycles = 0; // whole extra cycles a day (more power-skill uses: Luna's Crescent)
+      let honeyRate = 0; // bees: the part of yieldFlat that is production speed
 
       for (const eff of boostEffects) {
         // Only apply effects that match this category
@@ -813,6 +814,7 @@ import { detectCookingBoosts, computeFoodXP } from "./cooking.mjs";
             break;
           case "yield_flat":
             yieldFlat += eff.value * aoeCoverage(eff, n, capacity);
+            if (eff.rate) honeyRate += eff.value;
             break;
           case "chance":
             // Expected value: pct% chance of +extra per cycle
@@ -845,7 +847,8 @@ import { detectCookingBoosts, computeFoodXP } from "./cooking.mjs";
       if (catId === "fishing") {
         unitsPerDay = 20 + yieldFlat; // flat estimate for fishing
       } else if (catId === "bees") {
-        unitsPerDay = n * (baseYield * yieldMult + yieldFlat); // simplified for bees
+        // Full hives a day (production speed) × honey per full hive — the two multiply.
+        unitsPerDay = n * (1 + honeyRate) * (baseYield * yieldMult + yieldFlat - honeyRate);
       } else if (RES_FARMKEY[catId] && farm) {
         // Unify with the faithful per-node engine (correct base + tier flats); cycle stays boosted.
         unitsPerDay = gameResYield(farm, catId, boostEffects) * cyclesPerDay;
@@ -864,22 +867,44 @@ import { detectCookingBoosts, computeFoodXP } from "./cooking.mjs";
       const inventory = farm.inventory || {};
       const hasWarehouse = (buildings["Warehouse"] || []).length > 0;
       const hasToolshed = (buildings["Toolshed"] || []).length > 0;
-      const moreAxes = skills["More Axes"] !== undefined;
-      const morePicks = skills["More Picks"] !== undefined;
-      const fellersDiscount = skills["Feller's Discount"] !== undefined; // -20% axe coin cost
-      const frugalMiner = skills["Frugal Miner"] !== undefined;         // -20% pickaxe coin cost
+      // Ranked skills carry the rank (0 = not taken).
+      const rank = (n) => (skills[n] === undefined ? 0 : Math.max(1, Math.min(3, Number(skills[n]) || 1)));
+      const moreAxes = rank("More Axes");
+      const morePicks = rank("More Picks");
+      const fellersDiscount = rank("Feller's Discount"); // axe coin cost, toolCoinDiscount
+      const frugalMiner = rank("Frugal Miner");          // pickaxe coin cost, toolCoinDiscount
       // Free tool collectibles (zero tool cost for category). The game checks these with
       // isCollectibleBuilt / isWearableActive, so only a PLACED collectible or an EQUIPPED
       // wearable (bumpkin or farm hand) counts — one sitting in inventory/wardrobe does nothing.
       const hasQuarry = findCollectible(farm, "Quarry").length > 0;
       const hasForeman = findCollectible(farm, "Foreman Beaver").length > 0;
-      const oilRigActive = skills["Oil Rig"] !== undefined;
+      const oilRigActive = rank("Oil Rig");
       const hasInfernalDrill = isWearableEquipped(farm, "Infernal Drill");
       const hasCrimstoneSpikesHair = isWearableEquipped(farm, "Crimstone Spikes Hair");
       const slickSaver = skills["Slick Saver"] !== undefined; // -1 Oil for greenhouse seeds
-      const hasKaleMix = skills["Kale Mix"] !== undefined; // Mixed Grain uses 3 Kale instead
+      const hasKaleMix = rank("Kale Mix"); // Mixed Grain uses 3 / 2.5 / 2 Kale instead
       return { hasWarehouse, hasToolshed, moreAxes, morePicks, fellersDiscount, frugalMiner, hasQuarry, hasForeman, oilRigActive, hasInfernalDrill, hasCrimstoneSpikesHair, slickSaver, hasKaleMix };
     }
+
+    // Coin discount of a tool at the farm's skill rank (craftTool.ts; SKILL_RANKS 0.8/0.75/0.7 and
+    // 0.8/0.7/0.6). A flag saved as `true` is rank 1.
+    function toolCoinDiscount(toolName, stockMods) {
+      const at = (ranks, r) => ranks[Math.min(Number(r) || 1, 3) - 1];
+      const m = stockMods || {};
+      if (toolName === "Axe") return m.fellersDiscount ? { pct: at([0.2, 0.25, 0.3], m.fellersDiscount), source: "Feller's Discount" } : { pct: 0, source: "" };
+      if (toolName !== "Oil Drill" && m.frugalMiner) return { pct: at([0.2, 0.3, 0.4], m.frugalMiner), source: "Frugal Miner" };
+      return { pct: 0, source: "" };
+    }
+    const OIL_RIG_WOOL = [20, 15, 10];
+    /** The Oil Drill's materials with Oil Rig: Wool by rank instead of the Leather. */
+    function oilRigMaterials(materials, rank) {
+      const out = { ...materials };
+      delete out.Leather;
+      out.Wool = OIL_RIG_WOOL[Math.min(Number(rank) || 1, 3) - 1];
+      return out;
+    }
+    const MORE_AXES = { "Axe": [50, 100, 150] };
+    const MORE_PICKS = { "Pickaxe": [70, 140, 280], "Stone Pickaxe": [20, 40, 80], "Iron Pickaxe": [7, 14, 28], "Gold Pickaxe": [2, 4, 8] };
 
     // Get effective stock for a seed/tool
     function getEffectiveStock(seedOrTool, stockMods) {
@@ -890,11 +915,8 @@ import { detectCookingBoosts, computeFoodXP } from "./cooking.mjs";
       // Toolshed: +50% tools
       if (TOOL_COSTS[seedOrTool] && stockMods.hasToolshed) base = Math.floor(base * 1.5);
       // Skill bonuses
-      if (seedOrTool === "Axe" && stockMods.moreAxes) base += 50;
-      if (seedOrTool === "Pickaxe" && stockMods.morePicks) base += 70;
-      if (seedOrTool === "Stone Pickaxe" && stockMods.morePicks) base += 20;
-      if (seedOrTool === "Iron Pickaxe" && stockMods.morePicks) base += 7;
-      if (seedOrTool === "Gold Pickaxe" && stockMods.morePicks) base += 2;
+      for (const [table, r] of [[MORE_AXES, stockMods.moreAxes], [MORE_PICKS, stockMods.morePicks]])
+        if (r && table[seedOrTool]) base += table[seedOrTool][Math.min(Number(r) || 1, 3) - 1];
       return base;
     }
 
@@ -959,20 +981,14 @@ import { detectCookingBoosts, computeFoodXP } from "./cooking.mjs";
       let coinDiscount = 0;
       let discountSource = "";
       if (!skipDiscount) {
-        if (toolName === "Axe" && stockMods.fellersDiscount) {
-          coinDiscount = 0.2; discountSource = "Feller's Discount";
-        } else if (toolName !== "Axe" && toolName !== "Oil Drill" && stockMods.frugalMiner) {
-          coinDiscount = 0.2; discountSource = "Frugal Miner";
-        }
+        ({ pct: coinDiscount, source: discountSource } = toolCoinDiscount(toolName, stockMods));
       }
       const effectiveCoins = tool.coins * (1 - coinDiscount);
 
-      // Oil Rig skill: Oil Drill uses Wool×20 instead of Leather×10
+      // Oil Rig skill: Oil Drill uses Wool ×20/15/10 (by rank) instead of Leather×10
       let effectiveMaterials = tool.materials;
       if (catId === "oil" && stockMods.oilRigActive && tool.materials) {
-        effectiveMaterials = { ...tool.materials };
-        delete effectiveMaterials["Leather"];
-        effectiveMaterials["Wool"] = 20;
+        effectiveMaterials = oilRigMaterials(tool.materials, stockMods.oilRigActive);
       }
 
       // Tool cost in SFL = coins (after discount) + material costs
@@ -1028,7 +1044,7 @@ import { detectCookingBoosts, computeFoodXP } from "./cooking.mjs";
       const skills = (farm.bumpkin && farm.bumpkin.skills) || {};
       if (cat === "crimstone") add += 0.4; // crimstone: +2 every 5th dig ~= +0.4 avg streak (its base bonus)
       else if (cat === "trees" || cat === "stone" || cat === "iron" || cat === "gold") add += 0.2; // base "Native" +1 crit (20%) — DEFAULT for everyone, NOT a skill
-      if (shieldEq && cat !== "oil") add += 0.25; // faction shield (Nightshade/Goblin/Sunflorian/Bumpkin) — +0.25 to EVERY mined ore, game-only (absent from the NFT API)
+      if (shieldEq && cat !== "oil" && cat !== "crimstone") add += 0.25; // faction shield — +0.25 Wood, Stone, Iron, Gold (mineCrimstone.ts has none), absent from the NFT API
       if (cat === "trees") {
         if (has("Lumberjack")) mult *= 1.1;   // collectible — absent from the NFT API
         if (has("Squirrel")) add += 0.1;       // absent from the NFT API
@@ -1039,6 +1055,7 @@ import { detectCookingBoosts, computeFoodXP } from "./cooking.mjs";
         if (e.type === "yield_flat") add += (e.value || 0) * aoeCoverage(e, Object.keys(farm[RES_FARMKEY[e.cat]] || {}).length,
           { stones: Object.keys(farm.stones || {}).length, iron: Object.keys(farm.iron || {}).length, gold: Object.keys(farm.gold || {}).length,
             crimstones: Object.keys(farm.crimstones || {}).length, trees: Object.keys(farm.trees || {}).length });
+        else if (e.type === "chance") add += ((e.pct || 0) / 100) * (e.extra || 0);   // Rock Golem: 10 % of +2
         else if (e.type === "yield_pct") mult *= (1 + (e.value || 0) / 100);
         else if (e.type === "yield_mult") mult *= (e.value || 1);
       }
@@ -1081,7 +1098,8 @@ import { detectCookingBoosts, computeFoodXP } from "./cooking.mjs";
       if (ownsC("Laurie the Chuckle Crow")) out.push({ type: "yield_flat", value: 0.2, cat: "crops", cropTier: "advanced", raw: "Laurie +0.2 advanced crops", source: "Laurie the Chuckle Crow", aoe: true, aoeTiles: aoeRank("Laurie's Gains") });
       if (ownsC("Sir Goldensnout")) out.push({ type: "yield_flat", value: 0.5, cat: "crops", raw: "Sir Goldensnout +0.5 crops (AOE)", source: "Sir Goldensnout", aoe: true, aoeTiles: 12 });
       // Global crop additions
-      if (farmWearableEquipped(farm, "Infernal Pitchfork")) out.push({ type: "yield_flat", value: 3, cat: "crops", raw: "Infernal Pitchfork +3 crops", source: "Infernal Pitchfork" });
+      if (farmWearableEquipped(farm, "Infernal Pitchfork")) out.push({ type: "yield_flat", value: 3, cat: "crops", raw: "Infernal Pitchfork +3 crops", source: "Infernal Pitchfork" },
+        ...["Rice", "Olive"].map((product) => ({ type: "yield_flat", value: 3, cat: "greenhouse", product, raw: `Infernal Pitchfork +3 ${product}`, source: "Infernal Pitchfork" })));
       if (ownsC("Cabbage Boy")) { out.push({ type: "yield_flat", value: 0.25, cat: "crops", product: "Cabbage", raw: "Cabbage Boy +0.25", source: "Cabbage Boy" }); if (ownsC("Cabbage Girl")) out.push({ type: "yield_flat", value: 0.25, cat: "crops", product: "Cabbage", raw: "Cabbage Girl +0.25", source: "Cabbage Girl" }); }
       else if (ownsC("Karkinos")) out.push({ type: "yield_flat", value: 0.1, cat: "crops", product: "Cabbage", raw: "Karkinos +0.1 Cabbage", source: "Karkinos" });
       if (ownsC("Pablo The Bunny")) out.push({ type: "yield_flat", value: 0.1, cat: "crops", product: "Carrot", raw: "Pablo +0.1 Carrot", source: "Pablo The Bunny" });
@@ -1128,6 +1146,7 @@ import { detectCookingBoosts, computeFoodXP } from "./cooking.mjs";
       if (ownsC("Tomato Bombard")) out.push({ type: "yield_flat", value: 1, cat: "fruits", product: "Tomato", raw: "Tomato Bombard +1 Tomato", source: "Tomato Bombard" });
 
       // ── GREENHOUSE (game harvestGreenHouse.ts) — collectible/wearable boosts the API omits (skills parsed separately) ──
+      if (_wingsEq) out.push({ type: "yield_flat", value: 0.25, cat: "greenhouse", raw: "Faction Quiver +0.25 greenhouse", source: wings });
       if (ownsC("Pharaoh Gnome")) out.push({ type: "yield_flat", value: 2, cat: "greenhouse", raw: "Pharaoh Gnome +2 greenhouse", source: "Pharaoh Gnome" });
       if (ownsC("Rice Panda")) out.push({ type: "yield_flat", value: 0.25, cat: "greenhouse", product: "Rice", raw: "Rice Panda +0.25 Rice", source: "Rice Panda" });
       if (farmWearableEquipped(farm, "Non La Hat")) out.push({ type: "yield_flat", value: 1, cat: "greenhouse", product: "Rice", raw: "Non La Hat +1 Rice", source: "Non La Hat" });
@@ -1147,7 +1166,7 @@ export {
   getBumpkinLevel, getAllEquippedWearables, isWearableEquipped,
   sumMergedNodes, detectFarmCapacity,
   getCycleSec, getCapacityCount, getDefaultProduct, getBaseYield, applyBoosts,
-  detectStockModifiers, getEffectiveStock, miningToolsPerDay, calcToolCostPerDay,
+  detectStockModifiers, getEffectiveStock, toolCoinDiscount, oilRigMaterials, miningToolsPerDay, calcToolCostPerDay,
   getEffectsForCategory, farmWearableEquipped, FACTION_WINGS, FACTION_SHIELDS,
   RES_FARMKEY, gameResBoostedBase, gameResYield, gameExtraEffects,
 };

@@ -158,6 +158,15 @@ import { SIDE_MODELS } from "./side-values.mjs";
         { type: "daily_flat", value: 5, cat: "fishing", raw: "+5 daily fishing reels" },
         { type: "yield_flat", value: 1 / 15, cat: "fishing", conditional: "every 15th reel", raw: "+1 random fish every 15th reel" },
       ],
+      // crops.ts isOvernightCrop: every plot crop growing 24 h or longer, and Rice of the greenhouse —
+      // the item's text leaves out Turnip and Artichoke.
+      "Hoot": [
+        ...["Wheat", "Radish", "Turnip", "Kale", "Artichoke", "Barley"].map((product) => ({ type: "yield_flat", value: 0.5, cat: "crops", product, raw: `+0.5 ${product}` })),
+        { type: "yield_flat", value: 0.5, cat: "greenhouse", product: "Rice", raw: "+0.5 Rice" },
+      ],
+      // The texts say "3%"; the game rolls 1 in 30.
+      ...Object.fromEntries([["Potent Potato", "Potato"], ["Radical Radish", "Radish"], ["Stellar Sunflower", "Sunflower"]].map(([n, product]) =>
+        [n, [{ type: "chance", pct: 10 / 3, extra: 10, cat: "crops", product, raw: `1 in 30 chance of +10 ${product}` }]])),
       // The game MULTIPLIES the multiplicative part of the yield by 10 on a 10 % crit
       // (harvest.ts getMultiplicativeCropYield: amount *= 10, before the additive boosts), so the
       // expected effect is x1.9 on that part — not "+10", which overstated it by ~10 % on a base of
@@ -751,12 +760,25 @@ import { SIDE_MODELS } from "./side-values.mjs";
  */
 export function parseBoostEffects(boostText, itemName) {
       const side = itemName && SIDE_MODELS[itemName];
+      let effects = _parseBoostEffects(boostText, itemName);
       if (side) {
-        const rest = _parseBoostEffects(boostText, itemName).filter((e) => e.cat !== "other");
+        const rest = effects.filter((e) => e.cat !== "other");
         return rest.concat({ type: "side", cat: side.cat, raw: (boostText || "").split("\n")[0] });
       }
-      return _parseBoostEffects(boostText, itemName);
+      for (const e of effects) {
+        if (e.product === "Red Pepper") e.product = "Pepper";   // the feed's name for it
+        // Production speed fills hives faster; it multiplies the honey per full hive (applyBoosts).
+        if (e.cat === "bees" && e.type === "yield_flat" && /production\s+speed/i.test(e.raw || "")) e.rate = true;
+      }
+      if (GREENHOUSE_CROP_ITEMS.has(itemName)) {
+        effects = effects.concat(effects.filter((e) => e.cat === "crops" && typeof e.value === "number")
+          .flatMap((e) => ["Rice", "Olive"].map((product) => ({ ...e, cat: "greenhouse", product }))));
+      }
+      return effects;
 }
+// Crop boosts that reach the greenhouse CROPS too: Rice and Olive take getCropYieldAmount / getCropTime
+// (harvestGreenHouse.ts, plantGreenhouse.ts). Grape is a fruit there and does not.
+const GREENHOUSE_CROP_ITEMS = new Set(["Nancy", "Scarecrow", "Kuebiko", "Lunar Calendar", "Infernal Pitchfork"]);
 function _parseBoostEffects(boostText, itemName) {
       if (!boostText) return [];
       if (itemName && BOOST_EFFECT_OVERRIDES[itemName]) return BOOST_EFFECT_OVERRIDES[itemName].map(e => ({ ...e }));

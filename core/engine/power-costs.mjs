@@ -10,7 +10,7 @@ import {
   getEffectiveStock, calcToolCostPerDay, getEffectsForCategory, SEED_DATA, findCollectible,
 } from "./power-helpers.mjs";
 import { PRODUCT_TO_CATEGORY, FRUIT_HARVEST_COUNT } from "./power-boosts.mjs";
-import { SEED_COSTS, TOOL_COSTS } from "../data/economy.mjs";
+import { SEED_COSTS, FLOWER_SEED_COIN_COSTS, TOOL_COSTS } from "../data/economy.mjs";
 
 
     // ── flowers.html 3777-3792: FEED_RECIPES + FEED_QTY + FEED_XP_TABLE ──
@@ -140,7 +140,7 @@ import { SEED_COSTS, TOOL_COSTS } from "../data/economy.mjs";
     };
 
     // (inline SEED_COSTS omitted — verified identical to core/data/economy.mjs import)
-    const GREENHOUSE_OIL_COSTS = { "Grape": 3, "Rice": 4, "Olive": 5 };
+    const GREENHOUSE_OIL_COSTS = { "Grape": 3, "Rice": 4, "Olive": 6 };
 
     // ── flowers.html 7126-7129: toMs ──
     function toMs(ts) {
@@ -182,7 +182,7 @@ import { SEED_COSTS, TOOL_COSTS } from "../data/economy.mjs";
 
     // ── flowers.html 14658-14700: calcSeedCostPerDay ──
     function calcSeedCostPerDay(catId, product, capacity, exchangeRates, stockMods, boostEffects, p2pPrices) {
-      const coinCost = SEED_COSTS[product];
+      const coinCost = SEED_COSTS[product] || FLOWER_SEED_COIN_COSTS[product];   // flowers go by seed name
       if (!coinCost || exchangeRates.coinsPerSFL <= 0) return { costPerDay: 0, seedSfl: 0, restockPerDay: 0 };
       // Seed coin discounts (Fruity Heaven −10 % fruit, Flower Sale −20 % flower, Seedy Business
       // −15 % greenhouse, Ladybug Suit −25 % Onion): seed_cost_pct effects, product-scoped when set.
@@ -234,7 +234,7 @@ import { SEED_COSTS, TOOL_COSTS } from "../data/economy.mjs";
     // ── flowers.html 14839-14960: feed cost helpers + calcAnimalFeedCost ──
     function getFeedCostPerUnit(foodName, p2pPrices, stockMods) {
       if (foodName === "Mixed Grain" && stockMods?.hasKaleMix) {
-        return (p2pPrices["Kale"] || 0) * 3;
+        return (p2pPrices["Kale"] || 0) * [3, 2.5, 2][Math.min(Number(stockMods.hasKaleMix) || 1, 3) - 1];
       }
       const recipe = FEED_RECIPES[foodName];
       if (!recipe) return 0;
@@ -305,14 +305,15 @@ import { SEED_COSTS, TOOL_COSTS } from "../data/economy.mjs";
       }
 
       // Speed multiplier affects feeding frequency
-      let speedMult = 1;
+      let speedMult = 1, extraCycles = 0;
       for (const eff of boostEffects) {
         if (eff.cat !== catId) continue;
         if (eff.type === "speed_pct") speedMult *= (1 + eff.value / 100);
         else if (eff.type === "speed_mult") speedMult *= eff.value;
+        else if (eff.type === "extra_cycles") extraCycles += eff.value;   // a woken animal is fed again
       }
       const cycleSec = ANIMAL_CYCLE_DATA[animalType].cycleSec * speedMult;
-      const cyclesPerDay = cycleSec > 0 ? 86400 / cycleSec : 0;
+      const cyclesPerDay = cycleSec > 0 ? 86400 / cycleSec + extraCycles : 0;
 
       // Feed reduction from boosts
       const feedReductionMult = getFeedReductionMult(catId, boostEffects);
@@ -719,7 +720,7 @@ import { SEED_COSTS, TOOL_COSTS } from "../data/economy.mjs";
         if (sh.effectKind === "speed_and_yield" && catId === "oil" && sh.oil3rdDrillBonus)
           out.push({ cat: catId, type: "yield_flat", value: sh.oil3rdDrillBonus / 3, shrine: name });    // Stag: +15 oil every 3rd drill = +5/drill
         if (sh.effectKind === "yield_flat" && cats.indexOf(catId) >= 0)
-          out.push({ cat: catId, type: "yield_flat", value: sh.flat, shrine: name });                    // Bear: +0.5 honey/hive
+          out.push({ cat: catId, type: "yield_flat", value: sh.flat, shrine: name, ...(catId === "bees" ? { rate: true } : {}) }); // Bear: +0.5 honey production speed
         if (sh.effectKind === "yield_flat_multi" && (sh.targets || []).indexOf(catId) >= 0)
           out.push({ cat: catId, type: "yield_flat", value: sh.flat, shrine: name });                    // Legendary: +1 to targets
       }

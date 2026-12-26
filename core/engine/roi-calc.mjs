@@ -4,6 +4,7 @@
 // roiNetForScenario could take the per-node path if the user had visited the Power page
 // first (powerState set); on a direct ?page=roi load it never did. Core reproduces the
 // DIRECT-load behaviour (no farm passed), which is the page's canonical/deterministic one.
+import { toolCoinDiscount, oilRigMaterials } from "./power-helpers.mjs";
 import {
   TOOL_TO_CAT, getCycleSec, getCapacityCount, getDefaultProduct, getBaseYield,
   applyBoosts, getEffectiveStock, isAnimalCat, ANIMAL_CAT_MAP,
@@ -41,16 +42,12 @@ import { TOOL_COSTS } from "../data/economy.mjs";
       const tool = TOOL_COSTS[toolName];
       if (!tool || !exchangeRates || exchangeRates.coinsPerSFL <= 0) return { sfl: 0, toolName };
 
-      let coinDiscount = 0;
-      if (toolName === "Axe" && stockMods?.fellersDiscount) coinDiscount = 0.2;
-      else if (toolName !== "Axe" && toolName !== "Oil Drill" && stockMods?.frugalMiner) coinDiscount = 0.2;
+      const coinDiscount = toolCoinDiscount(toolName, stockMods).pct;
 
       let sfl = (tool.coins * (1 - coinDiscount)) / exchangeRates.coinsPerSFL;
       let materials = tool.materials;
       if (catId === "oil" && stockMods?.oilRigActive && materials) {
-        materials = { ...materials };
-        delete materials.Leather;
-        materials.Wool = 20;
+        materials = oilRigMaterials(materials, stockMods.oilRigActive);
       }
       if (materials) {
         for (const [mat, qty] of Object.entries(materials)) {

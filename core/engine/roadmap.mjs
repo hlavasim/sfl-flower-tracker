@@ -23,7 +23,7 @@ import {
 } from "./power-helpers.mjs";
 import {
   unitToSfl, calcSeedCostPerDay, calcAnimalFeedCost, calcSicknessCost,
-  calcLavaPitCostPerDay, getAnimalCatSfl, getPriceProduct, activeShrineEffects,
+  calcLavaPitCostPerDay, LAVA_PIT_REQUIREMENTS, getAnimalCatSfl, getPriceProduct, activeShrineEffects,
 } from "./power-costs.mjs";
 import {
   CROP_GROW_DATA, FRUIT_GROW_DATA, GREENHOUSE_GROW_DATA, FRUIT_HARVEST_COUNT,
@@ -31,6 +31,7 @@ import {
 import { TOOL_COSTS } from "../data/economy.mjs";
 import { planByWealth } from "./wealth-plan.mjs";
 import { SALT_RAKE_COST } from "../data/cooking.mjs";
+import { fishXpBoost } from "./cooking.mjs";
 import { computeSaltYieldPerRake, computeSaltRakeCoinMult } from "./cooking-cost.mjs";
 import {
   farmHasCropMachine, cropMachineCrops, cropMachineMix, cropMachineItemGain,
@@ -193,7 +194,17 @@ function _setRoadmapState(rs) { roadmapState = rs; } // deviation 3: eff arrives
       const er = roadmapCoinsFree(settings) ? Object.assign({}, exchangeRates, { coinsPerSFL: Infinity }) : exchangeRates;
       let ab; try { ab = applyBoosts(cat, p, capacity, effects); } catch { return null; }
       if (!ab || !(ab.unitsPerDay > 0)) return null;
-      const grossAll = unitToSfl(ab.unitsPerDay, getPriceProduct(cat, p), p2pPrices) || 0;
+      let grossAll = unitToSfl(ab.unitsPerDay, getPriceProduct(cat, p), p2pPrices) || 0;
+      // Fruit-stump boosts (No Axe No Worries / Fruity Woody): wood gained + axe saved each time a
+      // tree has given its last harvest — at the boosted pace and harvests per seed.
+      if (cat === "fruits") {
+        const stumps = plots * (ab.cyclesPerDay || 0) / ((FRUIT_HARVEST_COUNT[p] || 4) + (ab.extraHarvest || 0));
+        for (const e of (effects || [])) {
+          if (e.type === "fruit_stump_wood") grossAll += stumps * (e.value || 0) * (p2pPrices["Wood"] || 0);
+          // Foreman Beaver already chops stumps without an axe (fruitTreeRemoved.ts).
+          else if (e.type === "fruit_free_chop" && er.coinsPerSFL > 0 && !(stockMods && stockMods.hasForeman)) grossAll += stumps * TOOL_COSTS["Axe"].coins / er.coinsPerSFL;
+        }
+      }
       let costAll = 0;
       try { costAll = (calcSeedCostPerDay(cat, p, capacity, er, stockMods, effects, p2pPrices).costPerDay) || 0; } catch {}
       const cyclesPerDay = ab.cyclesPerDay || 0;
@@ -433,21 +444,6 @@ function _setRoadmapState(rs) { roadmapState = rs; } // deviation 3: eff arrives
         } else if (cat === "crops" || cat === "fruits" || cat === "greenhouse") {
           const mix = roadmapCatMix(cat, effects, settings);
           gross = mix.gross; cost += mix.cost;
-          if (cat === "fruits") {
-            // Fruit-stump boosts (No Axe No Worries / Fruity Woody): wood gained + axe saved per lifecycle.
-            const sw = (effects || []).filter(e => e.type === "fruit_stump_wood");
-            const fc = (effects || []).filter(e => e.type === "fruit_free_chop");
-            if (sw.length || fc.length) {
-              const prod = savedProducts.fruits || getDefaultProduct("fruits");
-              const hc = (typeof FRUIT_HARVEST_COUNT !== "undefined" && FRUIT_HARVEST_COUNT[prod]) || 3;
-              const gs = (typeof FRUIT_GROW_DATA !== "undefined" && FRUIT_GROW_DATA[prod]) || 43200;
-              const lc = getCapacityCount("fruits", capacity) * (86400 / (hc * gs));
-              let sv = 0;
-              for (const e of sw) sv += lc * (e.value || 0) * (p2pPrices["Wood"] || 0);
-              if (fc.length && er.coinsPerSFL > 0) { const axe = TOOL_COSTS["Axe"]; if (axe) sv += lc * (axe.coins / er.coinsPerSFL); }
-              gross += sv;
-            }
-          }
         } else if (ROADMAP_MINING_CATS.indexOf(cat) >= 0) {
           // Mining chain (sell-vs-use). effOverride routes a boost toggle through for marginals.
           const r = roadmapMiningChain(settings, { [cat]: effects }).byCat[cat] || { gross: 0, net: 0 };
@@ -866,7 +862,8 @@ function _setRoadmapState(rs) { roadmapState = rs; } // deviation 3: eff arrives
       return (eb && eb.obsidian && eb.obsidian.measured) ? Math.max(0, Math.min(1, eb.obsidian.ratio)) : 1;
     }
     // { cost FLOWER/day, units/day } at full activity for an effect set.
-    function roadmapInputRun(cat, effects, settings) {
+    // `units`: run the lava pits only as often as that output needs (a like-for-like comparison).
+    function roadmapInputRun(cat, effects, settings, units) {
       const cap = powerState.capacity;
       if (cat === "oil") {
         const o = roadmapMiningChain(settings, { oil: effects }).byCat.oil;
@@ -879,7 +876,8 @@ function _setRoadmapState(rs) { roadmapState = rs; } // deviation 3: eff arrives
       for (const e of (effects || [])) if (e.type === "lava_cost_reduction" && e.cat === "obsidian") lavaMult *= (1 - (e.value || 0));
       const ab = applyBoosts("obsidian", "Obsidian", cap, effects || [], powerState.farm);
       const cycle = ab.effectiveCycle || getCycleSec("obsidian", "Obsidian");
-      const lights = cycle > 0 ? n * 86400 / cycle : 0;
+      const perLightUnits = getBaseYield("obsidian") * (ab.yieldMult || 1) + (ab.yieldFlat || 0);
+      const lights = units > 0 && perLightUnits > 0 ? units / perLightUnits : cycle > 0 ? n * 86400 / cycle : 0;
       /*
        * The fuel's Oil is the owner's own when Oil is checked: its drills are already the Oil
        * input's cost, so pricing that oil again here counted it twice (on the owner's farm ~12 of
@@ -887,19 +885,25 @@ function _setRoadmapState(rs) { roadmapState = rs; } // deviation 3: eff arrives
        */
       const prices = roadmapPrices(settings);
       const ownOil = roadmapInputActive("oil", settings);
-      let perLight = 0, oilPerLight = 0;
-      try {
-        const lp = calcLavaPitCostPerDay(cap, ownOil ? Object.assign({}, prices, { Oil: 0 }) : prices, powerState.season, lavaMult);
-        perLight = lp.costPerIgnition || 0;
-        const o = (lp.requirements || []).find((r) => r.item === "Oil");
-        oilPerLight = o ? o.qty : 0;
-      } catch {}
-      let cost = perLight * lights;
-      if (ownOil && oilPerLight > 0) {
-        const made = roadmapInputRun("oil", roadmapOwnedEffects("oil"), settings).units;
-        cost += Math.max(0, lights * oilPerLight - made) * (prices.Oil || 0);
+      // The fuel changes with the season. A boost bought once and kept (annual basis) meets all four.
+      const seasons = settings.seasonBasis === "annual" ? Object.keys(LAVA_PIT_REQUIREMENTS) : [powerState.season];
+      let cost = 0;
+      for (const season of seasons) {
+        let perLight = 0, oilPerLight = 0;
+        try {
+          const lp = calcLavaPitCostPerDay(cap, ownOil ? Object.assign({}, prices, { Oil: 0 }) : prices, season, lavaMult);
+          perLight = lp.costPerIgnition || 0;
+          const o = (lp.requirements || []).find((r) => r.item === "Oil");
+          oilPerLight = o ? o.qty : 0;
+        } catch {}
+        let c = perLight * lights;
+        if (ownOil && oilPerLight > 0) {
+          const made = roadmapInputRun("oil", roadmapOwnedEffects("oil"), settings).units;
+          c += Math.max(0, lights * oilPerLight - made) * (prices.Oil || 0);
+        }
+        cost += c / seasons.length;
       }
-      return { cost, units: lights * (getBaseYield("obsidian") * (ab.yieldMult || 1) + (ab.yieldFlat || 0)) };
+      return { cost, units: lights * perLightUnits };
     }
     function roadmapInputActive(cat, settings) {
       return ROADMAP_INPUT_CATS.indexOf(cat) >= 0 && (settings.excludeCats || []).indexOf(cat) < 0
@@ -915,7 +919,11 @@ function _setRoadmapState(rs) { roadmapState = rs; } // deviation 3: eff arrives
       if (!roadmapInputActive(cat, settings) || !itemEff.length) return 0;
       const a = roadmapInputRun(cat, ownedEff, settings), b = roadmapInputRun(cat, ownedEff.concat(itemEff), settings);
       if (!(a.units > 0) || !(b.units > 0)) return 0;
-      return (a.cost - b.cost * a.units / b.units) * roadmapInputEff(cat, settings);
+      // Same output with the item: the pits lit only as often as it takes — their Oil shortfall is not
+      // proportional to the lights, so scaling the full-pace cost made a pure speed-up read negative.
+      const costSame = cat === "obsidian" ? roadmapInputRun(cat, ownedEff.concat(itemEff), settings, a.units).cost : b.cost * a.units / b.units;
+      const saved = a.cost - costSame;
+      return (Math.abs(saved) < 1e-9 ? 0 : saved) * roadmapInputEff(cat, settings);
     }
 
     function roadmapCurrentProduction(settings) {
@@ -1051,7 +1059,7 @@ function _setRoadmapState(rs) { roadmapState = rs; } // deviation 3: eff arrives
       return { farm, prices: ctxPrices, coinsPerSFL: ctxCoins,
         // Fish / crustaceans the market does not price, for the pigs' Slop (built on first use).
         get feedPrices() { return feedPrices || (feedPrices = slopFeedPrices(farm, ctxPrices, ctxCoins)); },
-        coinsFree: roadmapCoinsFree(settings), activity: powerState.sideActivity || null, sflPerXP, xpBoost, animalHarvests, machineNet,
+        coinsFree: roadmapCoinsFree(settings), activity: powerState.sideActivity || null, sflPerXP, xpBoost, fishXpBoost: farm ? fishXpBoost(farm) : 1, animalHarvests, machineNet,
         // A category's net with extra effects minus without (power skills' extra cycles), on the
         // owned setup — the roadmap's own category engine, so costs come with it.
         catGain: (cat, effects) => {

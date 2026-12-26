@@ -8,6 +8,10 @@ import {
 const AGING_PRIME_BASE = 0.10, AGING_PRIME_MULT = 1.3;   // from flowers.html:4861
 // A skill's rank (1-3): the farm stores the rank as a number, older farms `true`.
 const _rank = (v) => { const n = Number(v); return n > 0 ? Math.min(3, n) : (v ? 1 : 0); };
+/** A skill's value at the rank the farm has (SKILL_RANKS), 0 when not taken. */
+const _at = (skills, name, ranks) => { const r = _rank(skills[name]); return r ? ranks[r - 1] : 0; };
+/** Ingredient sets one cook takes: ×2/3/4 with Double Nom, which gives +1/2/3 dishes for them. */
+export function doubleNomSets(skills) { return 1 + _rank((skills || {})["Double Nom"]); }
 
 // Per-farm prime-aged chance (0..1). Mirrors getPrimeAgedChance in the SFL repo.
 export function getAgingPrimeChance(farm) {
@@ -52,11 +56,11 @@ export function factionWeekKey(ms) {
 // oiled building takes off, with the three skills that raise it.
 function buildingOilBoost(skills, building) {
   const t = {
-    "Fire Pit": skills["Swift Sizzle"] ? 0.4 : 0.2,
-    "Kitchen": skills["Turbo Fry"] ? 0.5 : 0.25,
+    "Fire Pit": _at(skills, "Swift Sizzle", [0.4, 0.45, 0.5]) || 0.2,
+    "Kitchen": _at(skills, "Turbo Fry", [0.5, 0.55, 0.6]) || 0.25,
     "Smoothie Shack": 0.3,
     "Bakery": 0.35,
-    "Deli": skills["Fry Frenzy"] ? 0.6 : 0.4,
+    "Deli": _at(skills, "Fry Frenzy", [0.6, 0.65, 0.7]) || 0.4,
   };
   return t[building] || 0;
 }
@@ -73,10 +77,10 @@ export function detectCookingBoosts(farm, settings = {}) {
   // === XP BOOSTS === (getFoodExpBoost, expansion/lib/boosts.ts:295-430)
   // Multipliers first; the flat Swiss Whiskers +500 is added after them, and the bud and the
   // faction-pet multipliers apply to the whole sum — so those two go last, in that order.
-  if (skills["Munching Mastery"]) xpBoosts.push({ name: "Munching Mastery", multiplier: 1.05 });
-  if (skills["Juicy Boost"]) xpBoosts.push({ name: "Juicy Boost", multiplier: 1.1, buildings: ["Smoothie Shack"] });
-  if (skills["Drive-Through Deli"]) xpBoosts.push({ name: "Drive-Through Deli", multiplier: 1.15, buildings: ["Deli"] });
-  if (skills["Buzzworthy Treats"]) xpBoosts.push({ name: "Buzzworthy Treats", multiplier: 1.1, honeyOnly: true });
+  if (skills["Munching Mastery"]) xpBoosts.push({ name: "Munching Mastery", multiplier: 1 + _at(skills, "Munching Mastery", [0.05, 0.075, 0.1]) });
+  if (skills["Juicy Boost"]) xpBoosts.push({ name: "Juicy Boost", multiplier: 1 + _at(skills, "Juicy Boost", [0.1, 0.2, 0.3]), buildings: ["Smoothie Shack"] });
+  if (skills["Drive-Through Deli"]) xpBoosts.push({ name: "Drive-Through Deli", multiplier: 1 + _at(skills, "Drive-Through Deli", [0.15, 0.2, 0.25]), buildings: ["Deli"] });
+  if (skills["Buzzworthy Treats"]) xpBoosts.push({ name: "Buzzworthy Treats", multiplier: 1 + _at(skills, "Buzzworthy Treats", [0.1, 0.2, 0.3]), honeyOnly: true });
   // Items (check both collectibles + wearables)
   if (hasItem(farm, "Golden Spatula")) xpBoosts.push({ name: "Golden Spatula", multiplier: 1.1 });
   if (hasItem(farm, "Pan")) xpBoosts.push({ name: "Pan (+25% Bumpkin XP)", multiplier: 1.25 });
@@ -115,9 +119,9 @@ export function detectCookingBoosts(farm, settings = {}) {
   const petStreakInfo = { streak: lastWeekStreak, currentStreak, multiplier: streakMultiplier, thisWeekActive, qualifies, onCooldown, nextWeekQualified, weeksToMax, manualOverride: manualPetStreak };
 
   // === TIME BOOSTS === (getCookingTime, expansion/lib/boosts.ts:159-285)
-  if (skills["Fast Feasts"]) timeBoosts.push({ name: "Fast Feasts", multiplier: 0.9, buildings: ["Fire Pit", "Kitchen"] });
+  if (skills["Fast Feasts"]) timeBoosts.push({ name: "Fast Feasts", multiplier: 1 - _at(skills, "Fast Feasts", [0.1, 0.15, 0.2]), buildings: ["Fire Pit", "Kitchen"] });
   // Cakes only (item in COOKABLE_CAKES) — boosts.ts:279-283, not every Bakery recipe.
-  if (skills["Frosted Cakes"]) timeBoosts.push({ name: "Frosted Cakes", multiplier: 0.9, foods: COOKABLE_CAKES });
+  if (skills["Frosted Cakes"]) timeBoosts.push({ name: "Frosted Cakes", multiplier: 1 - _at(skills, "Frosted Cakes", [0.1, 0.2, 0.3]), foods: COOKABLE_CAKES });
   // Items
   if (hasItem(farm, "Luna's Hat")) timeBoosts.push({ name: "Luna's Hat", multiplier: 0.5, excludeBuildings: ["Aging Shed"] });
   if (hasItem(farm, "Desert Gnome")) timeBoosts.push({ name: "Desert Gnome", multiplier: 0.9, excludeBuildings: ["Aging Shed"] });
@@ -140,9 +144,9 @@ export function detectCookingBoosts(farm, settings = {}) {
   // Double Nom: +1 dish on every cook in a cooking building (cook.ts isCookingBuilding — not the
   // Aging Shed). It was modelled as half the cook TIME, which gives the same XP/day on its own but
   // multiplies wrongly with the chance-based extras below.
-  if (skills["Double Nom"]) amountBoosts.push({ name: "Double Nom", extra: 1, excludeBuildings: ["Aging Shed"] });
+  if (skills["Double Nom"]) amountBoosts.push({ name: "Double Nom", extra: doubleNomSets(skills) - 1, excludeBuildings: ["Aging Shed"] });
   // Fiery Jackpot: 20% chance of +1 on the Fire Pit.
-  if (skills["Fiery Jackpot"]) amountBoosts.push({ name: "Fiery Jackpot (20% +1)", extra: 0.2, buildings: ["Fire Pit"] });
+  if (skills["Fiery Jackpot"]) amountBoosts.push({ name: `Fiery Jackpot (${_at(skills, "Fiery Jackpot", [20, 35, 50])}% +1)`, extra: _at(skills, "Fiery Jackpot", [0.2, 0.35, 0.5]), buildings: ["Fire Pit"] });
   // Master Chef's Cleaver worn: 10% chance of +1 on any recipe.
   if (hasAny(farm, "Master Chefs Cleaver", "Master Chef's Cleaver")) amountBoosts.push({ name: "Master Chef's Cleaver (10% +1)", extra: 0.1, excludeBuildings: ["Aging Shed"] });
 
@@ -279,6 +283,9 @@ export function computeCookAmount(foodName, buildingName, boosts) {
   }
   return n;
 }
+
+/** What a fish's XP is multiplied by when this farm eats it (all-food and fish-only boosts). */
+export function fishXpBoost(farm) { return computeFoodXP("Anchovy", { xp: 1 }, null, detectCookingBoosts(farm)); }
 
 /**
  * XP sitting in the inventory as cooked food — every recipe, plus Prime Aged fish (not a recipe:
