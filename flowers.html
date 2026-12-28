@@ -6423,7 +6423,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v7.40</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v8.00</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6451,6 +6451,13 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v8.00", items: [
+          { t: "new", text: "PLAN page: how much to take out and how much to reinvest (slider, 50 % by default), what to buy now and next, one card per resource with the nearest boost, one table of what you own and what you could buy, and skills by gain per point. Items that take over 5 years to pay back stand under a red line. ROADMAP and POWER stay." },
+          { t: "new", text: "Back to one clean design: fixed pages and a HOME page. Boards, the widget gallery, pinning, look options and the iPhone pictures are gone." },
+          { t: "fix", text: "Calculations checked against the game: shrines, weather items, composters, shop stock, pet foods, fish tiers, gifts, treasure coins, food XP, Paw Aura, Ancient Rod and Shovel, Oil Rig and mushrooms." },
+          { t: "fix", text: "Ready times as the game stores them, chores by what is left, pets net of their food, MARKS spread over the week, ASCENSION pace and Obsidian cost, ROI limits and fee." },
+          { t: "fix", text: "POWER: the lava pits' cost follows your real pit speed." },
+        ]},
         { ver: "v7.40", items: [
           { t: "fix", text: "POWER / ROADMAP: every boost and skill was run against the game's own functions. Items that counted for nothing now count: Rock Golem's 10% chance of +2 Stone, Macropinna (+0.1 Obsidian), Red Pepper Onesie, and Scarecrow, Kuebiko, Nancy, Lunar Calendar and Infernal Pitchfork on greenhouse Rice and Olive. The faction Quiver covers the whole greenhouse; the faction Shield no longer adds Crimstone." },
           { t: "fix", text: "Aging Shed: aged fish are valued with your fish XP boosts. Ager, Speedy Aging and Fish Trap showed a loss they do not make." },
