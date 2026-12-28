@@ -373,7 +373,7 @@ export function buildPowerSection(farm, p2p, nftData, exchange, settings = {}) {
     const product = savedProducts[catId] || getDefaultProduct(catId);
     const ownedEffects = catBoosts[catId].filter(b => b.has && !b.isDisabled).flatMap(b => getEffectsForCategory(b, catId)).concat(activeShrineEffects(farm, catId));
 
-    let baseSfl, boostedSfl, boostedUnitsPerDay = 0;
+    let baseSfl, boostedSfl, boostedUnitsPerDay = 0, boostedCycle = 0;
     let animalBreakdown = null;
     if (isAnimalCat(catId)) {
       const baseInfo = getAnimalCatSfl(catId, capacity, [], p2pPrices);
@@ -388,6 +388,7 @@ export function buildPowerSection(farm, p2p, nftData, exchange, settings = {}) {
       const boostedResult = applyBoosts(catId, product, capacity, ownedEffects, farm);
       boostedSfl = unitToSfl(boostedResult.unitsPerDay, priceProduct, p2pPrices);
       boostedUnitsPerDay = boostedResult.unitsPerDay;
+      boostedCycle = boostedResult.effectiveCycle || 0;
     }
 
     // Calculate production costs (with and without discounts)
@@ -404,8 +405,8 @@ export function buildPowerSection(farm, p2p, nftData, exchange, settings = {}) {
       const lavaCostMult = ownedEffects
         .filter(e => e.type === "lava_cost_reduction")
         .reduce((acc, e) => acc * (1 - e.value), 1);
-      const c = calcLavaPitCostPerDay(capacity, p2pPrices, season, lavaCostMult);
-      const cBase = calcLavaPitCostPerDay(capacity, p2pPrices, season);
+      const c = calcLavaPitCostPerDay(capacity, p2pPrices, season, lavaCostMult, boostedCycle); // lit as often as the output above
+      const cBase = calcLavaPitCostPerDay(capacity, p2pPrices, season, undefined, boostedCycle);
       costPerDay = c.costPerDay;
       baseCostPerDay = cBase.costPerDay;
       costDetails = c;

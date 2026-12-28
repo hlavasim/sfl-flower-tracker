@@ -2971,6 +2971,50 @@
     .v-spec-dlg.sell .v-spec-dlg-b button[type=submit] { background: var(--c-green); color: #08130b; }
     .v-spec-dlg-err { color: var(--c-red); font-size: 12.5px; margin-top: 6px; min-height: 1em; }
     .v-spec-form button { background: var(--c-accent); color: #fff; border: none; border-radius: 8px; padding: 7px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+    /* PLAN (widgets/plan.mjs) */
+    .v-plan-g { color: var(--c-green); } .v-plan-r { color: var(--c-red); }
+    .v-plan-ic img { height: 26px !important; width: 26px; object-fit: contain; margin: 0 !important; vertical-align: middle !important; image-rendering: pixelated; }
+    .v-plan-emo { font-size: 20px; line-height: 26px; }
+    .v-plan-pay { display: inline-block; white-space: nowrap; border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 600; }
+    .v-plan-pay.v-plan-ok { background: rgba(95,179,107,0.16); color: var(--c-green); }
+    .v-plan-pay.v-plan-mid { background: rgba(224,179,74,0.16); color: var(--c-yellow); }
+    .v-plan-pay.v-plan-slow { background: rgba(217,119,87,0.16); color: var(--c-accent); }
+    .v-plan-pay.v-plan-bad { background: rgba(224,108,95,0.16); color: var(--c-red); }
+    .v-plan-share { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; color: var(--c-muted); }
+    .v-plan-share b { color: var(--c-text); min-width: 3em; } .v-plan-share input { flex: 0 1 240px; accent-color: var(--c-accent); }
+    .v-plan-two { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; }
+    .w-frame h4 { margin: 14px 0 6px; font-size: 13px; font-weight: 600; }
+    .v-plan-step { display: grid; grid-template-columns: 30px minmax(0, 1fr) 84px 84px 92px 92px; gap: 8px; align-items: center; padding: 7px 0; border-top: 1px solid var(--c-row); }
+    .v-plan-step small, .v-plan-table small, .v-plan-card small { display: block; color: var(--c-muted); font-size: 11.5px; font-weight: 400; }
+    .v-plan-step .v-plan-pay { justify-self: start; }
+    .v-plan-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .v-plan-years td:not(:first-child), .v-plan-years th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+    .v-plan-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+    .v-plan-card { display: flex; flex-direction: column; gap: 8px; text-align: left; background: var(--c-card2); border: 1px solid var(--c-line); border-radius: 12px; padding: 11px 12px;
+      color: var(--c-text); font: inherit; cursor: pointer; min-width: 0; }
+    .v-plan-card:hover { border-color: var(--c-dim); } .v-plan-card.on { border-color: var(--c-accent); box-shadow: 0 0 0 1px var(--c-accent); }
+    .v-plan-top { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+    .v-plan-big img { height: 34px !important; width: 34px; object-fit: contain; margin: 0 !important; image-rendering: pixelated; } .v-plan-big .v-plan-emo { font-size: 26px; }
+    .v-plan-day { text-align: right; } .v-plan-day b { font-size: 17px; font-variant-numeric: tabular-nums; }
+    .v-plan-next { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 8px; align-items: center; border-top: 1px solid var(--c-line); padding-top: 8px; margin-top: auto; }
+    .v-plan-next.v-dim { display: block; } .v-plan-next b { display: block; font-weight: 500; line-height: 1.25; }
+    .v-plan-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .v-plan-sel { display: inline-flex; gap: 8px; align-items: center; font-size: 15px; } .v-plan-sel img { height: 26px !important; image-rendering: pixelated; }
+    .v-plan-scroll { overflow-x: auto; }
+    .v-plan-table .v-name small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+    .v-plan-table { width: 100%; } .v-plan-table td:nth-child(n+2):not([colspan]), .v-plan-table th:nth-child(n+2) { white-space: nowrap; }
+    .v-plan-sec td { color: var(--c-text); font-weight: 600; padding-top: 14px; }
+    .v-plan-below { opacity: 0.72; }
+    .v-plan-line td { padding: 14px 0 6px; } .v-plan-line span { display: block; border-top: 2px solid var(--c-red); color: var(--c-red); font-size: 12px; font-weight: 600; padding-top: 5px; }
+    body.plan-page .container { max-width: min(96vw, 1280px); }
+    @media (max-width: 900px) { .v-plan-two { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 600px) {
+      .v-plan-step { grid-template-columns: 30px minmax(0, 1fr) auto; } .v-plan-step > :nth-child(n+4) { grid-row: 2; } .v-plan-step > :nth-child(4) { grid-column: 2; text-align: left; }
+      .v-plan-step > :nth-child(6) { grid-column: 2; justify-self: end; } .v-plan-step > :nth-child(5) { grid-column: 3; justify-self: end; }
+      .v-plan-table td, .v-plan-table th { padding-left: 4px; padding-right: 6px; } .v-plan-table .v-name { gap: 6px; }
+      .v-plan-when { display: none; } .v-plan-table th:nth-child(n+2), .v-plan-table td[colspan="2"] { white-space: normal !important; } .v-plan-table .v-plan-pay { padding: 2px 7px; font-size: 11px; } .v-plan-table td small { white-space: normal; } .v-plan-table th { letter-spacing: 0; }
+      .v-plan-cards { grid-template-columns: minmax(0, 1fr); }
+    }
     /* DIGGING (widgets/digging.mjs) */
     .v-dig-head { margin-bottom: 6px; }
     .v-dig-head img, .v-dig-advice img, .v-dig-whead img, .v-dig-pat-ic img { height: 1.2em; vertical-align: -0.25em; }
@@ -3649,7 +3693,7 @@
 
     const DEFAULTS = { farm: "", limit: "5" };
     const DONATE_ADDR = "0x5688ee5f0488e1dc96d9aad5715e958914987cfc";
-    const PAGES = ["home", "chores", "flowers", "dolls", "crustaceans", "bumpkin", "treasury", "sales", "power", "roadmap", "nodes", "roi", "shrines", "buds", "pets", "flips", "mytrades", "marks", "diff", "json", "constants", "ascension", "world", "yakkamon", "fishing", "decorations", "digging", "speculation", "tickets", "leveling"];
+    const PAGES = ["home", "plan", "chores", "flowers", "dolls", "crustaceans", "bumpkin", "treasury", "sales", "power", "roadmap", "nodes", "roi", "shrines", "buds", "pets", "flips", "mytrades", "marks", "diff", "json", "constants", "ascension", "world", "yakkamon", "fishing", "decorations", "digging", "speculation", "tickets", "leveling"];
 
     // ═══════════════════════════════════════
     //  SEED DATA
@@ -6239,6 +6283,7 @@
       const canDiff = ["155498", "1260204733777858"].includes(FARM_ID);
       const primary = [
         { id: "home", label: "HOME" },
+        { id: "plan", label: "PLAN" },
         { id: "chores", label: "CHORES" },
         { id: "bumpkin", label: "BUMPKIN" },
         { id: "ascension", label: "ASCENSION" },
@@ -14974,7 +15019,7 @@
           const qtyLabel = r.baseQty && r.baseQty !== r.qty ? `<s>${r.baseQty}</s> → ${r.qty}` : `${r.qty}`;
           h += `<div style="padding-left:12px">${qtyLabel}× ${I(r.item)}${escHTML(r.item)} @ ${r.price.toFixed(4)} ${F} = ${r.cost.toFixed(4)} ${F}</div>`;
         }
-        h += `<div>Ignitions/day: ${(cd.ignitionsPerDay || 0).toFixed(2)} (${getCapacityCount("obsidian", capacity)} pits × ${formatSec(RESOURCE_RESPAWN_DATA["Obsidian"].respawnSec)} cycle)</div>`;
+        h += `<div>Ignitions/day: ${(cd.ignitionsPerDay || 0).toFixed(2)} (${getCapacityCount("obsidian", capacity)} pits × ${formatSec((getCapacityCount("obsidian", capacity) || 1) * 86400 / (cd.ignitionsPerDay || 1))} cycle)</div>`;
         h += `<div>Material cost/day: ${cd.costPerIgnition.toFixed(2)} × ${(cd.ignitionsPerDay || 0).toFixed(2)} = ${red(cd.costPerDay || 0)}</div>`;
       } else if (cd.toolSfl !== undefined) {
         const tool = cd.toolName || Object.keys(TOOL_TO_CAT).find((t) => TOOL_TO_CAT[t] === catId) || "";
@@ -17284,6 +17329,43 @@
         icon: (n) => `<img src="${getItemIcon(n)}" onerror="this.style.display='none'" alt="" style="height:1.2em;vertical-align:-0.25em;margin-right:3px">` });
     }
 
+    // PLAN: the money plan, the resources, one table of what is owned and buyable, the skills
+    // (widgets/plan.mjs over section=plan). It changes nothing on ROADMAP and POWER.
+    let _planView = { cat: "", show: "buy", all: false, allSkills: false }, _planLast = null;
+    window._planPick = (cat) => { _planView = { ..._planView, cat: _planView.cat === cat ? "" : cat, all: false }; renderPlan();
+      if (_planView.cat) { const t = document.getElementById("plan-table"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); } };
+    window._planShow = (show) => { _planView = { ..._planView, show, all: false }; renderPlan(); };
+    window._planAll = () => { _planView = { ..._planView, all: true }; renderPlan(); };
+    window._planAllSkills = () => { _planView = { ..._planView, allSkills: true }; renderPlan(); };
+    window._planSetShare = (v) => { localStorage.setItem("sfl_plan_share", String(v)); renderPlan(); };
+    // what is still to be earned back, from the investment ledger (the owner's farm only)
+    function _planBtc() {
+      const c = _invWCtx();
+      if (!c.ensure) return null;
+      const st = c.inv();
+      if (st.loading) c.ensure();
+      if (!st.ready) return { error: st.error, loading: st.loading };
+      const f = st.figures, debt = f.aggSheet.netDebtBtc;
+      return f.flowerPerBtc > 0 && isFinite(debt) ? { btc: debt, flower: debt * f.flowerPerBtc } : { error: "no rate" };
+    }
+    function renderPlan() {
+      const app = document.getElementById("app"), head = _wPageHead("Plan", "What the farm earns, what to buy next and what to take out");
+      window._wRerender = () => { if (getPage() === "plan") renderPlan(); };
+      if (typeof __widgets === "undefined") { app.innerHTML = head + _wMissing("Plan"); return; }
+      const q = __widgets.needsOf("plan-money", FARM_ID)[0], entry = __store.peek(q);
+      window._wRefresh = () => __store.get(q, { force: true }).then(() => { if (getPage() === "plan") renderPlan(); });
+      if (!entry) __store.get(q).then(() => { if (getPage() === "plan") renderPlan(); });
+      if (entry && entry.data) _planLast = entry.data;   // a new share keeps the old plan on screen until it is worked out
+      if (entry && !entry.data && !_planLast) { app.innerHTML = head + `<div class="w-frame pixel-panel w-error">The plan could not be worked out: ${escHTML(entry.error || "no data")}</div>`; return; }
+      const ctx = { icon: _wIcon, btc: _planBtc, ..._planView };
+      const W = (type) => __widgets.renderPage(type, { data: { plan: _planLast }, ctx, fresh: entry ? __widgets.freshOf([entry]) : undefined });
+      app.innerHTML = head + W("plan-money") + (_planLast ? W("plan-cards") + `<div id="plan-table">${W("plan-table")}</div>` + W("plan-skills") +
+        `<details class="w-frame pixel-panel"><summary>How it is counted</summary><div class="v-dim"><p>Your measured activity, the seasons averaged over the year, today's prices, selling fee off. ` +
+        `Items are bought in the order that pays back fastest, each with the money the farm has earned by then. A node costs the Obsidian your lava pits make it for; when only Obsidian is missing, the money left over is taken out.</p>` +
+        `<p>Only what pays back within ${_planLast.redYears} years is planned. The rest stays under the red line with its payback, so you can still see what a purchase for fun would do.</p>` +
+        `<p>What you farm and the cost basis are set on <button type="button" class="w-link" onclick="navigateTo('roadmap')">ROADMAP</button>; both pages use the same settings.</p></div></details>` : "");
+    }
+
     // DIGGING: today's desert dig site and where the treasure can still be (widgets/digging.mjs over
     // core/engine/dig-solver.mjs), with the game's icons.
     _wCtxMap["dig-site"] = () => ({ icon: _wIcon });
@@ -18511,6 +18593,7 @@
       renderNavBar(page);
       renderDonate();
       document.body.classList.toggle("home-page", page === "home");
+      document.body.classList.toggle("plan-page", page === "plan");
 
       // WORLD describes every farm in the game, not the configured one, so it renders
       // without a farm id and without paying for the personal farm fetch.
@@ -18527,6 +18610,7 @@
 
       // HOME: its panels fetch what they need through the store.
       if (page === "home") { renderHome(); return; }
+      if (page === "plan") { renderPlan(); return; }
 
       // DECORATIONS fetches the raw farm itself (it needs x/y of every placed object, which
       // the compute sections do not carry) — so it also skips the shared farm pipeline.

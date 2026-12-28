@@ -15,6 +15,26 @@ const enc = encodeURIComponent;
 
 // ttl in ms. load(params, {json, get}) returns the data; get() reads another resource through the
 // same store, so a dependency is shared and deduplicated too.
+// section=roadmap / section=plan with everything their planner reads (see the two resources).
+async function loadRoadmap({ farm, section, share }, { json, get }) {
+  const ls = globalThis.localStorage;
+  const read = (k) => { try { return ls ? ls.getItem(k) : null; } catch { return null; } };
+  let s = {};
+  try { s = JSON.parse(read("sfl_roadmap_settings") || "{}") || {}; } catch { s = {}; }
+  if (!(typeof s.withdrawPerDay === "number" && s.withdrawPerDay >= 0)) {
+    const auto = parseFloat(read("sfl_repay_daily_flower"));
+    if (isFinite(auto) && auto > 0) s.withdrawPerDay = auto;
+  }
+  let products = {};
+  try { products = JSON.parse(read("sfl_power_products") || "{}") || {}; } catch { products = {}; }
+  const [h, b, w] = await Promise.all([get({ res: "roadmapHistory", farm }), get({ res: "budFloors" }), get({ res: "ticketWeeks", farm })]);
+  const body = await json(`/api/compute?farm=${enc(farm)}&section=${section}${share == null ? "" : `&share=${enc(share)}`}&products=${enc(JSON.stringify(products))}&roadmap=${enc(JSON.stringify(s))}`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ snapshots: h.data || [], budFloors: b.data || {}, weeks: w.data || [] }),
+  });
+  return body.data || null;
+}
+
 export const RESOURCES = {
   farm: {
     persist: true,
@@ -176,26 +196,11 @@ export const RESOURCES = {
   // ROADMAP: section=roadmap POSTed with the history, the bud floors and the recorded weeks, and the
   // page's own settings read from its keys at load time (the product picks, sfl_roadmap_settings;
   // no typed BTC withdrawal = the repay plan's daily one), exactly as the ROADMAP page sends them.
+  // The PLAN page: the same request as section=plan with the share of income taken out (sfl_plan_share, %).
+  plan: { ttl: 5 * 60_000, load: ({ farm, share }, io) => loadRoadmap({ farm, section: "plan", share }, io) },
   roadmap: {
     ttl: 5 * 60_000,
-    load: async ({ farm }, { json, get }) => {
-      const ls = globalThis.localStorage;
-      const read = (k) => { try { return ls ? ls.getItem(k) : null; } catch { return null; } };
-      let s = {};
-      try { s = JSON.parse(read("sfl_roadmap_settings") || "{}") || {}; } catch { s = {}; }
-      if (!(typeof s.withdrawPerDay === "number" && s.withdrawPerDay >= 0)) {
-        const auto = parseFloat(read("sfl_repay_daily_flower"));
-        if (isFinite(auto) && auto > 0) s.withdrawPerDay = auto;
-      }
-      let products = {};
-      try { products = JSON.parse(read("sfl_power_products") || "{}") || {}; } catch { products = {}; }
-      const [h, b, w] = await Promise.all([get({ res: "roadmapHistory", farm }), get({ res: "budFloors" }), get({ res: "ticketWeeks", farm })]);
-      const body = await json(`/api/compute?farm=${enc(farm)}&section=roadmap&products=${enc(JSON.stringify(products))}&roadmap=${enc(JSON.stringify(s))}`, {
-        method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ snapshots: h.data || [], budFloors: b.data || {}, weeks: w.data || [] }),
-      });
-      return body.data || null;
-    },
+    load: ({ farm }, io) => loadRoadmap({ farm, section: "roadmap" }, io),
   },
   // A compute section valued on the farm's MEASURED harvests, as POWER (section=power), NODES
   // (section=ascension) and SHRINES (section=eff) ask for it: the last 7 days of farm-history

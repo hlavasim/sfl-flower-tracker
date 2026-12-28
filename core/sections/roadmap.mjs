@@ -52,6 +52,7 @@ export function buildRoadmapSection(snapshots, settings = {}) {
   rs.scenarios = Array.isArray(settings.scenarios) ? settings.scenarios : [];
   // Listed buds' marketplace floors, straight through to the simulator's bud candidates.
   rs.budFloors = (settings.budFloors && typeof settings.budFloors === "object") ? settings.budFloors : {};
+  if (settings.planRule) { rs.planRule = settings.planRule; rs.withdrawPerDay = 0; rs.horizonYears = 100; }
   const currentProd = roadmapCurrentProduction(rs);
   /*
    * PETS — income the roadmap could not see. The category is in POWER_CATEGORIES but is not
@@ -76,7 +77,10 @@ export function buildRoadmapSection(snapshots, settings = {}) {
       currentProd.breakdown.sort((a, b) => b.sfl - a.sfl);
     }
   }
-  const startIncome = (rs.startIncome != null) ? rs.startIncome : currentProd.total;
+  // PLAN: Obsidian is charged where it is spent (node prices), so the lava pits' daily bill is not
+  // taken off the income as well.
+  const lava = settings.planRule ? -((currentProd.inputs.find((x) => x.cat === "obsidian") || {}).sfl || 0) : 0;
+  const startIncome = (rs.startIncome != null) ? rs.startIncome : currentProd.total + lava;
   const sim = roadmapSimulate(rs, startIncome);
   /*
    * "Co koupit, abych s tímhle vůbec mohl začít" — for the categories the buy path structurally

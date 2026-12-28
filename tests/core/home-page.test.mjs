@@ -47,9 +47,9 @@ async function renderHomeWith({ slow = false, page = "home" } = {}) {
 }
 
 test("HOME is the default page, first in the bar; an old ?page=board link lands there too", () => {
-  assert.match(SRC, /const PAGES = \["home", "chores"/);
+  assert.match(SRC, /const PAGES = \["home", "plan", "chores"/);
   assert.doesNotMatch(SRC, /"leveling", "board"\]/);
-  assert.match(SRC, /const primary = \[\s*\{ id: "home", label: "HOME" \},\s*\{ id: "chores", label: "CHORES" \}/);
+  assert.match(SRC, /const primary = \[\s*\{ id: "home", label: "HOME" \},\s*\{ id: "plan", label: "PLAN" \},\s*\{ id: "chores", label: "CHORES" \}/);
   assert.match(SRC, /return "home";\s*\}/);
   assert.match(SRC, /if \(page === "home"\) \{ renderHome\(\); return; \}/);
 });

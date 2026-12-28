@@ -479,7 +479,7 @@ import { SEED_COSTS, FLOWER_SEED_COIN_COSTS, TOOL_COSTS } from "../data/economy.
     }
 
     // ── flowers.html 15160-15184: calcLavaPitCostPerDay ──
-    function calcLavaPitCostPerDay(capacity, p2pPrices, season, costMult) {
+    function calcLavaPitCostPerDay(capacity, p2pPrices, season, costMult, cycleSec) { // cycleSec: the boosted pit time
       const n = capacity.lavaPits || 0;
       if (n === 0 || !season) return { costPerDay: 0, costPerIgnition: 0, requirements: [], season };
       const reqs = LAVA_PIT_REQUIREMENTS[season];
@@ -497,7 +497,7 @@ import { SEED_COSTS, FLOWER_SEED_COIN_COSTS, TOOL_COSTS } from "../data/economy.
       }
 
       const d = RESOURCE_RESPAWN_DATA["Obsidian"];
-      const cyclesPerDay = 86400 / d.respawnSec;
+      const cyclesPerDay = 86400 / (cycleSec > 0 ? cycleSec : d.respawnSec);
       const ignitionsPerDay = n * cyclesPerDay;
       const costPerDay = costPerIgnition * ignitionsPerDay;
 

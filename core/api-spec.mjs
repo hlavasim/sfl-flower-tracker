@@ -29,7 +29,7 @@ export const API_SPEC = {
             name: "section",
             in: "query",
             required: false,
-            schema: { type: "string", enum: ["ascension", "buds", "constants", "cooking", "diff", "eff", "leveling", "openapi", "pets", "power", "prices", "roadmap", "roi", "tickets", "treasury", "widget", "wishlist"], default: "cooking" },
+            schema: { type: "string", enum: ["ascension", "buds", "constants", "cooking", "diff", "eff", "leveling", "openapi", "pets", "plan", "power", "prices", "roadmap", "roi", "tickets", "treasury", "widget", "wishlist"], default: "cooking" },
             description:
               "Which computation to run. `constants`: the canonical core/data game tables " +
               "plus flowers.html migration-coverage status, no farm needed. `cooking`: " +
@@ -250,6 +250,13 @@ export const API_SPEC = {
               "value is attributed to (the roi page's localStorage assignment), consumed " +
               "by `section=roi`'s precomputed rows. Absent → each NFT's first quantifiable " +
               "category. Ignored by other sections.",
+          },
+          {
+            name: "share",
+            in: "query",
+            required: false,
+            schema: { type: "integer", minimum: 0, maximum: 100, default: 50 },
+            description: "section=plan only: the % of the income taken out every day; the rest buys the next item.",
           },
           {
             name: "roadmap",

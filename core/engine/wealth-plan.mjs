@@ -66,6 +66,9 @@ export function resaleFactor(type, price, years, driftOverride) {
  *   valueOf(c)      FLOWER/day the candidate adds given everything bought so far
  *   buy(c)          mark it owned (so later valueOf calls see it)
  *   unbuy(c)        undo buy(c) — needed for trial bundles; without it bundles are off
+ *   withdrawShare   share of the income taken out instead of reinvested (0..1, default 0)
+ *   maxPaybackDays  the red line: what takes longer to earn its price back is not bought (default none)
+ *   byPayback       order by payback (FLOWER/day per FLOWER spent) instead of the gain at the horizon
  *   groups(c)       keys of what c interacts with (e.g. its categories); default: one shared group
  *   maxBundle       largest bundle tried (default 4; 1 = no bundles)
  *   maxChainRun     longest run of one chain in a bundle (default 8)
@@ -87,7 +90,8 @@ export function planByWealth(cands, o) {
    * so the owner set a floor; such items go to `left` like any other that does not pay.
    */
   const minRet = Math.max(0, o.minReturn || 0);
-  const pays = (ev) => !!ev && ev.horizonGain > minRet * Math.max(0, ev.price || 0);
+  const maxPay = o.maxPaybackDays > 0 ? o.maxPaybackDays : Infinity;
+  const pays = (ev) => !!ev && ev.horizonGain > minRet * Math.max(0, ev.price || 0) && ev.payback <= maxPay;
   const withdraw = Math.max(0, o.withdrawPerDay || 0);
   const maxBundle = o.unbuy ? Math.max(1, o.maxBundle || 4) : 1;
   // A chain run (ascension expansions, skill ranks) may be longer: 35 -> 38 is four steps and
@@ -95,7 +99,8 @@ export function planByWealth(cands, o) {
   const maxChainRun = o.unbuy ? Math.max(maxBundle, o.maxChainRun || 8) : 1;
   const groupsOf = o.groups || (() => ["all"]);
   let t = 0, cash = Math.max(0, o.startCash || 0), rate = Math.max(0, o.startIncome || 0), cum = 0;
-  const net = () => rate - withdraw;
+  const keep = 1 - Math.min(1, Math.max(0, o.withdrawShare || 0));
+  const net = () => rate * keep - withdraw;
   const rem = new Set(cands);
   const val = new Map();
   const value = (c) => Math.max(0, o.valueOf(c));
@@ -135,7 +140,8 @@ export function planByWealth(cands, o) {
       const horizonGain = g * (H - at) - p + resale;
       // waiting on an INPUT rather than on cash: taking it now would idle the cash until then
       const inputBound = at > cashAt(p) + 1e-9;
-      return { at, wait: at - t, horizonGain, resale, price: p, bought, inputBound, score: horizonGain / Math.max(p, 1e-9) };
+      return { at, wait: at - t, horizonGain, resale, price: p, bought, inputBound, payback: p / g,
+        score: (o.byPayback ? g : horizonGain) / Math.max(p, 1e-9) };
     };
     // a) wait until the inputs are made
     let atWait = cashAt(p0);
@@ -254,7 +260,9 @@ export function planByWealth(cands, o) {
     if (!bestList) break;
     cash += net() * bestEv.wait;
     t = bestEv.at;
-    cash -= bestEv.price;
+    // Waiting on Obsidian, not on cash: nothing else is left to buy, so what is over the price is taken out.
+    const swept = o.byPayback && bestEv.inputBound ? Math.max(0, cash - bestEv.price) : 0;
+    cash -= bestEv.price + swept;
     const bundle = bestList.length > 1;
     for (const [k, q] of Object.entries(needsOf(bestList))) used[k] += q - ((bestEv.bought && bestEv.bought[k]) || 0);
     for (const c of bestList) {
@@ -264,7 +272,7 @@ export function planByWealth(cands, o) {
       rem.delete(c);
       if (c.chainId) nextInChain[c.chainId] = (nextInChain[c.chainId] || 0) + 1;
       const resale = c.price * resaleFactor(c.type, c.price, (H - t) / 365, o.driftOverride);
-      steps.push({ c, gain: g, atDay: t, rate, cumCost: cum, horizonGain: bundle ? null : bestEv.horizonGain, resale, bundle: bundle ? bestList.length : 0 });
+      steps.push({ c, gain: g, atDay: t, rate, cumCost: cum, horizonGain: bundle ? null : bestEv.horizonGain, resale, bundle: bundle ? bestList.length : 0, payback: bestEv.payback, swept: c === bestList[0] ? swept : 0 });
     }
     if (bundle) {
       // A bundle's gain belongs to the bundle; the first row carries it so the column still adds up.

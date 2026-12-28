@@ -1,0 +1,184 @@
+// The PLAN page (section=plan): the money (what to buy next, what to take out, when the investment is
+// back), a card per resource, one table of everything owned and buyable with a red line at 5 years,
+// and the skills. ROADMAP and POWER in one place; the numbers are theirs.
+import { projectPlan } from "../core/engine/money-plan.mjs";
+import { POWER_CATEGORIES } from "../core/engine/power-helpers.mjs";
+
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const YEAR = 365;
+
+// % of the income taken out every day (the rest buys the next item); the page's slider writes it
+export function planShare(ls = globalThis.localStorage) {
+  let v = null;
+  try { v = ls ? ls.getItem("sfl_plan_share") : null; } catch { v = null; }
+  const n = v == null || v === "" ? NaN : Number(v);
+  return Number.isFinite(n) ? Math.min(100, Math.max(0, Math.round(n))) : 50;
+}
+export const planQuery = (farmId) => ({ res: "plan", farm: farmId, share: planShare() });
+const needs = (farmId) => ({ plan: planQuery(farmId) });
+
+export const fmtF = (v) => { const a = Math.abs(v); return (v < 0 ? "−" : "") + (a >= 100 ? Math.round(a).toLocaleString("en-US") : a >= 10 ? a.toFixed(1) : a.toFixed(2)); };
+export const fmtPay = (days) => (days == null || !isFinite(days) ? "never" : days < 60 ? `${Math.max(1, Math.round(days))} days` : days < 2 * YEAR ? `${Math.round(days / 30.4)} months` : `${(days / YEAR).toFixed(1)} years`);
+const signed = (v) => (v >= 0 ? "+" : "−") + fmtF(Math.abs(v));
+const when = (day) => (day < 1 ? "now" : `in ${fmtPay(day)}`);
+const dateOf = (day, now) => new Date(now + day * 864e5).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+// green up to 2 years, yellow up to 3, orange up to the line, red beyond it
+export const payTone = (days, redYears = 5) => (days == null || days > redYears * YEAR ? "bad" : days <= 2 * YEAR ? "ok" : days <= 3 * YEAR ? "mid" : "slow");
+
+const CAT_ITEM = { crops: "Sunflower", fruits: "Apple", greenhouse: "Grape", chickens: "Chicken", cows: "Cow", sheep: "Sheep", flowers: "Red Pansy", stone: "Stone",
+  iron: "Iron", gold: "Gold", crimstone: "Crimstone", obsidian: "Obsidian", oil: "Oil", trees: "Wood", fishing: "Anchovy", bees: "Honey", salt: "Salt", aging: "Fish Stick",
+  mushrooms: "Wild Mushroom", pets: "Barkley", petcare: "Paw Aura", compost: "Sprout Mix", pigs: "Pig", cave: "Mud", digging: "Sand Shovel", reels: "Rod", xp: "Pumpkin Soup",
+  machine: "Crop Machine", cropMachine: "Crop Machine", animalx: "Cow", cooking: "Pumpkin Soup" };
+const LABEL = { cropMachine: "Crop machine", machine: "Machine boosts", mushrooms: "Mushrooms", buds: "Buds" };
+export const catLabel = (id) => LABEL[id] || (((POWER_CATEGORIES[id] || {}).label || id).toLowerCase().replace(/^./, (c) => c.toUpperCase()));
+const nodeItem = (name) => { const m = /^(?:Buy|Merge) (.+?)(?: node| →.*)$/.exec(name); return m ? ({ Stone: "Stone Rock", Iron: "Iron Rock", Gold: "Gold Rock", Crimstone: "Crimstone Rock" }[m[1]] || m[1]) : null; };
+// the feed's leftovers row, and float noise in its boost texts
+const nameOf = (r) => (r.name === "Game boosts (API-missing)" ? "Other boosts of the game" : r.name);
+const clean = (s) => String(s || "").replace(/\d+\.\d{4,}/g, (x) => String(+(+x).toFixed(3)));
+const icon = (ctx, n) => (typeof ctx.icon === "function" ? ctx.icon(n) : "");
+const catIcon = (ctx, id) => (CAT_ITEM[id] ? icon(ctx, CAT_ITEM[id]) : `<span class="v-plan-emo">${(POWER_CATEGORIES[id] || {}).emoji || "✨"}</span>`);
+export const itemIcon = (ctx, r) => (r.type === "Ascension" ? `<span class="v-plan-emo">🏝️</span>` : icon(ctx, nodeItem(r.name) || r.name));
+const pay = (days, red) => `<span class="v-plan-pay v-plan-${payTone(days, red)}">${fmtPay(days)}</span>`;
+
+// The same purchase several times (10 iron nodes, each dearer) is one row: the next one's figures,
+// how many more follow and how slow the last of them is.
+export function groupRows(rows) {
+  const by = new Map();
+  for (const r of rows) {
+    const g = by.get(r.name);
+    if (!g) by.set(r.name, { ...r, times: 1, lastPay: r.payback });
+    else { g.times++; g.lastPay = Math.max(g.lastPay ?? 0, r.payback ?? 0); }
+  }
+  return [...by.values()];
+}
+
+// ── 💰 the money ──
+export const planMoney = {
+  type: "plan-money", title: "💰 Money", page: "plan", needs,
+  // ctx: { icon, btc() → { btc, flower } | { loading } | { error } | null, now? }
+  view({ plan: d } = {}, ctx = {}) {
+    if (!d) return { empty: "Working out the plan…" };
+    const now = ctx.now || Date.now(), p = projectPlan({ startIncome: d.income, share: d.share, steps: d.plan });
+    const out = d.income * d.share, F = icon(ctx, "Flower Token");
+    const buyNow = d.plan.filter((r) => r.atDay < 1), later = d.plan.filter((r) => r.atDay >= 1).slice(0, buyNow.length ? 4 : 6);
+    const step = (r) => `<div class="v-plan-step"><span class="v-plan-ic">${itemIcon(ctx, r)}</span><div><b>${esc(r.name)}</b><small>${esc(r.boost)}</small></div>` +
+      `<span class="v-plan-num">${F}${fmtF(r.price)}</span><span class="v-plan-num v-plan-g">${signed(r.gain)}/day</span>${pay(r.payback, d.redYears)}<span class="v-dim">${when(r.atDay)}</span></div>`;
+    const b = typeof ctx.btc === "function" ? ctx.btc() : null;
+    let btc = "";
+    if (b && b.flower != null) {
+      const day = b.flower > 0 ? p.dayOf(b.flower) : 0;
+      btc = `<div class="v-kpi"><b>${day === 0 ? "done" : day == null ? "never" : dateOf(day, now)}</b><span>${b.flower > 0 ? `BTC investment back (₿ ${b.btc.toFixed(3)} = ${fmtF(b.flower)} FLOWER left)` : "BTC investment is back"}</span></div>`;
+    } else if (b) btc = `<div class="v-kpi"><b>…</b><span>BTC investment back: ${esc(b.error || b.loading || "")}</span></div>`;
+    const years = [1, 2, 5, 10, 100].map((y) => { const t = p.takenBy(y * YEAR), flat = d.income * y * YEAR;
+      return `<tr><td>${y} year${y > 1 ? "s" : ""}</td><td>${fmtF(p.rateAt(y * YEAR))}</td><td><b>${fmtF(t)}</b></td><td class="${t >= flat ? "v-plan-g" : "v-plan-r"}">${signed(t - flat)}</td></tr>`; }).join("");
+    return { html: `<div class="v-kpis">` +
+        `<div class="v-kpi"><b>${fmtF(d.income)}</b><span>FLOWER a day now</span></div>` +
+        `<div class="v-kpi"><b>${fmtF(out)}</b><span>a day to take out (${fmtF(out * 7)} a week)</span></div>` +
+        `<div class="v-kpi"><b>${fmtF(p.finalRate)}</b><span>a day once all is bought (${dateOf(p.doneDay, now)})</span></div>${btc}</div>` +
+      `<label class="v-plan-share">Take out <b>${Math.round(d.share * 100)} %</b><input type="range" min="0" max="100" step="5" value="${Math.round(d.share * 100)}" ` +
+        `oninput="this.previousElementSibling.textContent=this.value+' %'" onchange="_planSetShare(this.value)"> reinvest the rest</label>` +
+      `<div class="v-plan-two"><div><h4>${buyNow.length ? `Buy now <span class="v-dim">· you hold ${fmtF(d.balance)} FLOWER</span>` : "Buy next"}</h4>${buyNow.map(step).join("")}` +
+        (buyNow.length && later.length ? `<h4>Then</h4>` : "") + later.map(step).join("") + `</div>` +
+      `<div><h4>What comes out</h4><table class="w-table v-plan-years"><thead><tr><th>after</th><th>FLOWER/day</th><th>taken out</th><th>vs buying nothing</th></tr></thead><tbody>${years}</tbody></table>` +
+        `<div class="v-dim">At today's prices, selling costs included. "Buying nothing" = taking out all of today's income.</div></div></div>` };
+  },
+};
+
+// ── 🌾 a card per resource ──
+export const planCards = {
+  type: "plan-cards", title: "🌾 Resources", page: "plan", needs,
+  view({ plan: d } = {}, ctx = {}) {
+    if (!d) return { empty: "Working out the plan…" };
+    const main = d.cards.filter((c) => c.perDay != null).sort((a, b) => b.perDay - a.perDay);
+    const side = d.cards.filter((c) => c.perDay == null && (c.boosts || c.next)).sort((a, b) => b.boosts - a.boosts);
+    const max = Math.max(1, ...main.map((c) => Math.abs(c.perDay)));
+    const next = (c) => (!c.next ? `<div class="v-plan-next v-dim">nothing left to buy</div>`
+      : `<div class="v-plan-next"><span class="v-plan-ic">${itemIcon(ctx, c.next)}</span><div><b>${esc(c.next.name)}</b><small>${fmtF(c.next.price)} · ${signed(c.next.gain)}/day</small></div>${pay(c.next.payback, d.redYears)}</div>`);
+    const card = (c) => `<button type="button" class="v-plan-card${ctx.cat === c.id ? " on" : ""}" onclick="_planPick('${esc(c.id)}')">` +
+      `<div class="v-plan-top"><span class="v-plan-big">${catIcon(ctx, c.id)}</span><div><b>${esc(catLabel(c.id))}</b><small>${c.nodes ? `${c.nodes}×` : ""}${c.nodes && c.total ? " · " : ""}${c.total ? `${c.owned}/${c.total} boosts` : ""}</small></div>` +
+        (c.perDay != null ? `<div class="v-plan-day${c.perDay < 0 ? " v-plan-r" : ""}"><b>${fmtF(c.perDay)}</b><small>${c.perDay < 0 ? "cost a day" : "a day"}</small></div>` : c.boosts ? `<div class="v-plan-day"><b>${signed(c.boosts)}</b><small>boosts a day</small></div>` : "") + `</div>` +
+      (c.perDay != null ? `<div class="v-bar"><i class="${c.perDay < 0 ? "v-bad" : "v-ok"}" style="width:${Math.round(Math.abs(c.perDay) / max * 100)}%"></i></div>` : "") +
+      next(c) + `</button>`;
+    return { html: `<div class="v-plan-cards">${main.map(card).join("")}</div>` + (side.length ? `<h4>Other activities</h4><div class="v-plan-cards">${side.map(card).join("")}</div>` : "") };
+  },
+};
+
+// ── 📋 one table: what I have and what I could have ──
+export const planTable = {
+  type: "plan-table", title: "📋 What I have and what I could buy", page: "plan", needs,
+  // ctx: { icon, cat: a category id or "", show: "buy" | "have", all: every row }
+  view({ plan: d } = {}, ctx = {}) {
+    if (!d) return { empty: "Working out the plan…" };
+    const cat = ctx.cat || "", mine = (r) => !cat || r.cats.includes(cat), have = cat || ctx.show === "have", buy = cat || ctx.show !== "have";
+    const byPay = (a, b) => (a.payback ?? Infinity) - (b.payback ?? Infinity);
+    const up = groupRows(d.plan.filter(mine)).sort(byPay), upNames = new Set(up.map((r) => r.name));
+    const down = groupRows(d.below.filter(mine)).filter((r) => !upNames.has(r.name)).sort(byPay);
+    const got = (r) => (cat ? r.by[cat] || 0 : r.gain);   // on a resource: what the item adds there
+    const own = d.owned.filter(mine).sort((a, b) => got(b) - got(a)), idle = d.idle.filter(mine), all = cat || ctx.all;
+    const cut = (list, n) => (all ? list : list.slice(0, n));
+    const name = (r, sub) => `<td><div class="v-name"><span class="v-plan-ic">${itemIcon(ctx, r)}</span><div><b>${esc(nameOf(r))}</b>${r.times > 1 ? ` <span class="v-dim">×${r.times}</span>` : ""}<small title="${esc(clean(sub))}">${esc(clean(sub))}</small></div></div></td>`;
+    const buyRow = (cls) => (r) => `<tr class="${cls}">${name(r, r.boost)}<td>${fmtF(r.price)}${r.times > 1 ? `<small>the next one</small>` : ""}</td><td class="v-plan-g">${signed(r.gain)}</td>` +
+      `<td>${pay(r.payback, d.redYears)}${r.times > 1 && r.lastPay > r.payback * 1.05 ? `<small>the last: ${fmtPay(r.lastPay)}</small>` : ""}</td><td class="v-plan-when">${r.atDay == null ? "" : when(r.atDay)}</td></tr>`;
+    const head = (t, n, cls = "") => `<tr class="v-plan-sec ${cls}"><td colspan="5">${t}${n != null ? ` <span class="v-dim">${n}</span>` : ""}</td></tr>`;
+    let h = "";
+    const more = (n, what) => (n > 0 ? `<tr><td colspan="5"><button type="button" class="dash-toggle-btn" onclick="_planAll()">show ${n} more ${what}</button></td></tr>` : "");
+    if (have) {
+      const list = cut(own, 40);
+      h += head("✓ What I have", own.length) + list.map((r) => `<tr class="v-plan-have">${name(r, r.boost)}<td class="v-dim">${r.price ? fmtF(r.price) : "–"}</td><td>${got(r) ? signed(got(r)) : `<span class="v-dim">0</span>`}</td>` +
+        `<td colspan="2" class="v-dim">${got(r) ? "owned" : esc(r.reason || "adds nothing to what you farm now")}</td></tr>`).join("") + more(own.length - list.length, "you have");
+    }
+    if (buy) {
+      const a = cut(up, 25), b = cut(down, 12);
+      h += head("Worth buying", up.length) + (a.length ? a.map(buyRow("")).join("") : `<tr><td colspan="5" class="v-dim">Nothing here pays back within ${d.redYears} years.</td></tr>`) + more(up.length - a.length, `that pay back within ${d.redYears} years`);
+      if (b.length) h += `<tr class="v-plan-line"><td colspan="5"><span>${d.redYears} years — below this line only for fun</span></td></tr>` + b.map(buyRow("v-plan-below")).join("") + more(down.length - b.length, "below the line");
+      if (cat && idle.length) h += head("Only if you farm something else", idle.length) + idle.map((r) => `<tr class="v-plan-below">${name(r, r.boost)}<td>${fmtF(r.price)}</td><td>${signed(r.gain)}</td><td colspan="2" class="v-dim">${esc(r.reason)}</td></tr>`).join("");
+    }
+    const chip = (on, call, label) => `<button type="button" class="dash-toggle-btn${on ? " on" : ""}" onclick="${call}">${label}</button>`;
+    const bar = cat ? `<span class="v-plan-sel">${catIcon(ctx, cat)}<b>${esc(catLabel(cat))}</b></span>${chip(false, "_planPick('')", "✕ show everything")}`
+      : chip(ctx.show !== "have", "_planShow('buy')", "What to buy") + chip(ctx.show === "have", "_planShow('have')", "What I have") + `<span class="v-dim">or click a resource above</span>`;
+    return { html: `<div class="v-plan-chips">${bar}</div><div class="v-plan-scroll"><table class="w-table v-plan-table"><thead><tr><th>item</th><th>price</th><th>FLOWER/day</th><th>pays back in</th><th class="v-plan-when">when</th></tr></thead><tbody>${h}</tbody></table></div>` };
+  },
+};
+
+// ── ⭐ skills: what a point adds ──
+// The points a tier needs spent on the tree's tier 1 + 2 skills (the game's choseSkill.ts): tier 2 half of
+// the tier 1 skills, tier 3 one more than all of them. → how many are missing for this skill
+export function tierMissing(rows, r) {
+  if (!(r.tier > 1)) return 0;
+  const tree = rows.filter((x) => x.tree === r.tree), one = tree.filter((x) => x.tier === 1).map((x) => x.points).sort((a, b) => a - b);
+  const sum = (l) => l.reduce((t, x) => t + x, 0), used = sum(tree.filter((x) => x.has && x.tier !== 3).map((x) => x.points));
+  return Math.max(0, (r.tier === 2 ? sum(one.slice(0, Math.ceil(one.length / 2))) : sum(one) + 1) - used);
+}
+// A skill to take and the next level of one already taken compete for the same points.
+export function skillPicks(sk) {
+  const take = [], drop = [], zero = [];
+  for (const r of sk.rows || []) {
+    if (r.has && r.net < -1e-6) drop.push({ name: r.name, what: r.boost, tree: r.tree, tier: r.tier, points: r.points, net: r.net });
+    if (!r.has && r.net > 1e-6) take.push({ name: r.name, what: r.boost, tree: r.tree, tier: r.tier, points: r.points, net: r.net, per: r.net / r.points, locked: tierMissing(sk.rows, r) });
+    if (Math.abs(r.net) <= 1e-6) zero.push(r);
+  }
+  const ranks = Array.isArray(sk.ranks) ? sk.ranks : Object.entries(sk.ranks || {});
+  for (const [name, k] of ranks) {
+    const next = k.has && (k.rows || []).find((x) => x.lvl === k.nextLevel);
+    if (next && next.delta > 1e-6) take.push({ name, level: next.lvl, what: next.text, tree: k.skillTree, tier: k.tier, points: next.points, shards: next.shards, net: next.delta, per: next.delta / next.points });
+  }
+  take.sort((a, b) => b.per - a.per); drop.sort((a, b) => a.net - b.net);
+  return { take, drop, zero };
+}
+export const planSkills = {
+  type: "plan-skills", title: "⭐ Skills", page: "plan", needs,
+  view({ plan: d } = {}, ctx = {}) {
+    if (!d) return { empty: "Working out the plan…" };
+    const { take, drop, zero } = skillPicks(d.skills), max = Math.max(1e-9, ...take.map((r) => r.per));
+    if (!take.length && !drop.length && !zero.length) return { empty: "No skill data." };
+    const row = (r) => `<tr><td><div class="v-name"><span class="v-plan-ic">${icon(ctx, r.name)}</span><div><b>${esc(r.name)}${r.level ? ` · level ${r.level}` : ""}</b><small>${esc(r.what.replace(/^Level \d+: /, ""))}</small></div></div></td>` +
+      `<td>${esc(r.tree)} <span class="v-dim">T${r.tier}</span>${r.locked ? `<small>opens after ${r.locked} more point${r.locked > 1 ? "s" : ""} in ${esc(r.tree)}</small>` : ""}</td><td>${r.points}${r.shards ? `<small>+ ${r.shards} shard${r.shards > 1 ? "s" : ""}</small>` : ""}</td><td class="${r.net >= 0 ? "v-plan-g" : "v-plan-r"}">${signed(r.net)}</td>` +
+      `<td>${r.per ? `<b>${signed(r.per)}</b><div class="v-bar"><i class="v-ok" style="width:${Math.round(r.per / max * 100)}%"></i></div>` : ""}</td></tr>`;
+    const list = ctx.allSkills ? take : take.slice(0, 12);
+    return { html: `<div class="v-plan-chips"><b>${d.skills.freePts} free point${d.skills.freePts === 1 ? "" : "s"}</b><span class="v-dim">level ${esc(d.skills.level)} · the best use of a point first</span></div>` +
+      `<div class="v-plan-scroll"><table class="w-table v-plan-table"><thead><tr><th>skill</th><th>tree</th><th>points</th><th>FLOWER/day</th><th>per point</th></tr></thead><tbody>${list.map(row).join("")}` +
+      (drop.length ? `<tr class="v-plan-line"><td colspan="5"><span>you have these and they cost you FLOWER</span></td></tr>${drop.map(row).join("")}` : "") + `</tbody></table></div>` +
+      (take.length > list.length ? `<button type="button" class="dash-toggle-btn" onclick="_planAllSkills()">show ${take.length - list.length} more</button>` : "") +
+      (zero.length ? `<details><summary>${zero.length} skills add no FLOWER on your farm</summary><div class="v-dim">${zero.map((r) => `${esc(r.name)}${r.has ? " ✓" : ""}`).join(" · ")}</div></details>` : "") };
+  },
+};

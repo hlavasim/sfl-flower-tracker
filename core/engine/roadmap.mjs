@@ -2014,7 +2014,8 @@ function _setRoadmapState(rs) { roadmapState = rs; } // deviation 3: eff arrives
 
       // B. Buy new nodes with Sunstone (next 8 per resource; escalating cost).
       if (typeof NODE_PRICES !== "undefined") for (const [nk, np] of Object.entries(NODE_PRICES)) {
-        const cat = np.catId; const fk = RES_FARMKEY[cat]; if (!fk) continue; // mineable/tree nodes only
+        // mineable/tree nodes only; the PLAN page also buys crop plots and fruit patches
+        const cat = np.catId; if (!RES_FARMKEY[cat] && !(settings.planRule && (cat === "crops" || cat === "fruits"))) continue;
         /*
          * Escalation reads the game's own purchase counter, not a guess.
          *
@@ -2038,7 +2039,7 @@ function _setRoadmapState(rs) { roadmapState = rs; } // deviation 3: eff arrives
         // As deep as the NODES page looks (nodeAcq BUY_DEPTH): with obsidian at production cost
         // several purchases per type pay back well inside the horizon, and a cut at three stopped
         // the plan early for no reason. Each costs more than the last, so the plan stops by itself.
-        for (let i = 0; i < 8; i++) {
+        for (let i = 0; i < (settings.planRule ? 25 : 8); i++) {
           const nextSun = np.base + (purchased + i) * np.increase;
           out.push(mkItem("Buy " + np.label + " node", nextSun * sunstoneP, cat, marg, "+1 node \u00b7 " + nextSun + " Sunstone (" + (nextSun * 3) + " Obsidian)", nextSun * 3));
         }
@@ -2071,7 +2072,8 @@ function _setRoadmapState(rs) { roadmapState = rs; } // deviation 3: eff arrives
        * that matter most — free income belongs at the front of the order, not off it.
        */
       const skillCands = roadmapSkillCandidates(settings, byName, catBoostsW);
-      for (const sc of skillCands) { if (sc.floor <= maxP) econ.push(sc); }
+      // The PLAN page keeps skills in their own section: points come from levels, not from the wallet.
+      if (!settings.planRule) for (const sc of skillCands) { if (sc.floor <= maxP) econ.push(sc); }
       // Ascension expansions and upgrades, on the same terms.
       for (const ac of roadmapAscensionCandidates(settings)) { if (ac.floor <= maxP) econ.push(ac); }
       // Pigpen levels and cave tiers, on the same terms.
@@ -2199,6 +2201,8 @@ function _setRoadmapState(rs) { roadmapState = rs; } // deviation 3: eff arrives
       } } : {};
       const plan = planByWealth(econPos, {
         startIncome, withdrawPerDay, horizonDays: H, driftOverride: settings.nftDriftPerYear, resources,
+        // The PLAN page (core/sections/plan.mjs): by payback, up to its red line, a share taken out.
+        ...(settings.planRule || {}),
         // Under +10 % of its price by the horizon does not count as paying back (owner's rule).
         minReturn: 0.1,
         valueOf: (m) => roadmapItemValue(m.clone, catBoostsW, settings),
@@ -2215,7 +2219,7 @@ function _setRoadmapState(rs) { roadmapState = rs; } // deviation 3: eff arrives
       const timeline = [];
       for (const s of plan.steps) {
         const m = s.c, bm = Math.max(0, m.marginal || 0);
-        timeline.push({ name: m.name, type: m.type, boost: m.boost, floor: m.floor, marginal: bm, roi: bm > 0 ? m.floor / bm : Infinity, atDay: s.atDay, rateAfter: s.rate, kind: "econ", horizonGain: s.horizonGain, resale: s.resale, bundle: s.bundle, ...itemFields(m) });
+        timeline.push({ name: m.name, type: m.type, boost: m.boost, floor: m.floor, marginal: bm, roi: bm > 0 ? m.floor / bm : Infinity, atDay: s.atDay, rateAfter: s.rate, kind: "econ", horizonGain: s.horizonGain, resale: s.resale, bundle: s.bundle, payback: s.payback, gainThen: s.gain, swept: s.swept, cats: m.clone.categories, ...itemFields(m) });
       }
       let rate = plan.steps.length ? plan.steps[plan.steps.length - 1].rate : (startIncome > 0 ? startIncome : 0);
       let cumDays = plan.days;
@@ -2248,10 +2252,10 @@ function _setRoadmapState(rs) { roadmapState = rs; } // deviation 3: eff arrives
       const rest = [];
       for (const x of plan.left) {
         const m = x.c, bm = Math.max(0, m.marginal || 0);
-        rest.push({ name: m.name, type: m.type, boost: m.boost, floor: m.floor, value: bm, roi: bm > 0 ? m.floor / bm : Infinity, status: "beyond", horizonGain: x.horizonGain, ...itemFields(m) });
+        rest.push({ name: m.name, type: m.type, boost: m.boost, floor: m.floor, value: bm, roi: bm > 0 ? m.floor / bm : Infinity, status: "beyond", horizonGain: x.horizonGain, gainThen: x.gain, cats: m.clone.categories, ...itemFields(m) });
       }
       rest.sort((a, b) => a.roi - b.roi);
-      const conditional = situational.map((m) => ({ name: m.name, type: m.type, boost: m.boost, floor: m.floor, value: m.sitValue, roi: m.sitValue > 0 ? m.floor / m.sitValue : Infinity, status: "conditional", reason: m.sitReason }));
+      const conditional = situational.map((m) => ({ name: m.name, type: m.type, boost: m.boost, floor: m.floor, value: m.sitValue, roi: m.sitValue > 0 ? m.floor / m.sitValue : Infinity, status: "conditional", reason: m.sitReason, cats: m.clone.categories }));
       conditional.sort((a, b) => a.roi - b.roi);
       /*
        * Outside the plan a chain still has to read in ladder order (you cannot take a skill's

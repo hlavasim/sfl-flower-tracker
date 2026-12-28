@@ -10,6 +10,7 @@ import { buildRoadmapSection } from "../core/sections/roadmap.mjs";
 import { buildAscensionSection } from "../core/sections/ascension.mjs";
 import { buildWishlistSection } from "../core/sections/wishlist.mjs";
 import { buildCookingSection as _cookingForAscension } from "../core/sections/cooking.mjs";
+import { buildPlanSection, planRule } from "../core/sections/plan.mjs";
 import { buildBudsSection } from "../core/sections/buds.mjs";
 import { buildPetsSection } from "../core/sections/pets.mjs";
 import { buildTicketsSection, buildTicketHistory, measuredActivity, pastChapterPace } from "../core/sections/tickets.mjs";
@@ -480,7 +481,8 @@ async function _handler(req, res) {
     // posted farm-history snapshots + current production + the buy-path simulation.
     // buildPowerSection runs first to set the shared power/roadmap context (boost items,
     // capacity, rates) — its own payload is discarded, only the context matters here.
-    else if (section === "roadmap") {
+    // `plan` (the PLAN page) = the same inputs with the payback rule, shaped with section=power.
+    else if (section === "roadmap" || section === "plan") {
       const [nftResult, exchange] = await Promise.all([fetchNfts(), fetchExchange()]);
       if (!nftResult.ok) return res.status(502).json({ error: `nfts fetch failed: ${nftResult.status}` });
       let roadmapSettings = {};
@@ -524,7 +526,10 @@ async function _handler(req, res) {
       // Listed buds' floors ({ "<id>": floor }), POSTed by the page like the wishlist's: the
       // marketplace DB is not readable from here. The buy path offers the best of them.
       const rmBudFloors = (input.budFloors && typeof input.budFloors === "object") ? input.budFloors : {};
-      data = buildRoadmapSection(rmSnaps, { roadmapSettings, farm, p2p, ascension: rmAsc, scenarios: rmScen, budFloors: rmBudFloors });
+      const share = Math.min(1, Math.max(0, req.query.share == null ? 0.5 : Number(req.query.share) / 100 || 0));
+      const rule = section === "plan" ? planRule(share, parseFloat(farm.balance) || 0) : null;
+      data = buildRoadmapSection(rmSnaps, { roadmapSettings, farm, p2p, ascension: rmAsc, scenarios: rmScen, budFloors: rmBudFloors, planRule: rule });
+      if (rule) data = buildPlanSection(data, rmPower, farm, share);
     }
     // `ascension`: the prestige-loop calculator (replaces the external cockpit that
     // read /api/power-summary): costs/levels/crystals from the game-formula port,
