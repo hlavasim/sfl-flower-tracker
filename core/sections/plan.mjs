@@ -8,9 +8,10 @@ export const RED_LINE_YEARS = 5;
 export const planRule = (share, startCash = 0, leveling = 0) => ({ leveling, withdrawShare: share, maxPaybackDays: RED_LINE_YEARS * 365, byPayback: true, startCash });
 
 export function buildPlanSection(rm, power, farm, share, leveling = null) {
-  const income = rm.startIncome, byCat = {};
+  // the lava pits' daily bill is in the price of the nodes it builds, not in the income: no part of the cards' sum
+  const income = rm.startIncome, byCat = {}, lava = -(((rm.currentProd.inputs || []).find((b) => b.cat === "obsidian") || {}).sfl || 0);
   for (const b of rm.currentProd.breakdown) byCat[b.cat] = b.sfl;
-  for (const b of rm.currentProd.inputs || []) byCat[b.cat] = b.sfl;
+  for (const b of rm.currentProd.inputs || []) if (b.cat !== "obsidian") byCat[b.cat] = b.sfl;
   const row = (r, extra) => ({ name: r.name, type: r.type, boost: r.boost || "", price: r.floor, cats: r.cats || [], ...extra });
   // above the line: the plan, in buying order; a bundle is paid back as a whole
   const plan = rm.sim.timeline.filter((t) => t.kind === "econ").map((t, i) => row(t, { n: i + 1, gain: t.gainThen, today: t.marginal,
@@ -33,11 +34,11 @@ export function buildPlanSection(rm, power, farm, share, leveling = null) {
       reason: parts.length ? "" : b.noValueReason || "" });
   }
   owned.sort((a, b) => b.gain - a.gain);
-  const cats = new Set([...Object.keys(byCat), ...plan.flatMap((r) => r.cats), ...below.flatMap((r) => r.cats), ...owned.filter((r) => r.gain).flatMap((r) => r.cats)]);
+  const cats = new Set([...Object.keys(byCat), ...(lava > 0 ? ["obsidian"] : []), ...plan.flatMap((r) => r.cats), ...below.flatMap((r) => r.cats), ...owned.filter((r) => r.gain).flatMap((r) => r.cats)]);
   const cards = [...cats].map((id) => {
     const def = POWER_CATEGORIES[id] || {}, mine = (r) => r.cats.includes(id);
     let nodes = 0; try { nodes = getCapacityCount(id, power.capacity) || 0; } catch { /* no node count */ }
-    return { id, main: !!def.quantifiable || id === "pets", nodes, perDay: byCat[id] ?? null, boosts: owned.filter(mine).reduce((t, r) => t + (r.by[id] || 0), 0),
+    return { id, main: !!def.quantifiable || id === "pets", nodes, perDay: byCat[id] ?? null, ...(id === "obsidian" && lava > 0 ? { inNodes: lava } : {}), boosts: owned.filter(mine).reduce((t, r) => t + (r.by[id] || 0), 0),
       owned: (count[id] || {}).owned || 0, total: (count[id] || {}).total || 0,
       next: plan.find(mine) || below.find(mine) || null };
   });

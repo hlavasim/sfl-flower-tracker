@@ -192,24 +192,31 @@ function agedRows(ctx) {
  * made from (that fish could be eaten as it is), less its salt. The count scales from the measured
  * one by the speed and the Ager batch the state has against the farm's own — but nobody ages MORE
  * of a fish whose salt costs more than its XP. ctx.sflPerXP prices BOOSTED XP, so the fish's base
- * XP takes the farm's fish boosts first (ctx.fishXpBoost, cooking.mjs).
+ * XP takes the farm's fish boosts first (ctx.fishXpBoost, cooking.mjs). With a leveling budget the
+ * XP a state adds is worth the food it saves, dearest first (ctx.xpCost), not the dearest one's price for all.
  */
 function agingNet(ctx, st) {
   const rows = agedRows(ctx);
   if (!rows.length || !(ctx.sflPerXP > 0)) return 0;
+  const cur = sideState(ctx), share = eatenShare(ctx, rows, primeChance(ctx, cur)), day = agingDay(ctx, st, rows);
+  if (!ctx.xpCost) return (day.xp * ctx.sflPerXP - day.salt) * share;
+  return -ctx.xpCost(Math.max(0, ctx.xpEaten - (day.xp - agingDay(ctx, cur, rows).xp) * share)) - day.salt * share;
+}
+/** The XP the aged fish add over the raw ones and the FLOWER of their salt, a day. */
+function agingDay(ctx, st, rows) {
   const cur = sideState(ctx);
   const scale = (agingSpeed(ctx, st) / agingSpeed(ctx, cur)) * (agerMult(st) / agerMult(cur));
   const c = primeChance(ctx, st), astro = on(st, "Astrolabe") ? 1.05 : 1;
   const saltP = (ctx.prices || {})["Salt"] || 0;
   const saltMult = on(st, "Surfer Hair") ? 0.5 : 1;
-  let v = 0;
+  const d = { xp: 0, salt: 0 };
   for (const r of rows) {
     const max = getAgingMaxXP(r.base), prime = Math.floor(max * PRIME_XP);
-    const xp = ((1 - c) * max + c * prime) * astro - r.base;
-    const net = xp * (ctx.fishXpBoost || 1) * ctx.sflPerXP - getAgingSaltCost(r.base) * saltMult * saltP;
-    v += r.perDay * (net > 0 ? scale : Math.min(1, scale)) * net;
+    const xp = (((1 - c) * max + c * prime) * astro - r.base) * (ctx.fishXpBoost || 1), salt = getAgingSaltCost(r.base) * saltMult * saltP;
+    const n = r.perDay * (xp * ctx.sflPerXP > salt ? scale : Math.min(1, scale));
+    d.xp += n * xp; d.salt += n * salt;
   }
-  return v * eatenShare(ctx, rows, primeChance(ctx, cur));
+  return d;
 }
 /** With a leveling budget (ctx.xpEaten, XP a day): the part of the aged fish it eats — the rest is stock. */
 function eatenShare(ctx, rows, c) {
@@ -329,7 +336,8 @@ function powerSkillNet(name) {
  * experience) with every multiplier it HAS. What was eaten sets how much of it each boost touches:
  * the weekly "<Food> Fed" counters (ctx.activity.fed), or the farm's lifetime ones when the history
  * has none. An XP is worth what the farm's cheapest XP recipe pays for one (ctx.sflPerXP — the
- * skill-point price).
+ * skill-point price). PLAN has a leveling budget instead: a boost is worth what the same XP a day
+ * then costs less (ctx.xpCost), as in its leveling table.
  */
 const XP_ALL = { "Observatory": 1.05, "Golden Spatula": 1.1, "Pan": 1.25, "Blossombeard": 1.1 };
 const MUNCHING = [0.05, 0.075, 0.1];
@@ -385,7 +393,8 @@ function xpNet(ctx, st) {
   if (!(x > 0) || !(ctx.sflPerXP > 0)) return 0;
   const vip = !!(ctx.farm && dashHasVipAccess(ctx.farm));
   const mix = foodMix(ctx), total = (s) => mix.reduce((t, f) => t + f.n * foodXp(f, s, vip), 0);
-  return x * (total(st) / total(sideState(ctx))) * ctx.sflPerXP;
+  const ratio = total(st) / total(sideState(ctx));
+  return ctx.xpCost ? -ctx.xpCost(x / ratio) : x * ratio * ctx.sflPerXP;
 }
 
 /* ── COMPOST (startComposter.ts, harvest.ts:460) ───────────────────────────────────────── */

@@ -82,3 +82,10 @@ test("buildPlanSection: plan above the line, slower items below, owned items per
   assert.deepEqual([iron.perDay, iron.owned, iron.total, iron.next.name], [40, 1, 2, "Buy Iron node"]);
   assert.equal(d.cards.find((c) => c.id === "oil").perDay, -5);
 });
+
+test("the cards add up to the income: the Obsidian bill is in the node prices, a note on its card", () => {
+  const rm = { startIncome: 35, currentProd: { breakdown: [{ cat: "iron", sfl: 40 }], inputs: [{ cat: "oil", sfl: -5 }, { cat: "obsidian", sfl: -20 }] }, sim: { timeline: [], ranked: [] } };
+  const d = buildPlanSection(rm, { capacity: {}, boostItems: [] }, { balance: "0" }, 0.5);
+  assert.equal(d.cards.reduce((t, c) => t + (c.perDay || 0), 0), d.earned);
+  assert.deepEqual([d.cards.find((c) => c.id === "obsidian").perDay, d.cards.find((c) => c.id === "obsidian").inNodes], [null, 20]);
+});

@@ -65,6 +65,10 @@ export function groupRows(rows) {
   return [...by.values()];
 }
 
+// income not scaled to what the farm really harvests: say so ("" when it is measured)
+export const unmeasured = (d, again = "") => (d.inputsFailed ? `<div class="v-plan-note v-plan-r">⚠️ The farm's history could not be loaded, so the income is too high: it counts every harvest as done on time. ${again}</div>`
+  : d.effUnmeasured ? `<div class="v-plan-note">⚠️ No recorded harvests of this farm yet, so the income counts every harvest as done on time. The real one is lower.</div>` : "");
+
 // ── 💰 the money ──
 export const planMoney = {
   type: "plan-money", title: "💰 Money", page: "plan", needs, levelingAt,
@@ -93,7 +97,7 @@ export const planMoney = {
     const T = icon(ctx, "Flower Token"), short = (v) => (Math.abs(v) >= 1e6 ? `${fmtF(v / 1e6)}M` : fmtF(v)), YS = [1, 2, 5, 10, 100], over = YS.some((y) => p.spareBy(y * YEAR) > 0.5);
     const years = YS.map((y) => { const t = p.takenBy(y * YEAR), sp = p.spareBy(y * YEAR), flat = d.income * y * YEAR;
       return `<tr><td>${y} year${y > 1 ? "s" : ""}</td><td>${fmtF(p.rateAt(y * YEAR))}</td><td><b>${short(t)}</b></td>${over ? `<td>${sp > 0.5 ? short(sp) : "–"}</td>` : ""}<td class="${t + sp >= flat ? "v-plan-g" : "v-plan-r"}">${t + sp >= flat ? "+" : "−"}${short(Math.abs(t + sp - flat))}</td></tr>`; }).join("");
-    return { html: `<div class="v-kpis">` +
+    return { html: unmeasured(d, `<button type="button" class="w-link" onclick="_wRefresh()">try again</button>`) + `<div class="v-kpis">` +
         `<div class="v-kpi"><b>${amt(ctx, earned)}</b><span>FLOWER a day now${L ? `, ${amt(ctx, lvl)} of it for leveling` : ""}</span></div>` +
         `<div class="v-kpi"><b>${amt(ctx, out)}</b><span>a day to take out (${amt(ctx, out * 7)} a week)</span></div>` +
         `<div class="v-kpi${dim}"><b>${amt(ctx, p.finalRate)}</b><span>a day once all is bought (${dateOf(p.doneDay, now)})</span></div>${btc}</div>` +
@@ -117,7 +121,7 @@ export const planCards = {
   view({ plan: d } = {}, ctx = {}) {
     if (!d) return { empty: "Working out the plan…" };
     const main = d.cards.filter((c) => c.perDay != null).sort((a, b) => b.perDay - a.perDay);
-    const side = d.cards.filter((c) => c.perDay == null && (c.boosts || c.next)).sort((a, b) => b.boosts - a.boosts);
+    const side = d.cards.filter((c) => c.perDay == null && (c.boosts || c.next || c.inNodes)).sort((a, b) => b.boosts - a.boosts);
     const max = Math.max(1, ...main.map((c) => Math.abs(c.perDay)));
     const next = (c) => (!c.next ? `<div class="v-plan-next v-dim">nothing left to buy</div>`
       : `<div class="v-plan-next"><span class="v-plan-ic">${itemIcon(ctx, c.next)}</span><div><b>${esc(c.next.name)}</b><small>${amt(ctx, c.next.price)} · ${gain(ctx, c.next.gain)}/day</small></div>${pay(c.next.payback, d.redYears)}</div>`);
@@ -125,7 +129,7 @@ export const planCards = {
       `<div class="v-plan-top"><span class="v-plan-big">${catIcon(ctx, c.id)}</span><div><b>${esc(catLabel(c.id))}</b><small>${c.nodes ? `${c.nodes}×` : ""}${c.nodes && c.total ? " · " : ""}${c.total ? `${c.owned}/${c.total} boosts` : ""}</small></div>` +
         (c.perDay != null ? `<div class="v-plan-day${c.perDay < 0 ? " v-plan-r" : ""}"><b>${amt(ctx, c.perDay)}</b><small>${c.perDay < 0 ? "cost a day" : "a day"}</small></div>` : c.boosts ? `<div class="v-plan-day"><b>${gain(ctx, c.boosts)}</b><small>boosts a day</small></div>` : "") + `</div>` +
       (c.perDay != null ? `<div class="v-bar"><i class="${c.perDay < 0 ? "v-bad" : "v-ok"}" style="width:${Math.round(Math.abs(c.perDay) / max * 100)}%"></i></div>` : "") +
-      next(c) + `</button>`;
+      (c.inNodes ? `<div class="v-dim">costs ${amt(ctx, c.inNodes)} a day, counted in the node prices</div>` : "") + next(c) + `</button>`;
     return { html: `<div class="v-plan-cards">${main.map(card).join("")}</div>` + (side.length ? `<h4>Other activities</h4><div class="v-plan-cards">${side.map(card).join("")}</div>` : "") };
   },
 };

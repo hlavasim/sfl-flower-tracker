@@ -32,7 +32,9 @@ async function loadRoadmap({ farm, section, share, leveling }, { json, get }) {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ snapshots: h.data || [], budFloors: b.data || {}, weeks: w.data || [] }),
   });
-  return body.data || null;
+  if (section !== "plan") return body.data || null;
+  // inputsFailed: worked out without the farm's records, so at full pace instead of the measured one
+  return body.data ? { ...body.data, inputsFailed: [h, w].some((r) => r.status === "error" && !r.data) } : null;
 }
 
 export const RESOURCES = {
@@ -176,9 +178,8 @@ export const RESOURCES = {
     load: async ({ farm }, { json }) => {
       const day = (ms) => new Date(ms).toISOString().slice(0, 10);
       const now = Date.now();
-      let d;
-      try { d = await json(`/api/farm-history?farm=${enc(farm)}&from=${day(now - 7 * 86400000)}&to=${day(now + 86400000)}&limit=2000&slim=h`); }
-      catch { return []; }
+      // a failure stays an error (asked again next time): kept as "no history" it passed for a farm at full pace
+      const d = await json(`/api/farm-history?farm=${enc(farm)}&from=${day(now - 7 * 86400000)}&to=${day(now + 86400000)}&limit=2000&slim=h`);
       return (d.snapshots || []).map((sn) => ({ captured_at: sn.captured_at,
         diff: Object.fromEntries(Object.entries(sn.diff || {}).filter(([k]) => k.startsWith("_h."))) }));
     },

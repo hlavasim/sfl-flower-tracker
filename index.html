@@ -6427,7 +6427,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v8.03</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v8.04</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6455,6 +6455,11 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v8.04", items: [
+          { t: "fix", text: "<b>PLAN: no more silently inflated income.</b> When the farm's history did not load, the plan counted every harvest as done on time (248 a day instead of 175) for up to 10 minutes and said nothing. It now says so with a <b>try again</b>, and the failure is not remembered." },
+          { t: "fix", text: "<b>PLAN: XP items are worth the food they save</b>, as in the leveling table. With a bigger leveling budget all their XP was priced as the dearest food (Pan +35 a day instead of about 10 at a budget of 40), which also brought the BTC date too close." },
+          { t: "fix", text: "<b>PLAN: the resource cards add up to the income.</b> The lava pits' Obsidian bill is already in the node prices, so its card shows it as a note, not as a daily cost." },
+        ]},
         { ver: "v8.03", items: [
           { t: "fix", text: "<b>PLAN: the BTC date follows the slider.</b> Money kept for buying that finds nothing to buy (the list is bought, or it waits for Obsidian) was silently counted as taken out, so the date stayed the same at any share. Now only your share counts; the rest is its own <b>left over</b> column, and the BTC tile also says when it would be back if you took that out too." },
           { t: "new", text: "<b>The game's FLOWER token next to amounts</b> on PLAN, HOME and every panel, instead of the 🌸 emoji or a bare number." },
@@ -17388,7 +17393,7 @@
       const W = (type) => __widgets.renderPage(type, { data: { plan: _planLast }, ctx, fresh: entry ? __widgets.freshOf([entry]) : undefined });
       app.innerHTML = head + W("plan-money") + (_planLast ? W("plan-cards") + `<div id="plan-table">${W("plan-table")}</div>` + W("plan-leveling") + W("plan-skills") +
         `<details class="w-frame pixel-panel"><summary>How it is counted</summary><div class="v-dim"><p>Your measured activity, the seasons averaged over the year, today's prices, selling fee off. ` +
-        `Items are bought in the order that pays back fastest, each with the money the farm has earned by then. A node costs the Obsidian your lava pits make it for; when only Obsidian is missing, the money left over is taken out.</p>` +
+        `Items are bought in the order that pays back fastest, each with the money the farm has earned by then. A node costs the Obsidian your lava pits make it for; when only Obsidian is missing, the money not needed is shown as left over.</p>` +
         `<p>Only what pays back within ${_planLast.redYears} years is planned. The rest stays under the red line with its payback, so you can still see what a purchase for fun would do.</p>` +
         `<p>FLOWER for leveling comes off the income first and buys the cheapest food first. An item that gives XP is worth only what it saves on that food, so with 0 for leveling it is worth 0.</p>` +
         `<p>What you farm and the cost basis are set on <button type="button" class="w-link" onclick="navigateTo('roadmap')">ROADMAP</button>; both pages use the same settings.</p></div></details>` : "");

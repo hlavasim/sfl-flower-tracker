@@ -90,6 +90,7 @@ export function buildXpBudget(farm, inputs, budget = null) {
       payback: p.price > 0 && saves > 0 ? p.price / saves : null, ...(it.kind === "skill" ? { points: pointCost(farm, it) } : {}) });
   }
   better.sort((a, b) => b.dXp - a.dXp);
-  return { budget: want, now, auto: budget == null, max, spent: s.spent, xpPerDay: s.xp, marginal: s.marginal, eat: s.eat,
+  // costOf(xp): FLOWER a day for that much XP, for the planner (a function: it stays off the answer)
+  return { costOf: (xp) => costOfXp(sources, xp), budget: want, now, auto: budget == null, max, spent: s.spent, xpPerDay: s.xp, marginal: s.marginal, eat: s.eat,
     cheapest: sources.slice(0, Math.max(12, s.eat.length + 2)), needXp, days: needXp <= 0 ? 0 : s.xp > 0 ? needXp / s.xp : null, better, none };
 }

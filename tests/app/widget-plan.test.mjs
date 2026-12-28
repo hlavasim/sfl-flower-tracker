@@ -167,3 +167,16 @@ test("the BTC date follows the share; the left-over money has its own date; amou
   assert.doesNotMatch(at(1), /if you also take out/);
   assert.match(at(0.5), /<b>\[Flower Token\]100</);
 });
+
+test("an income that was not measured says so, on PLAN and HOME; the Obsidian card notes its bill", () => {
+  for (const w of [planMoney, homeMoney]) {
+    assert.match(w.view({ plan: { ...plan, effUnmeasured: true, inputsFailed: true } }, {}).html, /history could not be loaded[\s\S]*try again/);
+    assert.match(w.view({ plan: { ...plan, effUnmeasured: true } }, {}).html, /No recorded harvests/);
+    assert.doesNotMatch(w.view({ plan }, {}).html, /⚠️/);
+  }
+  const failed = { plan: { ...plan, inputsFailed: true } };
+  assert.match(planMoney.view(failed, {}).html, /_wRefresh\(\)/);
+  assert.doesNotMatch(homeMoney.view(failed, {}).html, /_wRefresh/, "HOME has no page refresh, only the panel's own");
+  const { html } = planCards.view({ plan: { ...plan, cards: [{ id: "obsidian", nodes: 2, perDay: null, inNodes: 20, boosts: 0, owned: 0, total: 0, next: null }] } }, {});
+  assert.match(html, /costs 20\.0 a day, counted in the node prices/);
+});

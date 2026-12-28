@@ -250,3 +250,17 @@ test("the 7-day farm history is fetched once and shared by ROADMAP, ASCENSION an
   const asc = f.calls.find((c) => c.url.includes("section=ascension"));
   assert.deepStrictEqual(JSON.parse(asc.body).snapshots, [{ captured_at: "t", diff: { "_h.crops": 1 } }]);
 });
+
+test("PLAN without the farm's history says so, and the failure is not remembered: the next get asks again", async () => {
+  let down = true;
+  const f = async (url) => {
+    if (url.includes("/api/farm-history?farm=") && down) return { ok: false, status: 503, json: async () => ({}) };
+    const d = url.includes("/api/farm-history?farm=") ? { snapshots: [{ captured_at: "t", diff: { "_h.crops": 1 } }] } : url.includes("ticket-weeks") ? { weeks: [] } : url.includes("budfloors") ? { items: [] } : { data: { income: 1 } };
+    return { ok: true, status: 200, json: async () => d };
+  };
+  const s = createStore({ fetch: f }), q = { res: "plan", farm: "7", share: 50 };
+  assert.strictEqual((await s.get(q)).data.inputsFailed, true);
+  assert.strictEqual((await s.get({ res: "roadmapHistory", farm: "7" })).status, "error");
+  down = false;
+  assert.strictEqual((await s.get(q, { force: true })).data.inputsFailed, false);
+});

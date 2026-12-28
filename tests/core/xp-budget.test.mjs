@@ -53,3 +53,17 @@ test("aged fish the budget does not eat adds nothing: Astrolabe is worth less on
 });
 
 test("the plan rule carries the leveling money", () => assert.equal(planRule(0.5, 0, 7).leveling, 7));
+
+test("PLAN values an XP item at the food it saves, dearest first, not at the dearest food's price for every XP", () => {
+  // 150 XP a day for 3 FLOWER: 100 at 0.01, 50 at 0.04
+  const ctx = { farm, prices: {}, isActive: () => false, coinsPerSFL: 1000, sflPerXP: 0.04, xpEaten: 150, xpCost: (xp) => costOfXp(S, xp), activity: { fed: { "Mashed Potato": 1 } } };
+  const pan = sideValue("Pan", ctx).perDay;
+  assert.ok(Math.abs(pan - (3 - costOfXp(S, 150 / 1.25))) < 1e-9, `${pan}`);
+  // a flat price has nothing dearer to save first: aged fish keep their value
+  const aged = { ...ctx, sflPerXP: 4e-5, xpEaten: 1e6, fishXpBoost: 2, activity: { aged: { "Hammerhead shark": 10 }, prime: {}, racks: {}, fed: {}, composters: {} } };
+  const flat = sideValue("Astrolabe", { ...aged, xpCost: (xp) => xp * 4e-5 }).perDay, old = sideValue("Astrolabe", { ...aged, xpCost: null }).perDay;
+  assert.ok(old > 0 && Math.abs(flat - old) < old * 0.06, `${flat} ${old}`);
+  const b = buildXpBudget(farm, inputs, 5);
+  assert.ok(Math.abs(b.costOf(b.xpPerDay) - b.spent) < 1e-6);
+  assert.ok(!("costOf" in JSON.parse(JSON.stringify(b))));
+});
