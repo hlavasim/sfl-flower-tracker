@@ -81,6 +81,7 @@ test("ticket-weeks picks the week's last snapshot by time first, and builds the 
   assert.match(pick[1], /SELECT DISTINCT ON \(date_trunc\('week', captured_at\)\) id FROM farm_snapshots WHERE farm_id = \$1/);
   assert.doesNotMatch(pick[1], /game_data/, "the pick never touches game_data");
   assert.match(sql, /WHERE id IN \(SELECT id FROM pick\)/);
+  assert.match(sql, /'Rod Casted'/, "measuredActivity reads the casts a day");
 });
 
 test("the day-last reduction gives the calendar exactly what every change gives it", () => {

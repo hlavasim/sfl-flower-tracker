@@ -83,6 +83,12 @@ test("buildPlanSection: plan above the line, slower items below, owned items per
   assert.equal(d.cards.find((c) => c.id === "oil").perDay, -5);
 });
 
+test("an owned item that adds nothing says why", () => {
+  const rm = { startIncome: 1, currentProd: { breakdown: [], inputs: [] }, sim: { timeline: [], ranked: [] } };
+  const power = { capacity: {}, boostValues: { fishing: { Nautilus: { synergy: 0, zeroReason: "more reels a day" } } }, boostItems: [{ name: "Nautilus", type: "Collectible", has: true, categories: ["fishing"] }] };
+  assert.equal(buildPlanSection(rm, power, { balance: "0" }, 0.5).owned[0].reason, "more reels a day");
+});
+
 test("the cards add up to the income: the Obsidian bill is in the node prices, a note on its card", () => {
   const rm = { startIncome: 35, currentProd: { breakdown: [{ cat: "iron", sfl: 40 }], inputs: [{ cat: "oil", sfl: -5 }, { cat: "obsidian", sfl: -20 }] }, sim: { timeline: [], ranked: [] } };
   const d = buildPlanSection(rm, { capacity: {}, boostItems: [] }, { balance: "0" }, 0.5);

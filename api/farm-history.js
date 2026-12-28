@@ -637,7 +637,7 @@ export default async function handler(req, res) {
                   'dailyRewards', game_data->'dailyRewards',
                   'farmActivity', (SELECT jsonb_object_agg(k, v) FROM jsonb_each(game_data->'farmActivity') t(k, v)
                                     WHERE k LIKE '% Collected' OR k LIKE '% Spiced' OR k LIKE '% Fermented' OR k LIKE '% Fed'
-                                       OR k IN ('Salt Harvested', 'Salt Rake Crafted', 'Potion Mixed',
+                                       OR k IN ('Salt Harvested', 'Salt Rake Crafted', 'Potion Mixed', 'Rod Casted',
                                                 'Celestine Harvested', 'Lunara Harvested', 'Duskberry Harvested')),
                   'potionHouse', jsonb_build_object('history', game_data->'potionHouse'->'history'),
                   'collectibles', ${pick("->'collectibles'")},

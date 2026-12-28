@@ -448,14 +448,14 @@ export function buildPowerSection(farm, p2p, nftData, exchange, settings = {}) {
     totalBoostedSfl += boostedSfl;
     catSummaries[catId] = { baseSfl, boostedSfl, delta: boostedSfl - baseSfl, product, boostedUnitsPerDay, animalBreakdown, costPerDay: totalCatCost, baseCostPerDay: totalCatBaseCost, costSavings: totalCatBaseCost - totalCatCost, costDetails };
     /*
-     * Fishing has no price basis: "Fish" is a placeholder product — fish are not on the p2p
-     * feed and the catch is a random species mix per bait, so there is no single FLOWER value
-     * to multiply by. It is flagged UNVALUED instead of reading as a real 0/day, and every
+     * Fishing has no price basis: "Fish" is a placeholder product — fish cannot be sold, and the
+     * catch is a random species mix per bait, so there is no single FLOWER value to multiply by.
+     * (What more fish a cast saves is the side model fishNet, core/engine/side-values.mjs.) It is flagged UNVALUED instead of reading as a real 0/day, and every
      * fishing boost inherits the flag below.
      */
     if (catId === "fishing" && !(p2pPrices[getPriceProduct(catId, product)] > 0)) {
       catSummaries[catId].unvalued = true;
-      catSummaries[catId].unvaluedReason = "fish have no marketplace price (catch is a random species mix)";
+      catSummaries[catId].unvaluedReason = "fish cannot be sold";
     }
   }
   // The oil the greenhouse burns was already paid for as the oil category's drilling (see
@@ -600,7 +600,7 @@ export function buildPowerSection(farm, p2p, nftData, exchange, settings = {}) {
     if (b.name === "Petal Blessed") return "flowers cannot be sold — a flower has no FLOWER price";
     if (b.name === "Grease Lightning") return "refills the wells sooner, but every drill still costs its tool and Oil cannot be sold";
     if (b.requires && !b.requiresActive) return `works only with ${b.requires} placed`;
-    if (catId === "fishing") return "fish have no market price — the LEVELING page values fishing items by the XP they bring";
+    if (catId === "fishing" && effs.some((e) => e.type === "daily_flat")) return "more reels a day — each costs a rod and a worm, and a fish is worth no more than that; the LEVELING page has the XP";
     if (catId === "flowers") return "flowers cannot be sold — a flower has no FLOWER price";
     if (catId === "obsidian" && effs.some((e) => /^speed/.test(e.type))) return "only lights the pits faster: each Obsidian costs the same fuel and cannot be sold";
     if (effs.some((e) => /^feed_reduction$|^free_feed$/.test(e.type)) && (capacity.goldenAnimals || {})[ANIMAL_CAT_MAP[catId]]) return `your ${what} already eat for free`;

@@ -91,6 +91,15 @@ test("last chapter's items trade now: priced from the feed row with their market
   assert.equal(rice.priceUnknown, false);
 });
 
+test("Dumbo Octopus and Master Chef's Cleaver: nameless in the feed, priced by their id", () => {
+  const withRows = { collectibles: [...nfts.collectibles, { id: 3031, floor: "300", lastSalePrice: "271" }], wearables: [...nfts.wearables, { id: 500, floor: "2319" }] };
+  const out = buildPowerSection(baseFarm, p2p, withRows, null, {}), dumbo = item(out, "Dumbo Octopus");
+  assert.equal(dumbo.floor, 300);
+  assert.ok(dumbo.categories.includes("fishing"));
+  assert.ok(out.nftData.collectibles.some((x) => x.name === "Dumbo Octopus"), "a candidate for the buy path");
+  assert.equal(item(out, "Master Chef's Cleaver").floor, 2319);
+});
+
 test("the roadmap's candidate list gets the priced chapter items and never an unpriced one", () => {
   const out = buildPowerSection(baseFarm, p2p, nfts, null, { roadmapSettings: { ticketValueSfl: 0.05 } });
   const names = [...out.nftData.collectibles, ...out.nftData.wearables].map((x) => x.name);

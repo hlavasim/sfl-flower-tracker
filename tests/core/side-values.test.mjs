@@ -130,3 +130,23 @@ test("paw aura: the food is free, so a pet is worth feeding whatever it asks for
   near(paw(100), 8 * 0.01, "energy worth a lot: saves what the 8 Potatoes cost");
   assert.ok(paw(0.0001) < 0.001, "energy worth nothing: free food is worth nothing");
 });
+
+test("more fish per cast is worth the casts it saves: fish cannot be sold", () => {
+  // Rod 3 Wood + 1 Stone; an unpriced worm would hide the point, so its share is read off the Ancient Rod case.
+  const prices = { Wood: 0.01, Stone: 0.02, Sunflower: 0.001, Pumpkin: 0.001, Carrot: 0.001, Potato: 0.001 };
+  const farm = { bumpkin: { skills: {} }, fishing: { dailyAttempts: { "2026-12-26": 75 } }, farmActivity: { "Anchovy Caught": 30, "Tuna Caught": 10 } };
+  const c = (over) => ctx({ farm, prices, coinsFree: true, ...over });
+  const day = sideValue("Walrus", c(), null).perDay / 0.5;             // 1 → 2 fish a cast: half the casts
+  assert.ok(day >= 75 * 0.05, `at least the rods: ${day}`);
+  near(sideValue("Dumbo Octopus", c(), null).perDay, day * (1 - 1 / 1.2), "20 % chance of +1");
+  near(sideValue("Trident", c(), null).perDay, day * (1 - 1 / 1.2), "20 % chance of +1");
+  near(sideValue("Sunflower Rod", c(), null).perDay, day * (1 - 1 / 1.1), "10 % chance of +1");
+  near(sideValue("Super Star", c(), null).perDay, day * 0.5 / 4, "one season of four, whatever the season now");
+  near(sideValue("Super Star", c({ farm: { ...farm, season: { season: "winter" } } }), null).perDay, day * 0.5 / 4, "in season too");
+  near(sideValue("Alba", c(), null).perDay, day * (30 / 40) * (1 - 1 / 1.5), "basic fish only — 3 of 4 caught");
+  near(sideValue("Fishy Roll", c(), 1).perDay, 0, "no advanced fish caught");
+  near(sideValue("Walrus", c({ isActive: (n) => n === "Walrus" }), null).perDay, day, "owned: twice the casts without it");
+  near(sideValue("Walrus", c({ activity: { casts: 15 } }), null).perDay, day * 0.5 * 15 / 75, "measured casts win over the last day's");
+  near(sideValue("Walrus", c({ activity: { casts: null } }), null).perDay, day * 0.5, "no counter in the records: the last day's");
+  near(sideValue("Walrus", c({ activity: { casts: 0 } }), null).perDay, 0, "does not fish");
+});

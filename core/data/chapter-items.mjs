@@ -58,11 +58,13 @@ export const CHAPTER_BOOST_ITEMS = [
   { name: "Ascended Cow", type: "Collectible", source: "market", id: 3034, chapter: "Ascension Age", boost: "-2.5% Cow Sleep Time" },
   { name: "Ruins Flower", type: "Collectible", source: "market", id: 3036, chapter: "Ascension Age", boost: "+0.05 Honey from full beehives" },
   { name: "Salt Bottle Onesie", type: "Wearable", source: "market", id: 578, chapter: "Ascension Age", boost: "+1 Spice Rack output" },
+  { name: "Dumbo Octopus", type: "Collectible", source: "market", id: 3031, chapter: "Ascension Age", boost: "20% Chance +1 Fish" },
   // Ascension Age items with no release entry (withdrawables.ts) — they never trade.
   { name: "Ascension Monument", type: "Collectible", source: "reward", chapter: "Ascension Age", boost: "-20% Expansion Time" },
   // Tradeable, but the feed row has no name. Halves every power-skill cooldown (skillUsed.ts
   // getSkillCooldown), valued as the extra uses of the power skills the farm has.
   { name: "Luna's Crescent", type: "Wearable", source: "market", id: 499, chapter: null, powerCooldownMult: 0.5, boost: "-50% power skill cooldowns" },
+  { name: "Master Chef's Cleaver", type: "Wearable", source: "market", id: 500, chapter: null, boost: "-15% Cooking Time\n10% Chance +1 Food" },
   // Rewards that never trade
   { name: "Trident", type: "Wearable", source: "reward", chapter: null, boost: "20% Chance +1 Fish" },
   { name: "Sunflower Rod", type: "Wearable", source: "reward", chapter: null, boost: "10% Chance +1 Fish" },

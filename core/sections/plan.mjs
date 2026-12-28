@@ -31,7 +31,7 @@ export function buildPlanSection(rm, power, farm, share, leveling = null) {
     if (!has || b.type === "Skill") continue;
     const parts = (b.categories || []).map((c) => [c, ((vals[c] || {})[b.name] || {}).synergy || 0]).filter(([, v]) => Math.abs(v) > 1e-6);
     owned.push({ name: b.name, type: b.type, boost: b.boost || "", price: b.floor || 0, cats: b.categories || [], gain: parts.reduce((t, [, v]) => t + v, 0), by: Object.fromEntries(parts),
-      reason: parts.length ? "" : b.noValueReason || "" });
+      reason: parts.length ? "" : b.noValueReason || (b.categories || []).map((c) => ((vals[c] || {})[b.name] || {}).zeroReason).find(Boolean) || "" });
   }
   owned.sort((a, b) => b.gain - a.gain);
   const cats = new Set([...Object.keys(byCat), ...(lava > 0 ? ["obsidian"] : []), ...plan.flatMap((r) => r.cats), ...below.flatMap((r) => r.cats), ...owned.filter((r) => r.gain).flatMap((r) => r.cats)]);

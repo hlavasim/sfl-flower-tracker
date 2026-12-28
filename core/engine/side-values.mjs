@@ -22,7 +22,8 @@ import { PET_NAME_SPECIES, petLevel, petDailyCalc, petNetPerDay, buildPetFeeding
 import { fertiliserValue } from "./compost.mjs";
 import { oilRigMaterials } from "./power-helpers.mjs";
 import { dashHasVipAccess } from "./gifts-deliveries.mjs";
-import { itemProductionCost, computeRodCostSFL } from "./item-value.mjs";
+import { itemProductionCost, computeRodCostSFL, computeBaitCostSFL } from "./item-value.mjs";
+import { BAIT_WORM_YIELD, FISH_TIER_MAP } from "../data/fishing.mjs";
 import { computeFishYieldPerCast } from "./cooking-cost.mjs";
 import { findCollectible } from "../derive/items.mjs";
 
@@ -466,8 +467,42 @@ export function reelsPerDay(farm) {
   const last = Object.keys(d).sort().pop();
   return last ? +d[last] || 0 : 0;
 }
+/** Casts a day: measured from the weekly records when they carry the counter, else the last fished day's. */
+const castsPerDay = (ctx) => (ctx.activity && ctx.activity.casts != null ? ctx.activity.casts : reelsPerDay(ctx.farm));
+/** What one cast burns: the rod (none with Ancient Rod) and the worm the farm fishes with. */
+function castCost(ctx, st) {
+  const rod = on(st, "Ancient Rod") ? 0 : computeRodCostSFL(ctx.prices || {}, ctx.coinsFree ? 0 : ctx.coinsPerSFL || 0, sideState(ctx).skills);
+  const bait = (((ctx.farm || {}).fishing || {}).wharf || {}).bait;
+  return rod + computeBaitCostSFL(BAIT_WORM_YIELD[bait] ? bait : "Earthworm", ctx.prices || {});
+}
+/*
+ * More fish per cast (Walrus, Alba, the seasonal four, the Fishy skills…). Fish cannot be sold, so an
+ * extra fish is worth the cast it saves: the same catch a day with fewer rods and worms. A seasonal
+ * item counts for its quarter of the year; the tiers are weighted by what the farm has caught.
+ */
+const FISH_SEASON = { "Pink Dolphin": "spring", "Jellyfish": "summer", "Poseidon": "autumn", "Super Star": "winter" };
+const FISHY = { basic: ["Fishy Chance", [0.1, 0.125, 0.15]], advanced: ["Fishy Roll", [0.1, 0.125, 0.15]], expert: ["Fishy Gamble", [0.2, 0.25, 0.3]] };
+function fishPerCast(st, tier, season) {
+  const [skill, ranks] = FISHY[tier];
+  let y = 1 + (on(st, "Walrus") ? 1 : 0) + (on(st, "Dumbo Octopus") ? 0.2 : 0) + (on(st, "Trident") ? 0.2 : 0) + (on(st, "Sunflower Rod") ? 0.1 : 0)
+    + (tier === "basic" && on(st, "Alba") ? 0.5 : 0) + (lvl(st, skill) ? rank(ranks, lvl(st, skill)) : 0);
+  for (const [item, s] of Object.entries(FISH_SEASON)) if (s === season && on(st, item)) y += 1;
+  return y;
+}
+function fishNet(ctx, st) {
+  const casts = castsPerDay(ctx), cost = castCost(ctx, st), cur = sideState(ctx);
+  if (!(casts > 0) || !(cost > 0)) return 0;
+  const act = (ctx.farm && ctx.farm.farmActivity) || {}, caught = { basic: 0, advanced: 0, expert: 0 };
+  for (const [fish, tier] of Object.entries(FISH_TIER_MAP)) if (tier in caught) caught[tier] += +act[`${GAME_FISH_SPELLING[fish] || fish} Caught`] || 0;
+  const total = caught.basic + caught.advanced + caught.expert;
+  let need = 0;   // casts for the same fish, as a share of today's
+  for (const [tier, n] of Object.entries(caught)) for (const s of Object.values(FISH_SEASON)) {
+    need += (total > 0 ? n / total : 1 / 3) / 4 * (fishPerCast(cur, tier, s) / fishPerCast(st, tier, s));
+  }
+  return -casts * cost * need;
+}
 function reelsNet(ctx, st) {
-  const reels = reelsPerDay(ctx.farm);
+  const reels = castsPerDay(ctx);
   // castRod.ts: no rod is used with Ancient Rod.
   const rod = on(st, "Ancient Rod") ? 0 : computeRodCostSFL(ctx.prices || {}, ctx.coinsFree ? 0 : ctx.coinsPerSFL || 0, sideState(ctx).skills);
   // Shrimp Onesie: +1 fish on every 15th reel (item text) — an average caught fish, eaten.
@@ -920,6 +955,8 @@ export const SIDE_MODELS = {
   "Walrus Onesie": { cat: "petcare", net: petCareNet },
   "Ancient Rod": { cat: "reels", net: reelsNet },
   "Shrimp Onesie": { cat: "reels", net: reelsNet },
+  ...Object.fromEntries(["Walrus", "Dumbo Octopus", "Trident", "Sunflower Rod", "Alba", ...Object.keys(FISH_SEASON)].map((n) => [n, { cat: "reels", net: fishNet }])),
+  ...Object.fromEntries(Object.values(FISHY).map(([n]) => [n, { cat: "reels", net: fishNet, skill: true, maxLevel: 3 }])),
   "Ancient Shovel": { cat: "digging", net: diggingNet },
   "Crab Trap": { cat: "digging", net: diggingNet },
   "Camel": { cat: "digging", net: diggingNet },

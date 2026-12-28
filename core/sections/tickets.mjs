@@ -603,6 +603,8 @@ export function measuredActivity(weeks, spanWeeks = 4) {
   return {
     days: +days.toFixed(2), from: first.wk, to: last.wk,
     xpPerDay: xp0 > 0 && xp1 > 0 ? Math.max(0, xp1 - xp0) / days : null,
+    // null = the records do not carry the counter (0 would read as "never fishes")
+    casts: a0["Rod Casted"] != null && a1["Rod Casted"] != null ? d("Rod Casted") : null,
     saltHarvests: d("Salt Harvested"), potionGames: Math.max(0, games(last.farm) - games(first.farm)) / days,
     aged, prime, racks, fed, composters,
     fullMoon: { Celestine: d("Celestine Harvested"), Lunara: d("Lunara Harvested"), Duskberry: d("Duskberry Harvested") },
