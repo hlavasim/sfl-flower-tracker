@@ -604,7 +604,7 @@ export function buildPowerSection(farm, p2p, nftData, exchange, settings = {}) {
     if (catId === "obsidian" && effs.some((e) => /^speed/.test(e.type))) return "only lights the pits faster: each Obsidian costs the same fuel and cannot be sold";
     if (effs.some((e) => /^feed_reduction$|^free_feed$/.test(e.type)) && (capacity.goldenAnimals || {})[ANIMAL_CAT_MAP[catId]]) return `your ${what} already eat for free`;
     if (coinsFreeNow && (effs.some((e) => /^(cost_reduction|seed_cost_pct)$/.test(e.type)) || ["Cheap Rakes", "Alchemist Apron"].includes(b.name))) return "saves coins only, and you have enough of them (coins count as free)";
-    if (def.side && !settings.activity && ["aging", "xp"].includes(catId)) return "needs the farm history (tracked farms only)";
+    if (def.side && !settings.activity && ["aging", "xp", "compost"].includes(catId)) return "needs the farm history (tracked farms only)";
     if (effs.length && effs.every((e) => e.type === "qualitative")) return noValueReason(b.name, [catId]);
     return "adds nothing with your current setup and prices";
   };

@@ -19,7 +19,7 @@ import {
   RES_FARMKEY, gameResYield, gameResBoostedBase, applyBoosts, miningToolsPerDay, calcToolCostPerDay,
   getCycleSec, getCapacityCount, getDefaultProduct, isAnimalCat, POWER_CATEGORIES,
   getCount, findCollectible, isWearableEquipped,
-  getEffectsForCategory, TOOL_TO_CAT, SKILL_POINTS_PER_TIER, getBaseYield,
+  getEffectsForCategory, TOOL_TO_CAT, SKILL_POINTS_PER_TIER, getBaseYield, CROP_TIERS,
 } from "./power-helpers.mjs";
 import {
   unitToSfl, calcSeedCostPerDay, calcAnimalFeedCost, calcSicknessCost,
@@ -1059,6 +1059,16 @@ function _setRoadmapState(rs) { roadmapState = rs; } // deviation 3: eff arrives
         // Fish / crustaceans the market does not price, for the pigs' Slop (built on first use).
         get feedPrices() { return feedPrices || (feedPrices = slopFeedPrices(farm, ctxPrices, ctxCoins)); },
         coinsFree: roadmapCoinsFree(settings), activity: powerState.sideActivity || null, sflPerXP, xpBoost, fishXpBoost: farm ? fishXpBoost(farm) : 1, animalHarvests, machineNet,
+        // Oil drills a day at the measured pace (Oil Rig) and the best medium / advanced crop's
+        // price × harvests a day of one plot (Gnome) — built on first use.
+        get oilDrills() { try { return miningToolsPerDay("oil", powerState.capacity, farm, roadmapOwnedEffects("oil")) * roadmapInputEff("oil", settings); } catch (e) { return 0; } },
+        get bestCropPerPlot() {
+          const own = roadmapOwnedEffects("crops");
+          return Math.max(0, ...Object.keys(CROP_GROW_DATA).filter((c) => !CROP_TIERS.basic.includes(c)).map((c) => {
+            const cyc = applyBoosts("crops", c, powerState.capacity, own, farm).effectiveCycle;
+            return cyc > 0 ? (ctxPrices[c] || 0) * (86400 / cyc) : 0;
+          }));
+        },
         // A category's net with extra effects minus without (power skills' extra cycles), on the
         // owned setup — the roadmap's own category engine, so costs come with it.
         catGain: (cat, effects) => {

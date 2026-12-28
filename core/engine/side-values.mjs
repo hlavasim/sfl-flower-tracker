@@ -16,9 +16,13 @@
  * measuredActivity in core/sections/tickets.mjs), else the theoretical rate the nodes allow.
  */
 
-import { FISH_BASE_XP, GAME_FISH_SPELLING, getAgingSaltCost, getAgingMaxXP } from "../data/cooking.mjs";
+import { FISH_BASE_XP, GAME_FISH_SPELLING, getAgingSaltCost, getAgingMaxXP, COOKING_RECIPES_DATA, COOKING_INGREDIENTS, PRIME_AGED_FISH_XP, FISH_COOKABLE_NAMES, COOKABLE_CAKES } from "../data/cooking.mjs";
+import { COMPOST_RECIPES, TREASURE_SELL_PRICES } from "../data/crafting.mjs";
+import { PET_NAME_SPECIES, petLevel, petDailyCalc, buildPetFeedingTable } from "./pets.mjs";
+import { fertiliserValue } from "./compost.mjs";
+import { oilRigMaterials } from "./power-helpers.mjs";
 import { dashHasVipAccess } from "./gifts-deliveries.mjs";
-import { itemProductionCost } from "./item-value.mjs";
+import { itemProductionCost, computeRodCostSFL } from "./item-value.mjs";
 import { computeFishYieldPerCast } from "./cooking-cost.mjs";
 import { findCollectible } from "../derive/items.mjs";
 
@@ -316,26 +320,182 @@ function powerSkillNet(name) {
 
 /*
  * The XP the farm gains a day is measured (ctx.activity.xpPerDay, the weekly snapshots' bumpkin
- * experience) with every multiplier it HAS; an item worth ×m adds (m − 1) of the unboosted XP,
- * i.e. X × (m − 1) when it is missing and X × (1 − 1/m) when it is there. An XP is worth what the
- * farm's cheapest XP recipe pays for one (ctx.sflPerXP — the skill-point price). Only the boosts on
- * ALL food are here: the per-food ones (cakes, fish, deli…) need the food mix, which the snapshots
- * no longer carry (bumpkin.activity is empty).
+ * experience) with every multiplier it HAS. What was eaten sets how much of it each boost touches:
+ * the weekly "<Food> Fed" counters (ctx.activity.fed), or the farm's lifetime ones when the history
+ * has none. An XP is worth what the farm's cheapest XP recipe pays for one (ctx.sflPerXP — the
+ * skill-point price).
  */
-// Giant Truffle is ×1.3 on non-fish food (×1.6 on Smoothie Shack / Deli food, not counted).
-const XP_ITEMS = { "Observatory": 1.05, "Golden Spatula": 1.1, "Pan": 1.25, "Giant Truffle": 1.3 };
+const XP_ALL = { "Observatory": 1.05, "Golden Spatula": 1.1, "Pan": 1.25, "Blossombeard": 1.1 };
 const MUNCHING = [0.05, 0.075, 0.1];
-function xpMult(st) {
-  let m = 1;
-  for (const [n, f] of Object.entries(XP_ITEMS)) if (on(st, n)) m *= f;
+const XP_FOOD_SKILLS = {                             // bumpkinSkills.ts SKILL_RANKS
+  "Fishy Feast": [0.2, 0.25, 0.3], "Juicy Boost": [0.1, 0.2, 0.3],
+  "Drive-Through Deli": [0.15, 0.2, 0.25], "Buzzworthy Treats": [0.1, 0.2, 0.3],
+};
+const BASE_FISH = new Map(Object.entries(FISH_BASE_XP).map(([n, xp]) => [GAME_FISH_SPELLING[n] || n, xp]));
+const COOKABLE_FISH = new Set(FISH_COOKABLE_NAMES), CAKES = new Set([...COOKABLE_CAKES, "Pirate Cake"]);
+/** What the XP boosts look at on one food; null for a name that is not a food ("Chicken Fed"). */
+function foodKind(name) {
+  const aged = /^(Prime )?Aged /.test(name);
+  const plain = name.replace(/^(Prime )?Aged /, ""), fish = BASE_FISH.get(plain);
+  if (fish) {
+    const r = COOKING_RECIPES_DATA[name];
+    return { xp: name === plain ? fish : PRIME_AGED_FISH_XP[name] || (r && r.xp) || getAgingMaxXP(fish), fish: true, aged };
+  }
+  const r = COOKING_RECIPES_DATA[name];
+  const xp = r ? r.xp : name === "Pirate Cake" ? 3000 : 0;
+  if (!(xp > 0)) return null;
+  return { xp, fish: COOKABLE_FISH.has(name), aged: false, building: r && r.building, honey: !!(r && r.usesHoney),
+    cheese: !!(COOKING_INGREDIENTS[name] && (COOKING_INGREDIENTS[name]["Cheese"] || COOKING_INGREDIENTS[name]["Blue Cheese"] || COOKING_INGREDIENTS[name]["Honey Cheddar"])),
+    cake: CAKES.has(name), carrots: name === "Fermented Carrots" };
+}
+/** The foods eaten: [{ n, ...kind }]. One plain food when nothing is known. */
+export function foodMix(ctx) {
+  const read = (o) => Object.entries(o || {}).map(([k, n]) => ({ n: +n || 0, ...foodKind(k) })).filter((f) => f.n > 0 && f.xp > 0);
+  const recent = read(ctx.activity && ctx.activity.fed);
+  if (recent.length) return recent;
+  const life = {};
+  for (const [k, v] of Object.entries((ctx.farm && ctx.farm.farmActivity) || {})) if (k.endsWith(" Fed")) life[k.slice(0, -4)] = v;
+  const all = read(life);
+  return all.length ? all : [{ n: 1, xp: 1 }];
+}
+/** One food's XP with the state's boosts (getFoodExpBoost: they multiply, Swiss Whiskers adds 500 last). */
+function foodXp(f, st, vip) {
+  let m = vip ? 1.1 : 1;
+  for (const [n, x] of Object.entries(XP_ALL)) if (on(st, n)) m *= x;
   if (lvl(st, "Munching Mastery")) m *= 1 + rank(MUNCHING, lvl(st, "Munching Mastery"));
-  return m;
+  const skill = (n, applies) => { if (applies && lvl(st, n)) m *= 1 + rank(XP_FOOD_SKILLS[n], lvl(st, n)); };
+  skill("Fishy Feast", f.fish); skill("Juicy Boost", f.building === "Smoothie Shack");
+  skill("Drive-Through Deli", f.building === "Deli"); skill("Buzzworthy Treats", f.honey);
+  if (f.fish && on(st, "Skill Shrimpy")) m *= 1.2;
+  if (f.fish && on(st, "Luminous Anglerfish Topper")) m *= 1.5;
+  if (f.aged && on(st, "Astrolabe")) m *= 1.05;
+  if (f.cake && on(st, "Grain Grinder")) m *= 1.2;
+  if (f.carrots && on(st, "Hungry Hare")) m *= 2;
+  if (!f.fish && on(st, "Giant Truffle")) m *= f.building === "Smoothie Shack" || f.building === "Deli" ? 1.6 : 1.3;
+  return f.xp * m + (f.cheese && on(st, "Swiss Whiskers") ? 500 : 0);
 }
 function xpNet(ctx, st) {
   const x = ctx.activity && ctx.activity.xpPerDay;
   if (!(x > 0) || !(ctx.sflPerXP > 0)) return 0;
-  const unboosted = x / xpMult(sideState(ctx));
-  return unboosted * xpMult(st) * ctx.sflPerXP;
+  const vip = !!(ctx.farm && dashHasVipAccess(ctx.farm));
+  const mix = foodMix(ctx), total = (s) => mix.reduce((t, f) => t + f.n * foodXp(f, s, vip), 0);
+  return x * (total(st) / total(sideState(ctx))) * ctx.sflPerXP;
+}
+
+/* ── COMPOST (startComposter.ts, harvest.ts:460) ───────────────────────────────────────── */
+
+/*
+ * The batches a day are measured ("<composter> Collected"); a shorter time makes more of them. The
+ * skills' own values are in compost.mjs — here only the items: Straw House (base ×3, time ×0.9),
+ * Turd Topper (+1), Soil Krabby (time ×0.9), Knowledge Crab (Sprout Mix gives +0.2 more).
+ */
+function compostNet(ctx, st) {
+  const batches = (ctx.activity && ctx.activity.composters) || {};
+  const season = ((ctx.farm && ctx.farm.season) || {}).season;
+  const time = (s) => (on(s, "Straw House") ? 0.9 : 1) * (on(s, "Soil Krabby") ? 0.9 : 1);
+  const faster = time(sideState(ctx)) / time(st);
+  let net = 0;
+  for (const [name, perDay] of Object.entries(batches)) {
+    const r = COMPOST_RECIPES[name];
+    if (!r || !(perDay > 0)) continue;
+    const [item, base] = Object.entries(r.outputs)[0];
+    const fv = fertiliserValue(item, { ...ctx.farm, collectibles: {}, home: {}, interior: {} }, ctx.prices || {});
+    const each = ((fv && fv.value) || 0) * (item === "Sprout Mix" && on(st, "Knowledge Crab") ? 2 : 1);
+    const extra = composterSkillExtra(st, name);
+    const qty = base * (on(st, "Straw House") ? 3 : 1) + extra + (on(st, "Turd Topper") ? 1 : 0);
+    const inputs = (r.inputs && (r.inputs[season] || Object.values(r.inputs)[0])) || {};
+    const cost = Object.entries(inputs).reduce((t, [k, q]) => t + ((ctx.prices || {})[k] || 0) * q, 0);
+    // A batch that loses is not run more often because it could be.
+    const each1 = qty * each - cost;
+    net += perDay * (each1 > 0 ? faster : 1) * each1;
+  }
+  return net;
+}
+const COMPOST_EXTRA = { "Compost Bin": ["Efficient Bin", [5, 7, 9]], "Turbo Composter": ["Turbo Charged", [5, 7, 9]], "Premium Composter": ["Premium Worms", [10, 15, 20]] };
+function composterSkillExtra(st, name) {
+  const [skill, ranks] = COMPOST_EXTRA[name] || [];
+  return (skill && lvl(st, skill) ? rank(ranks, lvl(st, skill)) : 0) + (lvl(st, "Composting Revamp") ? rank([5, 8, 10], lvl(st, "Composting Revamp")) : 0);
+}
+
+/* ── PET CARE (events/pets/feedPet.ts) ─────────────────────────────────────────────────── */
+
+/*
+ * Every pet is asked for its foods once a day. A food is worth giving when the energy it brings
+ * (at what the pet's best fetch pays) beats its cost. Paw Aura makes the food free (:261); Walrus
+ * Onesie adds 5 energy a request (:92).
+ */
+function petCareNet(ctx, st) {
+  const pets = (ctx.farm && ctx.farm.pets) || {}, prices = ctx.prices || {};
+  const free = on(st, "Paw Aura"), walrusOnesie = on(st, "Walrus Onesie");
+  const seen = new Map();
+  const cost = (food) => {
+    if (!seen.has(food)) { const r = itemProductionCost(food, prices, ctx.coinsFree ? 0 : ctx.coinsPerSFL || 0, sideState(ctx).skills); seen.set(food, r ? r.price : null); }
+    return seen.get(food);
+  };
+  let net = 0;
+  const add = (raw, base) => {
+    const pet = { ...base, level: petLevel(raw.experience || 0), foods: (raw.requests && raw.requests.food) || [] };
+    const day = petDailyCalc(pet, prices, 1, false, { walrusOnesie });
+    const perEnergy = day.dailyEnergy > 0 ? day.dailySfl / day.dailyEnergy : 0;
+    for (const r of buildPetFeedingTable(pet, cost, { walrusOnesie })) {
+      if (!free && r.price == null) continue;      // cost unknown: no claim about it
+      if (free && cost(r.food) == null) continue;
+      net += Math.max(0, r.energy * perEnergy - (free ? 0 : r.price));
+    }
+  };
+  for (const [name, p] of Object.entries(pets.common || {})) add(p, { petType: PET_NAME_SPECIES[name], isNft: false });
+  for (const p of Object.values(pets.nfts || {})) add(p, { petType: p.traits && p.traits.type, aura: p.traits && p.traits.aura, isNft: true });
+  return net;
+}
+
+/* ── FISHING EXTRAS and DIGGING — at the last fished / dug day's pace ──────────────────── */
+
+/** Reels of the last day the farm fished (fishing.dailyAttempts). */
+export function reelsPerDay(farm) {
+  const d = ((farm && farm.fishing) || {}).dailyAttempts || {};
+  const last = Object.keys(d).sort().pop();
+  return last ? +d[last] || 0 : 0;
+}
+function reelsNet(ctx, st) {
+  const reels = reelsPerDay(ctx.farm);
+  // castRod.ts: no rod is used with Ancient Rod.
+  const rod = on(st, "Ancient Rod") ? 0 : computeRodCostSFL(ctx.prices || {}, ctx.coinsFree ? 0 : ctx.coinsPerSFL || 0, sideState(ctx).skills);
+  // Shrimp Onesie: +1 fish on every 15th reel (item text) — an average caught fish, eaten.
+  let fish = 0;
+  if (on(st, "Shrimp Onesie")) {
+    let n = 0, xp = 0;
+    const act = (ctx.farm && ctx.farm.farmActivity) || {};
+    for (const [f, x] of BASE_FISH) { const c = +act[`${f} Caught`] || 0; n += c; xp += c * x; }
+    if (n > 0) fish = (reels / 15) * (xp / n) * (ctx.fishXpBoost || 1) * (ctx.sflPerXP || 0);
+  }
+  return fish - reels * rod;
+}
+function diggingNet(ctx, st) {
+  const holes = ((((ctx.farm || {}).desert || {}).digging || {}).grid || []).flat().filter(Boolean);
+  const digs = holes.length;
+  if (!digs) return 0;
+  let coins = 0;
+  for (const h of holes) for (const [k, q] of Object.entries(h.items || {})) coins += (TREASURE_SELL_PRICES[k] || 0) * q;
+  const perCoin = ctx.coinsFree || !(ctx.coinsPerSFL > 0) ? 0 : 1 / ctx.coinsPerSFL;
+  const shovel = bundleCost(ctx, SAND_SHOVEL);
+  // Item texts: Pot of Luck 1 dig in 3 gives another treasure, Crab Trap +1 Crab a dig. Camel sells at +30 % (treasureSold.ts).
+  const bag = coins * (on(st, "Pot of Luck") ? 1 + 1 / 3 : 1) + (on(st, "Crab Trap") ? digs * TREASURE_SELL_PRICES["Crab"] : 0);
+  const sell = 1 + (on(st, "Camel") ? 0.3 : 0) + (on(st, "Treasure Map") ? 0.2 : 0);
+  return bag * sell * perCoin - (on(st, "Ancient Shovel") || !isFinite(shovel) ? 0 : digs * shovel);
+}
+
+/* ── OTHER EXTRAS ──────────────────────────────────────────────────────────────────────── */
+
+/** Oil Rig (types/oilDrill.ts): the drill's Leather becomes 20 / 15 / 10 Wool. Nothing with Infernal Drill. */
+function oilRigNet(ctx, st) {
+  if (!(ctx.oilDrills > 0) || on(st, "Infernal Drill")) return 0;
+  const mats = { Leather: 10 };
+  const c = bundleCost(ctx, lvl(st, "Oil Rig") ? oilRigMaterials(mats, lvl(st, "Oil Rig")) : mats);
+  return isFinite(c) ? -ctx.oilDrills * c : 0;
+}
+/** Gnome (harvest.ts:784-838): +10 of a medium or advanced crop on the one plot below, between Cobalt and Clementine. */
+function gnomeNet(ctx, st) {
+  return on(st, "Gnome") && on(st, "Cobalt") && on(st, "Clementine") ? 10 * (ctx.bestCropPerPlot || 0) : 0;
 }
 
 /* ── PIGS and the CAVE (Cave Dwellers; game source 2026-11-02) ─────────────────────────── */
@@ -629,7 +789,8 @@ export function caveBatch(ctx, st, recipe, mudValue) {
   const pr = ctx.prices || {};
   const bloom = cs(st, "Mushroom Bloom", 0), nest = recipe === "Beetle" ? cs(st, "Beetle Nest", 0) : 0;
   const mushT = r.mush + bloom, beetleT = r.beetle + nest, mudT = Math.max(0, CAVE_TILES - mushT - beetleT);
-  const mushrooms = mushT * (1 + cs(st, "Fungal Harvest", 0));
+  // lib/mushrooms.ts: Mushroom House and Hat count on the Cave's mushroom tiles too, added to Fungal Harvest.
+  const mushrooms = mushT * (1 + cs(st, "Fungal Harvest", 0) + (on(st, "Mushroom House") ? 0.2 : 0) + (on(st, "Mushroom Hat") ? 0.1 : 0));
   const beetles = beetleT * (1 + cs(st, "Twin Beetles", 0) + vipBeetleBonus(ctx.farm, ctx.now));
   const odds = BEETLE_ODDS[lvl(st, "Rare Breeds") ? Math.min(3, lvl(st, "Rare Breeds")) : 0];
   const beetleXp = Object.entries(odds).reduce((t, [b, p]) => t + (p / 100) * BEETLE_XP[b], 0);
@@ -737,7 +898,25 @@ export const SIDE_MODELS = {
   "Golden Spatula": { cat: "xp", net: xpNet },
   "Pan": { cat: "xp", net: xpNet },
   "Munching Mastery": { cat: "xp", net: xpNet, skill: true, maxLevel: 3 },
-  "Giant Truffle": { cat: "xp", net: xpNet },
+  ...Object.fromEntries(["Giant Truffle", "Blossombeard", "Luminous Anglerfish Topper", "Grain Grinder", "Skill Shrimpy", "Hungry Hare", "Swiss Whiskers"].map((n) => [n, { cat: "xp", net: xpNet }])),
+  ...Object.fromEntries(Object.keys(XP_FOOD_SKILLS).map((n) => [n, { cat: "xp", net: xpNet, skill: true, maxLevel: 3 }])),
+  // compost, pets, fishing and digging — each at the farm's own pace
+  "Straw House": { cat: "compost", net: compostNet },
+  "Turd Topper": { cat: "compost", net: compostNet },
+  "Soil Krabby": { cat: "compost", net: compostNet },
+  "Knowledge Crab": { cat: "compost", net: compostNet },
+  "Paw Aura": { cat: "petcare", net: petCareNet },
+  "Walrus Onesie": { cat: "petcare", net: petCareNet },
+  "Ancient Rod": { cat: "reels", net: reelsNet },
+  "Shrimp Onesie": { cat: "reels", net: reelsNet },
+  "Ancient Shovel": { cat: "digging", net: diggingNet },
+  "Crab Trap": { cat: "digging", net: diggingNet },
+  "Camel": { cat: "digging", net: diggingNet },
+  "Pot of Luck": { cat: "digging", net: diggingNet },
+  "Oil Rig": { cat: "extras", net: oilRigNet, skill: true, maxLevel: 3 },
+  "Gnome": { cat: "extras", net: gnomeNet },
+  "Mushroom House": { cat: "cave", net: caveNet },
+  "Mushroom Hat": { cat: "cave", net: caveNet },
   // pigs — Truffles less feed, on the farm's own pigs
   "Truffle Yield": { cat: "pigs", net: pigsNet, skill: true, maxLevel: 3 },
   "Swill Savvy": { cat: "pigs", net: pigsNet, skill: true, maxLevel: 3 },
@@ -756,29 +935,37 @@ export const SIDE_MODELS = {
  * list) so nothing goes missing silently. By name first, then by what its text is about.
  */
 const NO_VALUE = [
-  [["Grain Grinder", "Skill Shrimpy", "Drive-Through Deli", "Juicy Boost", "Buzzworthy Treats", "Swiss Whiskers", "Hungry Hare", "Fishy Feast"],
-    "XP from certain food only — what you eat cannot be read from the farm history (the game stopped saving bumpkin.activity)"],
-  [["Fast Feasts", "Frosted Cakes", "Turbo Fry", "Swift Sizzle", "Fry Frenzy", "Luna's Hat", "Instant Gratification", "Double Nom", "Fiery Jackpot", "Maneki Neko", "Nom Nom"],
-    "cooking — what and how much you cook cannot be read from the farm history"],
-  [["Betty's Friend", "Coin Swindler", "Fruity Profit", "Forge-Ward Profits", "Fishy Fortune", "Bountiful Bounties", "Victoria's Secretary", "Chef Apron", "Goblin Crown"],
-    "coins from deliveries and sales — the history does not keep each delivery's reward"],
+  [["Fast Feasts", "Frosted Cakes", "Turbo Fry", "Swift Sizzle", "Fry Frenzy", "Luna's Hat", "Instant Gratification"],
+    "cooks faster — an extra dish costs its ingredients and is worth no more than they are"],
+  [["Double Nom"], "more dishes for as many more ingredients — the same cost per dish"],
+  [["Fiery Jackpot"], "a chance of a free Fire Pit dish — the history does not say how much you cook there"],
+  [["Maneki Neko"], "one random food a day, picked by the server"],
+  [["Nom Nom", "Chef Apron"], "more for food and cake orders only — the history does not keep each order's reward"],
+  [["Betty's Friend", "Coin Swindler", "Fruity Profit", "Forge-Ward Profits", "Fishy Fortune", "Bountiful Bounties", "Victoria's Secretary"],
+    "more coins from deliveries and sales — coins are free here once you hold enough"],
+  [["Goblin Crown"], "more coins from deliveries, only for members of the Goblin faction"],
+  [["Reel Deal"], "a cheaper rod in coins — coins are free here once you hold enough"],
   [["More Axes", "More Picks", "Crime Fruit"], "only a bigger tool / seed stock — does not change the yield, saves restocks"],
   [["Insta-Chop", "Tap Prospector"], "convenience only (one click instead of several) — does not change the yield"],
-  [["Reel Deal", "Ancient Rod", "Shrimp Onesie", "Royal Crab Pot", "Speed Trap", "Crab House", "Pistol Shrimp", "Crab Trap", "Ancient Shovel", "Camel", "Navigation Table"],
-    "fishing, traps and digging — the tracker does not value these activities yet"],
-  [["Oaken", "Squirrel Onesie", "Mushroom House", "Mushroom Hat"], "acorns / wild mushrooms — the tracker does not measure collecting them"],
-  [["Turd Topper", "Soil Krabby", "Knowledge Crab", "Feathery Business", "Composting Bonanza", "Composting Revamp", "Composting Overhaul"],
-    "compost — only some compost skills have a daily value (the rest depend on how often you boost)"],
-  [["Kale Mix", "Alternate Medicine", "Oil Rig"], "changes a recipe — not valued yet"],
-  [["Straw House"], "compost — only some compost skills have a daily value (the rest depend on how often you boost)"],
+  [["Royal Crab Pot", "Speed Trap", "Crab House", "Pistol Shrimp"], "for crab traps — worth something only while you run them"],
+  [["Pharaoh Chicken", "Meerkat", "Heart of Davy Jones"], "more digs a day — an extra dig costs about what it finds"],
+  [["Navigation Table"], "better odds of a map piece — the server decides them"],
+  [["Oaken", "Squirrel Onesie"], "more Acorns — Acorns cannot be sold"],
+  [["Feathery Business", "Composting Bonanza"], "cheaper or longer composter boosting — boosting costs more than the time is worth"],
+  [["Composting Overhaul", "Wormy Treat"], "more worms — worms cannot be sold"],
+  [["Kale Mix", "Alternate Medicine"], "changes a recipe — not valued yet"],
   [["Tool Hoarder"], "only a bigger shovel and drill stock — does not change the yield, saves restocks"],
-  [["Cyclops Bloom", "Pot of Luck"], "a faster Fish Market / desert treasures — the tracker does not value these activities yet"],
-  [["Rooster", "Carrot Sword"], "a chance of a mutant — a random drop with no market price"],
+  [["Cyclops Bloom"], "a faster Fish Market — the queue is not what holds it back"],
+  [["Bubble Aura"], "20 % chance of one more processed fish — the history does not count how many you process"],
+  [["Rooster", "Carrot Sword"], "a better chance of a mutant — the game does not show the odds"],
   [["Bee Collective", "Hornet Mask"], "a chance of a bee swarm — the server decides how often one comes"],
-  [["Gnome"], "doubles another item's effect — not valued yet"],
   [["Golden Sunflower"], "a chance of gold when harvesting sunflowers — not valued yet"],
+  [["Spring Guardian", "Summer Guardian", "Autumn Guardian", "Winter Guardian"],
+    "doubles the good weather of its season and stops the bad — depends on which events come"],
+  [["Paw Shield"], "more marks from feeding the faction pet"],
   [["Stick House", "Brick House", "Hercules Beetle Hat", "Duende Monument", "Spooky Bed"],
     "cheaper / faster expansions or an extra farmhand — a one-off effect, no daily yield"],
+  [["Giant Gold Bone"], "more Cheer — it cannot be sold"],
   [["Grinx's Hammer", "Ascension Monument", "Architect Ruler", "Sol & Luna", "Dino Egg Trophy", "Genie Lamp", "Christmas Tree", "Lunar Temple", "Blossom Bonding"],
     "a one-off or non-monetary effect — no daily yield"],
 ];
@@ -803,6 +990,11 @@ export const SIDE_CATS = {
   xp: { label: "BUMPKIN XP", emoji: "⭐" },
   pigs: { label: "PIGS", emoji: "🐖" },
   cave: { label: "CAVE", emoji: "🍄" },
+  compost: { label: "COMPOST", emoji: "♻️" },
+  petcare: { label: "PET CARE", emoji: "🐕" },
+  reels: { label: "FISHING EXTRAS", emoji: "🎏" },
+  digging: { label: "DIGGING", emoji: "🏜️" },
+  extras: { label: "OTHER EXTRAS", emoji: "🧰" },
 };
 
 /** What the item adds at `level` (skills) / when active (items) vs without it, everything else as the farm has it. */

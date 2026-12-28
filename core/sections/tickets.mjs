@@ -589,12 +589,14 @@ export function measuredActivity(weeks, spanWeeks = 4) {
   const a0 = first.farm.farmActivity || {}, a1 = last.farm.farmActivity || {};
   const d = (k) => Math.max(0, (+a1[k] || 0) - (+a0[k] || 0)) / days;
   const games = (f) => Object.values((f.potionHouse && f.potionHouse.history) || {}).reduce((s, n) => s + (+n || 0), 0);
-  const aged = {}, prime = {}, racks = {};
+  const aged = {}, prime = {}, racks = {}, fed = {}, composters = {};
   for (const k of Object.keys(a1)) {
     let m;
     if ((m = k.match(/^Prime Aged (.+) Collected$/))) prime[m[1]] = d(k);
     else if ((m = k.match(/^Aged (.+) Collected$/))) aged[m[1]] = d(k);
     else if ((m = k.match(/^(.+) (Spiced|Fermented)$/))) racks[m[1]] = d(k);
+    else if ((m = k.match(/^(Compost Bin|Turbo Composter|Premium Composter) Collected$/))) composters[m[1]] = d(k);
+    else if ((m = k.match(/^(.+) Fed$/)) && a0[k] != null) fed[m[1]] = d(k);
   }
   // Bumpkin XP gained a day (every source, every boost the farm has) — what the XP boosts scale.
   const xp0 = +((first.farm.bumpkin || {}).experience || 0), xp1 = +((last.farm.bumpkin || {}).experience || 0);
@@ -602,7 +604,7 @@ export function measuredActivity(weeks, spanWeeks = 4) {
     days: +days.toFixed(2), from: first.wk, to: last.wk,
     xpPerDay: xp0 > 0 && xp1 > 0 ? Math.max(0, xp1 - xp0) / days : null,
     saltHarvests: d("Salt Harvested"), potionGames: Math.max(0, games(last.farm) - games(first.farm)) / days,
-    aged, prime, racks,
+    aged, prime, racks, fed, composters,
     fullMoon: { Celestine: d("Celestine Harvested"), Lunara: d("Lunara Harvested"), Duskberry: d("Duskberry Harvested") },
   };
 }

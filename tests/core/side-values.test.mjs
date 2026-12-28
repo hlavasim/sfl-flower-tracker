@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert";
-import { sideValue, sideRankDelta, sideSaltNow, SIDE_MODELS } from "../../core/engine/side-values.mjs";
+import { sideValue, sideRankDelta, sideSaltNow, foodMix, SIDE_MODELS } from "../../core/engine/side-values.mjs";
+import { getDefaultProduct } from "../../core/engine/power-helpers.mjs";
+import { COMPOST_RECIPES } from "../../core/data/crafting.mjs";
 import { parseBoostEffects } from "../../core/engine/power-boosts.mjs";
 
 /*
@@ -76,4 +78,55 @@ test("parser: a side item lands in its side category instead of 'other'", () => 
   const e = parseBoostEffects("-30% Salt Node recovery time\n+2 Salt per harvest", "Salt Worker Gnome");
   assert.deepStrictEqual(e.map((x) => [x.type, x.cat]), [["side", "salt"]]);
   for (const [n, m] of Object.entries(SIDE_MODELS)) assert.ok(m.cat && typeof m.net === "function", n);
+});
+
+// ── what the farm eats, composts, fishes, digs and feeds its pets (audit 2026-12-28) ──
+const xpCtx = (fed, over) => ctx({ activity: { xpPerDay: 1000, fed }, sflPerXP: 0.001, ...over });
+
+test("xp by food: Giant Truffle ×1.6 on Smoothie Shack / Deli, ×1.3 on other food, nothing on fish (boosts.ts:284)", () => {
+  near(sideValue("Giant Truffle", xpCtx({ "Purple Smoothie": 5 }), null).perDay, 0.6, "smoothie");
+  near(sideValue("Giant Truffle", xpCtx({ "Pumpkin Soup": 5 }), null).perDay, 0.3, "soup");
+  near(sideValue("Giant Truffle", xpCtx({ "Aged Tuna": 5 }), null).perDay, 0, "fish");
+  near(sideValue("Skill Shrimpy", xpCtx({ "Aged Tuna": 5 }), null).perDay, 0.2, "Shrimpy on fish");
+  near(sideValue("Grain Grinder", xpCtx({ "Honey Cake": 5 }), null).perDay, 0.2, "cakes");
+  near(sideValue("Grain Grinder", xpCtx({ "Pumpkin Soup": 5 }), null).perDay, 0, "not a cake");
+});
+
+test("xp by food: the recent counters win over the lifetime ones; animal feedings are not food", () => {
+  const farm = { farmActivity: { "Chicken Fed": 9000, "Honey Cake Fed": 3 }, bumpkin: { skills: {} } };
+  assert.deepStrictEqual(foodMix({ farm, activity: null }).map((f) => [f.n, f.cake]), [[3, true]]);
+  assert.deepStrictEqual(foodMix({ farm, activity: { fed: { "Aged Tuna": 2 } } }).map((f) => [f.n, f.fish]), [[2, true]]);
+});
+
+test("oil rig: 20 / 15 / 10 Wool for 10 Leather by rank, nothing with Infernal Drill (oilDrill.ts)", () => {
+  const c = (over) => ctx({ oilDrills: 7, prices: { Leather: 0.1, Wool: 0.06 }, ...over });
+  near(sideValue("Oil Rig", c(), 1).perDay, 7 * (1 - 1.2), "rank 1 loses");
+  near(sideValue("Oil Rig", c(), 3).perDay, 7 * (1 - 0.6), "rank 3");
+  near(sideValue("Oil Rig", c({ isActive: (n) => n === "Infernal Drill" }), 3).perDay, 0, "infernal drill");
+});
+
+test("ancient rod saves each reel's rod, ancient shovel each hole's shovel", () => {
+  const prices = { Wood: 0.01, Stone: 0.02 };
+  const farm = { bumpkin: { skills: {} }, fishing: { dailyAttempts: { "2026-12-25": 3, "2026-12-26": 75 } },
+    desert: { digging: { grid: [{ items: { Crab: 1 } }, { items: {} }] } } };
+  near(sideValue("Ancient Rod", ctx({ farm, prices, coinsFree: true }), null).perDay, 75 * (3 * 0.01 + 0.02), "the last fished day's reels");
+  near(sideValue("Ancient Shovel", ctx({ farm, prices, coinsFree: true }), null).perDay, 2 * (2 * 0.01 + 0.02), "shovels");
+  near(sideValue("Camel", ctx({ farm, prices }), null).perDay, 15 * 0.3 / 1500, "a Crab at 15 coins, +30 %");
+  near(sideValue("Camel", ctx({ farm, prices, coinsFree: true }), null).perDay, 0, "coins are free");
+});
+
+test("compost: Straw House triples the base at the measured batches, 1/0.9 as often (startComposter.ts)", () => {
+  const farm = { bumpkin: { skills: {} }, season: { season: "summer" } };
+  const c = ctx({ farm, prices: { [getDefaultProduct("crops")]: 0.01 }, activity: { composters: { "Compost Bin": 4 } } });
+  const turd = sideValue("Turd Topper", c, null).perDay;
+  assert.ok(turd > 0, "one more Sprout Mix a batch");
+  const straw = sideValue("Straw House", c, null).perDay, base = COMPOST_RECIPES["Compost Bin"].outputs["Sprout Mix"];
+  near(straw, (turd * base * 3) / 0.9 - turd * base, "3 × base at 1/0.9 the pace (inputs unpriced here)");
+});
+
+test("paw aura: the food is free, so a pet is worth feeding whatever it asks for (feedPet.ts:261)", () => {
+  const farm = { bumpkin: { skills: {} }, pets: { common: { Barkley: { experience: 0, requests: { food: ["Mashed Potato"] } } } } };
+  const paw = (Acorn) => sideValue("Paw Aura", ctx({ farm, prices: { Potato: 0.01, Acorn }, coinsFree: true }), null).perDay;
+  near(paw(100), 8 * 0.01, "energy worth a lot: saves what the 8 Potatoes cost");
+  assert.ok(paw(0.0001) < 0.001, "energy worth nothing: free food is worth nothing");
 });
