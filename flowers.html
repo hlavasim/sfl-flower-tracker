@@ -2982,6 +2982,7 @@
     .v-plan-pay.v-plan-bad { background: rgba(224,108,95,0.16); color: var(--c-red); }
     .v-plan-share { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; color: var(--c-muted); }
     .v-plan-share b { color: var(--c-text); min-width: 3em; } .v-plan-share input { flex: 0 1 240px; accent-color: var(--c-accent); }
+    .v-plan-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 6px; } .v-plan-btc { grid-column: span 2; } .v-plan-more, .v-plan-pt { display: none; }
     .v-plan-wait { opacity: .4; } .v-plan-note { margin: 0 0 12px; color: var(--c-accent); }
     .v-plan-two { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; }
     .w-frame h4 { margin: 14px 0 6px; font-size: 13px; font-weight: 600; }
@@ -3015,7 +3016,17 @@
       .v-plan-step > :nth-child(6) { grid-column: 2; justify-self: end; } .v-plan-step > :nth-child(5) { grid-column: 3; justify-self: end; }
       .v-plan-table td, .v-plan-table th { padding-left: 4px; padding-right: 6px; } .v-plan-table .v-name { gap: 6px; }
       .v-plan-when { display: none; } .v-plan-table th:nth-child(n+2), .v-plan-table td[colspan="2"] { white-space: normal !important; } .v-plan-table .v-plan-pay { padding: 2px 7px; font-size: 11px; } .v-plan-table td small { white-space: normal; } .v-plan-table th { letter-spacing: 0; }
-      .v-plan-cards { grid-template-columns: minmax(0, 1fr); }
+      .v-plan-cards { grid-template-columns: minmax(0, 1fr); } .v-plan-extra { display: none; } .v-plan-more { display: inline-block; margin-top: 10px; }
+      /* two lines a row: the name, then two columns of two figures; no headings, so the figures say what they are */
+      .v-plan-2l thead { display: none; } .v-plan-2l tr { display: grid; grid-template-columns: minmax(0, 1fr) auto 84px; column-gap: 8px; align-items: center; border-top: 1px solid var(--c-row); padding: 6px 0; }
+      .v-plan-2l td { border: 0; padding: 0 !important; text-align: right; white-space: normal !important; } .v-plan-2l td[colspan="5"], .v-plan-2l td[colspan="6"] { grid-column: 1 / -1; text-align: left; }
+      .v-plan-2l td:first-child:not([colspan]) { grid-row: 1 / 3; text-align: left; } .v-plan-2l .v-name small { -webkit-line-clamp: 1; }
+      .v-plan-buys td:nth-child(2) { grid-area: 1 / 2; } .v-plan-buys td:nth-child(3) { grid-area: 2 / 2; } .v-plan-buys td:nth-child(3)::after, .v-plan-skl td:nth-child(4)::after { content: "/day"; font-size: 11px; }
+      .v-plan-buys td:nth-child(4) { grid-area: 1 / 3 / 3; font-size: 11.5px; } .v-plan-buys td:nth-child(2) small { display: none; }
+      .v-plan-skl tr { grid-template-columns: minmax(0, 1fr) 100px 90px; } .v-plan-skl td:nth-child(2) { grid-area: 1 / 2; } .v-plan-skl td:nth-child(3) { grid-area: 2 / 2; } .v-plan-skl .v-plan-pt { display: inline; font-size: 11px; } .v-plan-skl td:nth-child(3) small { display: inline; margin-left: 4px; }
+      .v-plan-skl td:nth-child(4) { grid-area: 2 / 3; } .v-plan-skl td:nth-child(5) { grid-area: 1 / 3; } .v-plan-skl td:nth-child(5) b::after { content: "/pt"; font-size: 11px; } .v-plan-skl .v-bar { display: none; }
+      .v-plan-lvl td:nth-child(2) { display: none; } .v-plan-lvl td:nth-child(3) { grid-area: 2 / 2; } .v-plan-lvl td:nth-child(3)::after { content: " XP/day"; font-size: 11px; }
+      .v-plan-lvl td:nth-child(4) { grid-area: 1 / 2; } .v-plan-lvl td:nth-child(4)::before { content: "saves "; font-size: 11px; color: var(--c-muted); } .v-plan-lvl td:nth-child(5) { grid-area: 1 / 3; } .v-plan-lvl td:nth-child(6) { grid-area: 2 / 3; }
     }
     /* DIGGING (widgets/digging.mjs) */
     .v-dig-head { margin-bottom: 6px; }
@@ -6427,7 +6438,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v8.04</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v8.05</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6455,6 +6466,12 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v8.05", items: [
+          { t: "new", text: "<b>PLAN: both BTC dates side by side</b> - from the share you take out, and with the left-over money taken out too. The income tile shows the income in <b>2 years</b> instead of the day everything is bought, and the 100-year row is gone." },
+          { t: "new", text: "<b>PLAN: leveling items sorted by payback</b> with the red line at 5 years, like the big table. Skill levels (paid in points) and items without a price have their own part." },
+          { t: "new", text: "<b>PLAN: shorter on a phone.</b> The first 8 resources and a <b>show more</b>, and two lines a row in the tables, with the payback always in sight." },
+          { t: "fix", text: "<b>PLAN: a plan that failed to load the first time can be tried again</b> with a button, without reloading the page." },
+        ]},
         { ver: "v8.04", items: [
           { t: "fix", text: "<b>PLAN: no more silently inflated income.</b> When the farm's history did not load, the plan counted every harvest as done on time (248 a day instead of 175) for up to 10 minutes and said nothing. It now says so with a <b>try again</b>, and the failure is not remembered." },
           { t: "fix", text: "<b>PLAN: XP items are worth the food they save</b>, as in the leveling table. With a bigger leveling budget all their XP was priced as the dearest food (Pan +35 a day instead of about 10 at a budget of 40), which also brought the BTC date too close." },
@@ -17361,12 +17378,13 @@
 
     // PLAN: the money plan, the resources, one table of what is owned and buyable, the skills
     // (widgets/plan.mjs over section=plan). It changes nothing on ROADMAP and POWER.
-    let _planView = { cat: "", show: "buy", all: false, allSkills: false, allLeveling: false }, _planLast = null;
+    let _planView = { cat: "", show: "buy", all: false, allSkills: false, allLeveling: false, allCards: false }, _planLast = null;
     window._planPick = (cat) => { _planView = { ..._planView, cat: _planView.cat === cat ? "" : cat, all: false }; renderPlan();
       if (_planView.cat) { const t = document.getElementById("plan-table"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); } };
     window._planShow = (show) => { _planView = { ..._planView, show, all: false }; renderPlan(); };
     window._planAll = () => { _planView = { ..._planView, all: true }; renderPlan(); };
     window._planAllSkills = () => { _planView = { ..._planView, allSkills: true }; renderPlan(); };
+    window._planAllCards = () => { _planView = { ..._planView, allCards: true }; renderPlan(); };
     window._planAllLeveling = () => { _planView = { ..._planView, allLeveling: true }; renderPlan(); };
     window._planSetLeveling = (v) => { if (v === "") localStorage.removeItem("sfl_plan_leveling"); else localStorage.setItem("sfl_plan_leveling", String(v)); renderPlan(); };
     window._planSetShare = (v) => { localStorage.setItem("sfl_plan_share", String(v)); renderPlan(); };
@@ -17388,7 +17406,6 @@
       window._wRefresh = () => __store.get(q, { force: true }).then(() => { if (getPage() === "plan") renderPlan(); });
       if (!entry) __store.get(q).then(() => { if (getPage() === "plan") renderPlan(); });
       if (entry && entry.data) _planLast = entry.data;   // a new share keeps the old plan on screen until it is worked out
-      if (entry && !entry.data && !_planLast) { app.innerHTML = head + `<div class="w-frame pixel-panel w-error">The plan could not be worked out: ${escHTML(entry.error || "no data")}</div>`; return; }
       const ctx = { icon: _wIcon, btc: _planBtc, share: q.share, leveling: q.leveling ?? null, failed: entry && !entry.data ? entry.error || "no data" : "", ..._planView };
       const W = (type) => __widgets.renderPage(type, { data: { plan: _planLast }, ctx, fresh: entry ? __widgets.freshOf([entry]) : undefined });
       app.innerHTML = head + W("plan-money") + (_planLast ? W("plan-cards") + `<div id="plan-table">${W("plan-table")}</div>` + W("plan-leveling") + W("plan-skills") +

@@ -65,6 +65,9 @@ export function groupRows(rows) {
   return [...by.values()];
 }
 
+// loads the plan again; it takes seconds, so the button says that it was heard
+const RETRY = `<button type="button" class="w-link" onclick="this.disabled=true;this.textContent='trying again…';_wRefresh()">try again</button>`;
+
 // income not scaled to what the farm really harvests: say so ("" when it is measured)
 export const unmeasured = (d, again = "") => (d.inputsFailed ? `<div class="v-plan-note v-plan-r">⚠️ The farm's history could not be loaded, so the income is too high: it counts every harvest as done on time. ${again}</div>`
   : d.effUnmeasured ? `<div class="v-plan-note">⚠️ No recorded harvests of this farm yet, so the income counts every harvest as done on time. The real one is lower.</div>` : "");
@@ -75,7 +78,7 @@ export const planMoney = {
   // ctx: { icon, btc() → { btc, flower } | { loading } | { error } | null, now?,
   //        share: the % the slider is set to, leveling: FLOWER a day the other one is set to (null = automatic), failed: why its plan could not be worked out }
   view({ plan: d } = {}, ctx = {}) {
-    if (!d) return { empty: "Working out the plan…" };
+    if (!d) return ctx.failed ? { html: `<div class="v-plan-note v-plan-r">The plan could not be worked out: ${esc(ctx.failed)}. ${RETRY}</div>` } : { empty: "Working out the plan…" };
     const now = ctx.now || Date.now(), p = projectPlan({ startIncome: d.income, share: d.share, steps: d.plan });
     // the slider's share; the plan on screen is still the last one's until the server has worked out the new one
     const pct = ctx.share ?? Math.round(d.share * 100), L = d.leveling, set = ctx.leveling === undefined ? (L && !L.auto ? L.budget : null) : ctx.leveling;
@@ -90,23 +93,23 @@ export const planMoney = {
     if (b && b.flower != null) {
       const day = b.flower > 0 ? p.dayOf(b.flower) : 0, soon = b.flower > 0 ? p.dayOf(b.flower, true) : 0;
       // the reinvested share finds little to buy: say when it would be back with that money taken out too
-      const hint = soon != null && soon > 0 && (day == null || day - soon > 30) ? `<span>${dateOf(soon, now)} if you also take out what there is nothing to buy with</span>` : "";
-      btc = `<div class="v-kpi${dim}"><b>${day === 0 ? "done" : day == null ? "never" : dateOf(day, now)}</b><span>${b.flower > 0 ? `BTC investment back (₿ ${b.btc.toFixed(3)} = ${amt(ctx, b.flower)} FLOWER left)` : "BTC investment is back"}</span>${hint}</div>`;
+      const two = soon != null && soon > 0 && (day == null || day - soon > 30), date = `<b>${day === 0 ? "done" : day == null ? "never" : dateOf(day, now)}</b>`;
+      btc = `<div class="v-kpi${two ? " v-plan-btc" : ""}${dim}">${two ? `<div class="v-plan-pair"><div>${date}<span>from what you take out</span></div><div><b>${dateOf(soon, now)}</b><span>with the left-over money too</span></div></div>` : date}<span>${b.flower > 0 ? `BTC investment back (₿ ${b.btc.toFixed(3)} = ${amt(ctx, b.flower)} FLOWER left)` : "BTC investment is back"}</span></div>`;
     } else if (b) btc = `<div class="v-kpi"><b>…</b><span>BTC investment back: ${esc(b.error || b.loading || "")}</span></div>`;
     // narrow table: the token once per column, in the heading
-    const T = icon(ctx, "Flower Token"), short = (v) => (Math.abs(v) >= 1e6 ? `${fmtF(v / 1e6)}M` : fmtF(v)), YS = [1, 2, 5, 10, 100], over = YS.some((y) => p.spareBy(y * YEAR) > 0.5);
+    const T = icon(ctx, "Flower Token"), short = (v) => (Math.abs(v) >= 1e6 ? `${fmtF(v / 1e6)}M` : fmtF(v)), YS = [1, 2, 5, 10], over = YS.some((y) => p.spareBy(y * YEAR) > 0.5);
     const years = YS.map((y) => { const t = p.takenBy(y * YEAR), sp = p.spareBy(y * YEAR), flat = d.income * y * YEAR;
       return `<tr><td>${y} year${y > 1 ? "s" : ""}</td><td>${fmtF(p.rateAt(y * YEAR))}</td><td><b>${short(t)}</b></td>${over ? `<td>${sp > 0.5 ? short(sp) : "–"}</td>` : ""}<td class="${t + sp >= flat ? "v-plan-g" : "v-plan-r"}">${t + sp >= flat ? "+" : "−"}${short(Math.abs(t + sp - flat))}</td></tr>`; }).join("");
-    return { html: unmeasured(d, `<button type="button" class="w-link" onclick="_wRefresh()">try again</button>`) + `<div class="v-kpis">` +
+    return { html: unmeasured(d, RETRY) + `<div class="v-kpis">` +
         `<div class="v-kpi"><b>${amt(ctx, earned)}</b><span>FLOWER a day now${L ? `, ${amt(ctx, lvl)} of it for leveling` : ""}</span></div>` +
         `<div class="v-kpi"><b>${amt(ctx, out)}</b><span>a day to take out (${amt(ctx, out * 7)} a week)</span></div>` +
-        `<div class="v-kpi${dim}"><b>${amt(ctx, p.finalRate)}</b><span>a day once all is bought (${dateOf(p.doneDay, now)})</span></div>${btc}</div>` +
+        `<div class="v-kpi${dim}"><b>${amt(ctx, p.rateAt(2 * YEAR))}</b><span>a day in 2 years, with the plan's purchases</span></div>${btc}</div>` +
       `<label class="v-plan-share">Take out <b>${pct} %</b><input type="range" min="0" max="100" step="5" value="${pct}" ` +
         `oninput="this.previousElementSibling.textContent=this.value+' %'" onchange="_planSetShare(this.value)"> reinvest the rest</label>` +
       (!L ? "" : `<label class="v-plan-share">For leveling ${icon(ctx, "Flower Token")}<b>${fmtF(lvl)}</b><input type="range" min="0" max="100" step="1" value="${levelingPos(lvl, max)}" ` +
         `oninput="this.previousElementSibling.textContent=_planLevelingAt(this.value,${max})" onchange="_planSetLeveling(_planLevelingAt(this.value,${max}))"> FLOWER a day, before the split` +
         (set == null ? ` <span class="v-dim">· what you eat now</span>` : ` <button type="button" class="w-link" onclick="_planSetLeveling('')">back to what you eat now (${amt(ctx, L.now)})</button>`) + `</label>`) +
-      (!wait ? "" : ctx.failed ? `<div class="v-plan-note v-plan-r">Could not work out the plan for ${forNow}: ${esc(ctx.failed)}. The numbers below are for ${was}. <button type="button" class="w-link" onclick="_wRefresh()">try again</button></div>`
+      (!wait ? "" : ctx.failed ? `<div class="v-plan-note v-plan-r">Could not work out the plan for ${forNow}: ${esc(ctx.failed)}. The numbers below are for ${was}. ${RETRY}</div>`
         : `<div class="v-plan-note">⏳ Working out the plan for ${forNow}… up to 20 seconds. The dimmed numbers are still for ${was}.</div>`) +
       `<div class="v-plan-two${dim}"><div><h4>${buyNow.length ? `Buy now <span class="v-dim">· you hold ${amt(ctx, d.balance)} FLOWER</span>` : "Buy next"}</h4>${buyNow.map(step).join("")}` +
         (buyNow.length && later.length ? `<h4>Then</h4>` : "") + later.map(step).join("") + `</div>` +
@@ -118,6 +121,7 @@ export const planMoney = {
 // ── 🌾 a card per resource ──
 export const planCards = {
   type: "plan-cards", title: "🌾 Resources", page: "plan", needs,
+  // ctx: { icon, cat: the picked resource or "", allCards: every card on a phone too }
   view({ plan: d } = {}, ctx = {}) {
     if (!d) return { empty: "Working out the plan…" };
     const main = d.cards.filter((c) => c.perDay != null).sort((a, b) => b.perDay - a.perDay);
@@ -125,12 +129,15 @@ export const planCards = {
     const max = Math.max(1, ...main.map((c) => Math.abs(c.perDay)));
     const next = (c) => (!c.next ? `<div class="v-plan-next v-dim">nothing left to buy</div>`
       : `<div class="v-plan-next"><span class="v-plan-ic">${itemIcon(ctx, c.next)}</span><div><b>${esc(c.next.name)}</b><small>${amt(ctx, c.next.price)} · ${gain(ctx, c.next.gain)}/day</small></div>${pay(c.next.payback, d.redYears)}</div>`);
-    const card = (c) => `<button type="button" class="v-plan-card${ctx.cat === c.id ? " on" : ""}" onclick="_planPick('${esc(c.id)}')">` +
+    // a phone shows the first ones only (the page's CSS hides v-plan-extra there), and always the picked one
+    const FIRST = 8, extra = new Set(ctx.allCards ? [] : [...main, ...side].slice(FIRST).map((c) => c.id).filter((id) => id !== ctx.cat));
+    const card = (c) => `<button type="button" class="v-plan-card${ctx.cat === c.id ? " on" : ""}${extra.has(c.id) ? " v-plan-extra" : ""}" onclick="_planPick('${esc(c.id)}')">` +
       `<div class="v-plan-top"><span class="v-plan-big">${catIcon(ctx, c.id)}</span><div><b>${esc(catLabel(c.id))}</b><small>${c.nodes ? `${c.nodes}×` : ""}${c.nodes && c.total ? " · " : ""}${c.total ? `${c.owned}/${c.total} boosts` : ""}</small></div>` +
         (c.perDay != null ? `<div class="v-plan-day${c.perDay < 0 ? " v-plan-r" : ""}"><b>${amt(ctx, c.perDay)}</b><small>${c.perDay < 0 ? "cost a day" : "a day"}</small></div>` : c.boosts ? `<div class="v-plan-day"><b>${gain(ctx, c.boosts)}</b><small>boosts a day</small></div>` : "") + `</div>` +
       (c.perDay != null ? `<div class="v-bar"><i class="${c.perDay < 0 ? "v-bad" : "v-ok"}" style="width:${Math.round(Math.abs(c.perDay) / max * 100)}%"></i></div>` : "") +
       (c.inNodes ? `<div class="v-dim">costs ${amt(ctx, c.inNodes)} a day, counted in the node prices</div>` : "") + next(c) + `</button>`;
-    return { html: `<div class="v-plan-cards">${main.map(card).join("")}</div>` + (side.length ? `<h4>Other activities</h4><div class="v-plan-cards">${side.map(card).join("")}</div>` : "") };
+    return { html: `<div class="v-plan-cards">${main.map(card).join("")}</div>` + (side.length ? `<h4${side.every((c) => extra.has(c.id)) ? ` class="v-plan-extra"` : ""}>Other activities</h4><div class="v-plan-cards">${side.map(card).join("")}</div>` : "") +
+      (extra.size ? `<button type="button" class="dash-toggle-btn v-plan-more" onclick="_planAllCards()">show ${extra.size} more</button>` : "") };
   },
 };
 
@@ -169,7 +176,7 @@ export const planTable = {
     const chip = (on, call, label) => `<button type="button" class="dash-toggle-btn${on ? " on" : ""}" onclick="${call}">${label}</button>`;
     const bar = cat ? `<span class="v-plan-sel">${catIcon(ctx, cat)}<b>${esc(catLabel(cat))}</b></span>${chip(false, "_planPick('')", "✕ show everything")}`
       : chip(ctx.show !== "have", "_planShow('buy')", "What to buy") + chip(ctx.show === "have", "_planShow('have')", "What I have") + `<span class="v-dim">or click a resource above</span>`;
-    return { html: `<div class="v-plan-chips">${bar}</div><div class="v-plan-scroll"><table class="w-table v-plan-table"><thead><tr><th>item</th><th>price</th><th>FLOWER/day</th><th>pays back in</th><th class="v-plan-when">when</th></tr></thead><tbody>${h}</tbody></table></div>` };
+    return { html: `<div class="v-plan-chips">${bar}</div><div class="v-plan-scroll"><table class="w-table v-plan-table v-plan-2l v-plan-buys"><thead><tr><th>item</th><th>price</th><th>FLOWER/day</th><th>pays back in</th><th class="v-plan-when">when</th></tr></thead><tbody>${h}</tbody></table></div>` };
   },
 };
 
@@ -210,11 +217,11 @@ export const planSkills = {
     const max = Math.max(1e-9, ...take.map((r) => r.per));
     if (!take.length && !drop.length && !zero.length && !have.length) return { empty: cat ? `No skill changes ${catLabel(cat).toLowerCase()}.` : "No skill data." };
     const row = (r) => `<tr><td><div class="v-name"><span class="v-plan-ic">${icon(ctx, r.name)}</span><div><b>${esc(r.name)}${r.level ? ` · level ${r.level}` : ""}</b><small>${esc(r.what.replace(/^Level \d+: /, ""))}</small></div></div></td>` +
-      `<td>${esc(r.tree)} <span class="v-dim">T${r.tier}</span>${r.locked ? `<small>opens after ${r.locked} more point${r.locked > 1 ? "s" : ""} in ${esc(r.tree)}</small>` : ""}</td><td>${r.points}${r.shards ? `<small>+ ${r.shards} shard${r.shards > 1 ? "s" : ""}</small>` : ""}</td><td class="${r.net >= 0 ? "v-plan-g" : "v-plan-r"}">${gain(ctx, r.net)}</td>` +
+      `<td>${esc(r.tree)} <span class="v-dim">T${r.tier}</span>${r.locked ? `<small>opens after ${r.locked} more point${r.locked > 1 ? "s" : ""} in ${esc(r.tree)}</small>` : ""}</td><td>${r.points}<span class="v-plan-pt"> pt</span>${r.shards ? `<small>+ ${r.shards} shard${r.shards > 1 ? "s" : ""}</small>` : ""}</td><td class="${r.net >= 0 ? "v-plan-g" : "v-plan-r"}">${gain(ctx, r.net)}</td>` +
       `<td>${r.per ? `<b>${gain(ctx, r.per)}</b><div class="v-bar"><i class="v-ok" style="width:${Math.round(r.per / max * 100)}%"></i></div>` : ""}</td></tr>`;
     const list = ctx.allSkills || cat ? take : take.slice(0, 12);
     return { html: `<div class="v-plan-chips">${cat ? `<span class="v-plan-sel">${catIcon(ctx, cat)}<b>${esc(catLabel(cat))}</b></span><button type="button" class="dash-toggle-btn" onclick="_planPick('')">✕ show everything</button>` : ""}<b>${d.skills.freePts} free point${d.skills.freePts === 1 ? "" : "s"}</b><span class="v-dim">level ${esc(d.skills.level)} · the best use of a point first</span></div>` +
-      `<div class="v-plan-scroll"><table class="w-table v-plan-table"><thead><tr><th>skill</th><th>tree</th><th>points</th><th>FLOWER/day</th><th>per point</th></tr></thead><tbody>${list.map(row).join("")}` +
+      `<div class="v-plan-scroll"><table class="w-table v-plan-table v-plan-2l v-plan-skl"><thead><tr><th>skill</th><th>tree</th><th>points</th><th>FLOWER/day</th><th>per point</th></tr></thead><tbody>${list.map(row).join("")}` +
       (have.length ? `<tr class="v-plan-sec"><td colspan="5">✓ What I have <span class="v-dim">${have.length}</span></td></tr>${have.map(row).join("")}` : "") +
       (drop.length ? `<tr class="v-plan-line"><td colspan="5"><span>you have these and they cost you FLOWER</span></td></tr>${drop.map(row).join("")}` : "") + `</tbody></table></div>` +
       (take.length > list.length ? `<button type="button" class="dash-toggle-btn" onclick="_planAllSkills()">show ${take.length - list.length} more</button>` : "") +
@@ -245,10 +252,17 @@ export const planLevelingTable = {
     if (!(L.budget > 0)) return { html: h + `<p class="v-dim">Give leveling some FLOWER above to see what would make it cheaper.</p>` };
     const row = (r) => `<tr><td><div class="v-name">${ic(r.name.replace(/ \d$/, ""))}<div><b>${esc(r.kind === "skill" ? r.name.replace(/ (\d)$/, " · level $1") : r.name)}</b><small>${esc(r.boost)}</small></div></div></td>` +
       `<td><b>${xpN(r.xpPerFlower)}</b></td><td class="v-plan-g">+${xpN(r.dXp)}</td><td>${r.saves >= 0.005 ? amt(ctx, r.saves) : "<0.01"}</td>` +
-      `<td>${r.points ? `${r.points} point${r.points > 1 ? "s" : ""}` : r.price ? amt(ctx, r.price) : `<span class="v-dim">${r.tradeable ? "no price" : "not for sale"}</span>`}</td><td>${r.payback ? pay(r.payback, d.redYears) : ""}</td></tr>`;
-    const list = ctx.allLeveling ? L.better : L.better.slice(0, 12);
-    h += `<h4>What gives more XP per FLOWER</h4><div class="v-plan-scroll"><table class="w-table v-plan-table"><thead><tr><th>item or skill</th><th>XP per FLOWER</th><th>XP a day</th><th>saves a day</th><th>price</th><th>pays back in</th></tr></thead><tbody>${list.map(row).join("")}</tbody></table></div>` +
-      (L.better.length > list.length ? `<button type="button" class="dash-toggle-btn" onclick="_planAllLeveling()">show ${L.better.length - list.length} more</button>` : "") +
+      `<td>${r.points ? `${r.points} point${r.points > 1 ? "s" : ""}` : r.price ? amt(ctx, r.price) : `<span class="v-dim">${r.tradeable ? "no price" : "not for sale"}</span>`}</td><td>${r.price > 0 ? pay(r.payback, d.redYears) : ""}</td></tr>`;
+    // like the big table: the fastest payback first and a red line; what has no price has no payback, so it stands apart
+    const priced = L.better.filter((r) => r.price > 0).sort((a, b) => (a.payback ?? Infinity) - (b.payback ?? Infinity)), quick = (r) => r.payback != null && r.payback <= d.redYears * YEAR;
+    const skills = L.better.filter((r) => r.points).sort((a, b) => b.dXp / b.points - a.dXp / a.points), noPrice = L.better.filter((r) => !(r.price > 0) && !r.points);
+    const cut = (list, n) => (ctx.allLeveling ? list : list.slice(0, n)), up = cut(priced.filter(quick), 12), down = cut(priced.filter((r) => !quick(r)), 6), sk = cut(skills, 6), np = cut(noPrice, 3);
+    const hidden = L.better.length - up.length - down.length - sk.length - np.length;
+    const sec = (t, list) => (list.length ? `<tr class="v-plan-sec"><td colspan="6">${t}</td></tr>${list.map(row).join("")}` : "");
+    const rows = `<tr class="v-plan-sec"><td colspan="6">Worth buying</td></tr>` + (up.length ? up.map(row).join("") : `<tr><td colspan="6" class="v-dim">Nothing here pays back within ${d.redYears} years by leveling alone.</td></tr>`) +
+      sec("For skill points", sk) + sec("No price", np) + (down.length ? `<tr class="v-plan-line"><td colspan="6"><span>${d.redYears} years — below this line only for fun</span></td></tr>${down.map(row).join("")}` : "");
+    h += `<h4>What gives more XP per FLOWER</h4><div class="v-plan-scroll"><table class="w-table v-plan-table v-plan-2l v-plan-lvl"><thead><tr><th>item or skill</th><th>XP per FLOWER</th><th>XP a day</th><th>saves a day</th><th>price</th><th>pays back in</th></tr></thead><tbody>${rows}</tbody></table></div>` +
+      (hidden > 0 ? `<button type="button" class="dash-toggle-btn" onclick="_planAllLeveling()">show ${hidden} more</button>` : "") +
       (L.none.length ? `<details><summary>${L.none.length} more do nothing at this budget</summary><div class="v-dim">${L.none.map(esc).join(" · ")}</div></details>` : "") +
       `<p class="v-dim">Each one alone, with the same FLOWER a day. "Saves" = FLOWER a day less for today's XP; the payback counts leveling only. A fish costs its share of the rod and worm, because everything you catch is used.</p>`;
     return { html: h };

@@ -160,12 +160,44 @@ test("a picked resource filters the skills too: to take and owned, other resourc
 
 test("the BTC date follows the share; the left-over money has its own date; amounts carry the token", () => {
   const at = (share) => planMoney.view({ plan: { ...plan, share } }, { now: Date.parse("2027-01-01T00:00:00Z"), btc: () => ({ btc: 0.5, flower: 80000 }), icon: (n) => `[${n}]` }).html;
-  const date = (h) => /<b>([^<]*)<\/b><span>BTC investment back/.exec(h)[1];
+  const date = (h) => /<b>([^<]*)<\/b><span>(?:BTC investment back|from what you take out)/.exec(h)[1];
   assert.equal(date(at(0)), "never");
   assert.notEqual(date(at(0.5)), date(at(1)));
-  assert.match(at(0.5), /if you also take out what there is nothing to buy with/);
-  assert.doesNotMatch(at(1), /if you also take out/);
+  const pair = /v-plan-pair"><div><b>([^<]*)<\/b><span>from what you take out<\/span><\/div><div><b>([^<]*)<\/b><span>with the left-over money too/.exec(at(0.5));
+  assert.ok(pair && Date.parse(`1 ${pair[2]}`) < Date.parse(`1 ${pair[1]}`), "both dates side by side, the second one sooner");
+  assert.doesNotMatch(at(1), /v-plan-pair/);
   assert.match(at(0.5), /<b>\[Flower Token\]100</);
+});
+
+test("the money looks 2 years ahead, not to the end of the list or 100 years", () => {
+  const far = { ...plan, plan: [item("Idol", 300, { atDay: 100, rateAfter: 150 }), item("Slow", 1500, { atDay: 6000, rateAfter: 400 })] };
+  const { html } = planMoney.view({ plan: far }, {});
+  assert.match(html, /<b>150<\/b><span>a day in 2 years/);
+  assert.doesNotMatch(html, /once all is bought|100 years/);
+});
+
+test("a first load that failed says why and can be tried again", () => {
+  const { html } = planMoney.view({ plan: null }, { failed: "502 <x>" });
+  assert.match(html, /could not be worked out: 502 &lt;x&gt;.*_wRefresh\(\)/);
+  assert.match(planMoney.view({ plan: null }, {}).empty, /Working out/);
+});
+
+test("cards: a phone gets the first 8 and a button; the picked one always shows", () => {
+  const cards = Array.from({ length: 11 }, (_, i) => ({ id: `c${i}`, nodes: 0, perDay: 100 - i, boosts: 0, owned: 0, total: 0, next: null }));
+  const html = (ctx) => planCards.view({ plan: { ...plan, cards } }, ctx).html, hidden = (h) => h.split("v-plan-extra").length - 1;
+  assert.equal(hidden(html({})), 3);
+  assert.match(html({}), /_planAllCards\(\)">show 3 more/);
+  assert.equal(hidden(html({ cat: "c9" })), 2);
+  assert.equal(hidden(html({ allCards: true })), 0);
+});
+
+test("leveling items: the fastest payback first, slow ones under the red line, points and no price apart", () => {
+  const it = (name, payback, x = {}) => ({ name, kind: "collectible", boost: "", dXp: 1000, xpPerFlower: 41000, saves: 0.1, price: 50, tradeable: true, payback, ...x });
+  const better = [it("Slow", 4000, { dXp: 9e4 }), it("Useless", null), it("Second", 700), it("First", 90), it("Trophy", null, { price: null, tradeable: false }), it("Fishy Feast 2", null, { kind: "skill", price: null, points: 6 })];
+  const { html } = planLevelingTable.view({ plan: { ...withLv, leveling: { ...leveling, better } } }, {});
+  const at = ["Worth buying", "First", "Second", "For skill points", "Fishy Feast", "No price", "Trophy", "below this line", "Slow", "Useless"].map((s) => html.indexOf(s));
+  assert.ok(at.every((v, i) => v > 0 && (!i || v > at[i - 1])), `${at}`);
+  assert.match(html.slice(at[9]), /never/);
 });
 
 test("an income that was not measured says so, on PLAN and HOME; the Obsidian card notes its bill", () => {
