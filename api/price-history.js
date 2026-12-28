@@ -2,10 +2,11 @@ import { getPool } from "./_db.js";
 import ITEM_NAMES from "./_item-names.js";
 
 /*
- * the collected resource list (MARKET_RESOURCES) is fixed — nothing a chapter added since (Pig
- * Bristles, Truffle, the beetles…). The orderbook collector has every marketplace book hourly
- * in ob_last / ob_snap, so the items the NFT tracker does not show are added from there, priced
- * at the cheapest listing, and their history read from ob_snap (?ob=collection-id).
+ * price_changes covers the collected resource list (MARKET_RESOURCES). The orderbook collector has
+ * every marketplace book hourly in ob_last / ob_snap, so the items neither that list nor the NFT
+ * tracker shows are added from there, priced at the cheapest listing, their history read from
+ * ob_snap (?ob=collection-id). An item that joined the list later (Truffle, 2026-12-28) keeps its
+ * older history: ?item continues in ob_snap before its first price_changes row.
  */
 const MARKET_ONLY_SQL =
   `SELECT o.collection, o.item_id, o.name, o.best_listing, o.best_offer, o.ts
@@ -88,7 +89,24 @@ export default async function handler(req, res) {
       [items, from, to, limit]
     );
 
-    return res.status(200).json({ changes: result.rows });
+    const changes = result.rows;
+    for (const name of items) {
+      const left = limit - changes.length;
+      const id = Object.keys(ITEM_NAMES.collectibles).find((i) => ITEM_NAMES.collectibles[i].toLowerCase() === name.toLowerCase());
+      if (!id || left <= 0) continue;
+      const older = await pool.query(
+        `SELECT $1::text AS item_name, best_listing AS price, ts AS captured_at
+           FROM ob_snap
+          WHERE collection = 'collectibles' AND item_id = $2 AND best_listing IS NOT NULL
+            AND ts >= $3 AND ts <= $4
+            AND ts < (SELECT MIN(captured_at) FROM price_changes WHERE item_name = $1)
+          ORDER BY ts DESC
+          LIMIT $5`,
+        [name, +id, from, to, left]
+      );
+      changes.push(...older.rows);
+    }
+    return res.status(200).json({ changes });
   } catch (err) {
     console.error("price-history error:", err.message);
     return res.status(500).json({ error: "Internal server error" });

@@ -59,3 +59,17 @@ test("?ob with a malformed key is a 400", async () => {
   await handler({ method: "GET", query: { ob: "nonsense" } }, res);
   assert.equal(res._status, 400);
 });
+
+test("?item: before its first recorded price change the history continues in the marketplace book", async () => {
+  const fake = usePool(fakePool((sql) => {
+    if (/FROM ob_snap/.test(sql)) return [{ item_name: "Truffle", price: 0.09, captured_at: "2026-11-20T10:00:00Z" }];
+    if (/FROM price_changes/.test(sql)) return [{ item_name: "Truffle", price: 0.05, previous_price: null, captured_at: "2026-12-28T19:30:20Z" }];
+    return [];
+  }));
+  const res = mockRes();
+  await handler({ method: "GET", query: { item: "Truffle" } }, res);
+  assert.deepEqual(res._json.changes.map((c) => c.price), [0.05, 0.09], "months of floors, not only since the item joined the list");
+  const q = fake.sqlMatching(/FROM ob_snap/)[0];
+  assert.deepEqual(q.params.slice(0, 2), ["Truffle", 3090]);
+  assert.match(q.sql, /MIN\(captured_at\)/);
+});
