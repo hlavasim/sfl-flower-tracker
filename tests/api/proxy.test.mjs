@@ -37,10 +37,10 @@ test("the key goes to the SFL farm API — the one path the app reads through th
   for (const s of sent) assert.equal(s.headers["x-api-key"], KEY);
 });
 
-test("the key is never sent to CoinGecko, sfl.world or Yakkamon", async () => {
+test("the key is never sent to CoinGecko, Coinbase or Yakkamon", async () => {
   for (const url of [
     "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd",
-    "https://sfl.world/api/v1/prices",
+    "https://api.coinbase.com/v2/prices/BTC-USD/spot",
     "https://api.yakkamon.com/signups",
   ]) {
     const res = await get({ url });
@@ -53,6 +53,7 @@ test("the key is never sent to CoinGecko, sfl.world or Yakkamon", async () => {
 test("any other SFL API path is refused before anything is fetched", async () => {
   for (const url of [
     "https://api.sunflower-land.com/marketplace?filters=pets",
+    "https://sfl.world/api/v1/prices",   // no longer a source
     "https://api.sunflower-land.com/community/data?type=marketplaceActivity",
     "https://api.sunflower-land.com/community/farms/155498/../../admin",
     "https://api.sunflower-land.com/community/farms/155498?x=1",
@@ -65,7 +66,7 @@ test("any other SFL API path is refused before anything is fetched", async () =>
 });
 
 test("a client-supplied ?key= is ignored — nothing in the app sends one", async () => {
-  await get({ url: "https://sfl.world/api/v1/prices", key: "attacker" });
+  await get({ url: "https://api.coinbase.com/v2/prices/BTC-USD/spot", key: "attacker" });
   assert.equal(sent[0].headers["x-api-key"], undefined);
   await get({ url: "https://api.sunflower-land.com/community/farms/1", key: "attacker" });
   assert.equal(sent[1].headers["x-api-key"], KEY);

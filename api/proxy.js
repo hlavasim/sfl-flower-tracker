@@ -12,7 +12,6 @@ export default async function handler(req, res) {
 
   const ALLOWED = [
     "https://api.sunflower-land.com/",
-    "https://sfl.world/",
     "https://api.coingecko.com/",
     // CoinGecko's keyless API answers 403 to everyone since 2026-09 (CloudFront). BTC/ETH/RON spot
     // and BTC candles now come from Coinbase, FLOWER's price and history from GeckoTerminal (its
@@ -53,7 +52,6 @@ export default async function handler(req, res) {
    * already serves that exact response to any caller, so nothing new is exposed.
    */
   const CACHE_RULES = [
-    { prefix: "https://sfl.world/", ttl: 300 },
     { prefix: "https://api.coingecko.com/", ttl: 300 },
     { prefix: "https://api.coinbase.com/", ttl: 120 },
     { prefix: "https://api.exchange.coinbase.com/", ttl: 300 },
@@ -89,7 +87,7 @@ export default async function handler(req, res) {
   }
 
   const headers = {};
-  // The server's key goes to the SFL API only — never to CoinGecko, sfl.world or Yakkamon.
+  // The server's key goes to the SFL API only — never to CoinGecko or Yakkamon.
   // (A client-supplied ?key= used to override it; nothing in the app sent one.)
   if (isSfl && process.env.SFL_API_KEY) headers["x-api-key"] = process.env.SFL_API_KEY;
 

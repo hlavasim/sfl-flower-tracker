@@ -1,6 +1,6 @@
 // section=power — the POWER/ROADMAP page's shared state, extracted VERBATIM from
 // flowers.html buildPowerState (15878-16087). The page function did three upstream
-// fetches (sfl.world nfts / prices / exchange) and then pure assembly; the fetches move
+// fetches (marketplace-orderbook?feed=nfts / prices / exchange) and then pure assembly; the fetches move
 // to api/compute.mjs and arrive here as parameters, the assembly is unchanged.
 //
 // Differences from the page (all mechanical, no math changes):
@@ -341,7 +341,7 @@ export function buildPowerSection(farm, p2p, nftData, exchange, settings = {}) {
   // Priced chapter shop items become roadmap candidates like any NFT; unpriced ones stay out.
   for (const c of chapterPriced) {
     const tk = c.type === "Wearable" ? "wearables" : "collectibles";
-    if (!nftSlim[tk].some((x) => x.name === c.name)) nftSlim[tk].push({ name: c.name, floor: c.floor, boost_text: c.boost_text, supply: 0 });
+    nftSlim[tk] = nftSlim[tk].filter((x) => x.name !== c.name).concat({ name: c.name, floor: c.floor, boost_text: c.boost_text, supply: 0 });   // over the feed's row, which has no boost text
   }
 
   // ── categories: renderPowerContent's per-category summary pipeline (page ~18100-18190),

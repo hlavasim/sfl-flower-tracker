@@ -28,8 +28,8 @@ afterEach(() => { mock.restoreAll(); globalThis.fetch = origFetch; });
 function upstream({ failFarm = false, failNfts = false } = {}) {
   return async (url) => {
     const u = decodeURIComponent(String(url));
-    if (u.includes("v1/prices")) return { ok: true, status: 200, json: async () => ({ data: { p2p: JSON.parse(p2pText) } }) };
-    if (u.includes("v1/nfts")) return failNfts ? { ok: false, status: 429 } : { ok: true, status: 200, json: async () => JSON.parse(nftsText) };
+    if (u.includes("feed=prices")) return { ok: true, status: 200, json: async () => ({ prices: JSON.parse(p2pText) }) };
+    if (u.includes("feed=nfts")) return failNfts ? { ok: false, status: 429 } : { ok: true, status: 200, json: async () => JSON.parse(nftsText) };
     if (u.includes("exchange")) return { ok: true, status: 200, json: async () => ({ data: {} }) };
     if (u.includes("coinbase")) return { ok: true, status: 200, json: async () => ({}) };
     return failFarm ? { ok: false, status: 429 } : { ok: true, status: 200, json: async () => JSON.parse(fixtureText) };
@@ -90,7 +90,7 @@ test("prices: every section says pricesOk; a failed price fetch serves the last 
   assert.equal(a._json.pricesOk, true, "pricesOk on a section that did not report it before");
   now = T0 + 90 * 60000;
   const base = upstream();
-  globalThis.fetch = async (url) => (decodeURIComponent(String(url)).includes("v1/prices") ? { ok: false, status: 429 } : base(url));
+  globalThis.fetch = async (url) => (decodeURIComponent(String(url)).includes("feed=prices") ? { ok: false, status: 429 } : base(url));
   const b = await call("cooking");
   assert.equal(b._status, 200);
   assert.equal(b._json.pricesOk, true, "the last good prices were used, not {}");
@@ -100,7 +100,7 @@ test("prices: every section says pricesOk; a failed price fetch serves the last 
 
 test("prices: no good copy at all → pricesOk false on any section", async () => {
   const base = upstream();
-  globalThis.fetch = async (url) => (decodeURIComponent(String(url)).includes("v1/prices") ? { ok: false, status: 429 } : base(url));
+  globalThis.fetch = async (url) => (decodeURIComponent(String(url)).includes("feed=prices") ? { ok: false, status: 429 } : base(url));
   const r = await call("cooking");
   assert.equal(r._status, 200);
   assert.equal(r._json.pricesOk, false);

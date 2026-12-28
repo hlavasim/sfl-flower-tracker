@@ -2,7 +2,7 @@ import { getPool } from "./_db.js";
 import ITEM_NAMES from "./_item-names.js";
 
 /*
- * sfl.world's p2p feed is a fixed list of 65 items — nothing a chapter added since (Pig
+ * the collected resource list (MARKET_RESOURCES) is fixed — nothing a chapter added since (Pig
  * Bristles, Truffle, the beetles…). The orderbook collector has every marketplace book hourly
  * in ob_last / ob_snap, so the items the NFT tracker does not show are added from there, priced
  * at the cheapest listing, and their history read from ob_snap (?ob=collection-id).

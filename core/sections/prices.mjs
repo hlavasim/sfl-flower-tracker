@@ -73,7 +73,7 @@ export function buildItemUniverse(prices) {
 // `coinsPerSFL` is also read directly below, for productionCost, which takes a bare
 // number rather than a rates object. Absent extra fields reproduces today's map
 // byte-for-byte (the existing tests pin this) — nothing about that contract changed.
-// prices = p2p price map (sfl.world/api/v1/prices .data.p2p), or {} if unavailable.
+// prices = p2p price map (marketplace-orderbook?feed=prices), or {} if unavailable.
 //
 // settings.explain (task-TRACE3): when truthy, also collects `marketTrace`/`productionTrace`
 // — maps keyed by item name, each value the trace NODE (core/engine/item-value.mjs §emit)

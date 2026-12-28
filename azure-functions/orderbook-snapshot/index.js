@@ -19,8 +19,8 @@
 //
 // `balance` is gone for good: the public view never reports what a particular farm owns, so
 // the column is written null by pass 1 and left untouched by pass 2.
-// sfl.world's nfts feed has no chapter resources (Pig Bristles, Truffle, the beetles…), so
-// names it lacks come from the game's own id table (scripts/gen-item-names.mjs).
+// The NFT list has no resources (Pig Bristles, Truffle, the beetles…), so names it lacks come
+// from the game's own id table (scripts/gen-item-names.mjs).
 const ITEM_NAMES = require("../shared/item-names.generated.json");
 const { getPool } = require("../shared/db");
 const { fetchNfts, fetchMarketplaceActivity, fetchCollectionItem } = require("../shared/api");
@@ -135,11 +135,10 @@ module.exports = async function (context) {
   const day = Object.keys(reports).sort().pop();
   const items = ((reports[day] || {}).items) || {};
 
-  // Names and boost text still come from sfl.world — a third-party feed with no throttle, and
-  // the only place the boost wording exists at all.
+  // Names and boost text: our own tables over the same report (core/derive/market-feed.mjs).
   let meta = new Map(), boosted = [];
   try {
-    const nfts = await fetchNfts();
+    const nfts = await fetchNfts(activity);
     for (const coll of ["collectibles", "wearables"]) {
       for (const item of nfts[coll] || []) {
         if (item.id == null) continue;
@@ -148,7 +147,7 @@ module.exports = async function (context) {
       }
     }
   } catch (err) {
-    context.log.warn(`sfl.world meta unavailable (${err.message}) — names/boosts left as they are`);
+    context.log.warn(`NFT meta unavailable (${err.message}) — names/boosts left as they are`);
   }
 
   /*

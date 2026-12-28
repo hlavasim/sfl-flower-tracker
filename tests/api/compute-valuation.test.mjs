@@ -24,8 +24,8 @@ function upstream(o = {}) {
     const u = decodeURIComponent(String(url));
     const ok = (body) => ({ ok: true, status: 200, json: async () => body });
     const fail = (status) => ({ ok: false, status, json: async () => ({}) });
-    if (u.includes("v1/prices")) return o.pricesDown ? fail(503) : ok({ data: { p2p: JSON.parse(p2pText) } });
-    if (u.includes("v1/nfts")) return ok(o.nfts || nftsSample);
+    if (u.includes("feed=prices")) return o.pricesDown ? fail(503) : ok({ prices: JSON.parse(p2pText) });
+    if (u.includes("feed=nfts")) return ok(o.nfts || nftsSample);
     if (u.includes("exchange")) return ok({ sfl: { usd: 0.15 }, coins: { a: { coin: 64000, sfl: 200 } }, gems: { a: { gem: 100, sfl: 1 } } });
     if (u.includes("coinbase")) return ok({ data: { amount: "86000" } }); // BTC/USD spot (CoinGecko 403s since 2026-09)
     if (o.farmDown) return fail(429);

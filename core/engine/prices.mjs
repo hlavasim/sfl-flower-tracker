@@ -15,7 +15,7 @@ export function computeBettyRate(p2pPrices) {
  * The ONE coin-rate fallback for the valuation pages (Treasury, Diff, Investment Tracker).
  *
  * Coins -> FLOWER comes from one of two live sources: Betty (best crop-sell rate, from the p2p
- * feed) or the sfl.world exchange (best coin tier). The page used to paper over a missing source
+ * feed) or the marketplace feed=exchange (best coin tier). The page used to paper over a missing source
  * with a hardcoded number — 320 on one page, 1500 on another, the exchange on a third — so the
  * same coins were worth different FLOWER depending on where you looked. The rule now: the source
  * the mode asks for, else the other live source, else 0. Zero means "no rate" (coins unpriced),

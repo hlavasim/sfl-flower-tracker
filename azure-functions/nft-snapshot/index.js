@@ -21,7 +21,7 @@ module.exports = async function (context) {
     }
 
     /*
-     * Buds and pets are not in the sfl.world feed, so their floor / last sale come from the
+     * Buds and pets are 1-of-1 and not in fetchNfts, so their floor / last sale come from the
      * catalogue-wide marketplaceActivity snapshot that marketplace-activity writes hourly into
      * marketplace_daily (one row per item per day; today's row carries the live book).
      *

@@ -6435,8 +6435,8 @@
             <div>ETH / Polygon / Base / Arbitrum</div>
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
-              Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v8.07</span>
+              Data from the <a href="https://sunflower-land.com" target="_blank">game</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v8.08</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6464,6 +6464,11 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v8.08", items: [
+          { t: "new", text: "<b>Every price now comes from the game's own marketplace</b>, not from sfl.world: resources, NFT floors, the FLOWER rate, gem and coin packs. When the game does not answer, the last hourly copy we store is used and the page says it is older." },
+          { t: "fix", text: "<b>Truffle, Pig Bristles and the Beetles</b> use live prices. They stood on figures typed in on launch day, and Truffle's was about twice today's floor, so pigs and the cave looked better than they are." },
+          { t: "fix", text: "<b>Parsnip</b> in the offer book is the crop again; a wearable of the same name had taken its place. The price history no longer shows supply counts: the game does not publish them." },
+        ]},
         { ver: "v8.07", items: [
           { t: "new", text: "PLAN, POWER, ROADMAP: items that catch more fish have a value. Fish cannot be sold, so an extra fish is worth the rod and worm it saves, at the casts a day you really make (Walrus, Dumbo Octopus, Trident, Sunflower Rod, Alba, Jellyfish, Poseidon, Pink Dolphin, Super Star, the Fishy skills)." },
           { t: "fix", text: "PLAN: Dumbo Octopus and Master Chef's Cleaver have their price again." },
@@ -12684,7 +12689,6 @@
         const imgUrl = getItemIcon(item.name || "");
         const floor = item.floor || 0;
         const lastSale = item.lastSalePrice || 0;
-        const supply = item.supply;
         const safeName = (item.name || "").replace(/'/g, "\\'");
         html += `<div class="ph-row" data-name="${escHTML(item.name || "")}" onclick="toggleNftDetail(this,${item.nft_id},'${safeName}','${item.collection}')">
           <img class="ph-row-img" src="${imgUrl}" onerror="this.style.display='none'" alt="">
@@ -12694,7 +12698,6 @@
           </div>
           <div style="text-align:right">
             <div style="color:var(--sunpetal);font-weight:bold">${formatSFL(floor)} ${sflIcon()}</div>
-            ${supply != null ? '<span class="ph-supply">' + Math.round(supply) + ' supply</span>' : ""}
           </div>
         </div>`;
       }
@@ -12713,7 +12716,7 @@
         const imgUrl = getItemIcon(p.item_name);
         const price = parseFloat(p.price) || 0;
         const safeName = p.item_name.replace(/'/g, "\\'");
-        // Items sfl.world's fixed feed lacks come from the marketplace book: priced at the cheapest listing.
+        // Items not tracked as resources come from the marketplace book: priced at the cheapest listing.
         const obArg = p.ob ? `,'${p.ob}'` : "";
         const mkt = p.ob ? ` <span class="v-pol-count" title="From the marketplace book: cheapest listing${p.best_offer != null ? `, best offer ${formatSFL(parseFloat(p.best_offer))}` : ""}">MKT</span>` : "";
         rowsHTML += `<div class="ph-row" data-name="${escHTML(p.item_name)}" onclick="toggleP2PDetail(this,'${safeName}'${obArg})">
@@ -19122,9 +19125,7 @@
       if (!cp || (catId !== "pigs" && catId !== "cave")) return "";
       const f = (v, d = 2) => (v == null || !isFinite(v) ? "—" : (v >= 0 ? "+" : "") + v.toFixed(d));
       const r = "text-align:right";
-      const mp = cp.manualPrices;
-      const warn = mp ? `<div style="color:var(--c-yellow);font-weight:700;margin-bottom:4px">❗ Prices entered by hand (${escHTML(mp.readAt)}), sfl.world does not have them yet: ${mp.items.map((x) => `${_pwrIcon(x.item)}${escHTML(x.item)} ${x.price}`).join(" · ")} ${sflIcon()} — the lower of the ask and the last sale, the chapter's first day. They switch over once sfl.world adds them.</div>` : "";
-      const box = (body) => `<div class="v-power-detail v-power-box">${warn}${body}</div>`;
+      const box = (body) => `<div class="v-power-detail v-power-box">${body}</div>`;
       if (catId === "pigs") {
         const s = cp.slot || {};
         const best = s.best;

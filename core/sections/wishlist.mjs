@@ -1,12 +1,12 @@
 // section=wishlist — the cockpit's wishlist math (MIGRATION.md §1), folded into this
-// app. Catalog = every boosted NFT from the sfl.world feed (floor/lastSale/supply);
+// app. Catalog = every boosted NFT from the game's marketplace feed (floor/lastSale);
 // ownership from the farm (active = placed/equipped, owned = active OR in inventory/
 // wardrobe); the wishlist itself ({ "collection:name": priority } — priorities 1/2/3)
 // arrives via the `list` query param (client localStorage).
 //
 // Deliberate scope cuts vs the cockpit (documented, not omissions): best-OFFER prices
 // and the my-offers action plan needed its private orderbook collector + JWT profile —
-// this app prices buy-now at FLOOR (the sfl.world ask) with lastSale as reference. The
+// this app prices buy-now at FLOOR (the cheapest listing) with lastSale as reference. The
 // per-priority cumulative-cost + affordability model is ported intact. Auto-prune
 // (§1.3): items that became active are excluded from costs and reported in `pruned`.
 import { findCollectible, isWearableEquipped, getCount, detectFarmCapacity } from "../engine/power-helpers.mjs";
@@ -51,7 +51,7 @@ export function buildWishlistSection(farm, nftData, settings = {}) {
   }
 
   /*
-   * Buds ("buds:<id>"). They are 1-of-1 NFTs, so they are absent from the sfl.world
+   * Buds ("buds:<id>"). They are 1-of-1 NFTs, so they are absent from the NFT
    * collectible/wearable feed the catalog above is built from. flowers.html used to append
    * them to `rows` AFTER this function had already returned, which meant the ROI block below
    * never saw them: every bud reached the table with perDay/roiDays undefined, so its ROI

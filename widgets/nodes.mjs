@@ -366,7 +366,7 @@ export const nodesAcq = {
       const unit = esc(d.unitName || "units");
       const profitHtml = (d.sellable === false
         ? `<span title="${esc(`${d.unitName || "This resource"} cannot be sold (neither P2P nor for coins), so FLOWER/day would be a made-up number. The yield is in units a day.`)}">${d.unitsPerNode.toFixed(2)} ${unit}/day</span>`
-        : d.unpriced ? `<span style="color:var(--c-yellow)" title="${esc(`${d.unitName || "This resource"} DOES sell, but has no price in sfl.world's p2p feed. The node produces, we just cannot turn it into FLOWER.`)}">${d.unitsPerNode.toFixed(2)} ${unit}/day ⚠</span>`
+        : d.unpriced ? `<span style="color:var(--c-yellow)" title="${esc(`${d.unitName || "This resource"} DOES sell, but has no price on the marketplace now. The node produces, we just cannot turn it into FLOWER.`)}">${d.unitsPerNode.toFixed(2)} ${unit}/day ⚠</span>`
         : `${d.profitPerDay.toFixed(2)} ${F}`) + (d.effRatio != null ? ` <span class="v-dim">×${d.effRatio.toFixed(2)}${d.effMeasured ? "" : "~"}</span>` : "");
       return { node, d, ctx, verdict, vcol, profitHtml, exObs, buObs,
         exObsHtml: ex ? `<span${st("expand", obsWin)} title="${esc(exTip)}">${mark("expand", obsWin)}${exObs > 0 ? `${kf(exObs)} ${OBS}<span class="v-dim">(${eta(ex.totalObsidianDays)})</span>` : `0 ${OBS}`}</span>` : "—",

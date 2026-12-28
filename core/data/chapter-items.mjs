@@ -1,5 +1,5 @@
 /*
- * Boost items the marketplace feed (sfl.world /api/v1/nfts) does not carry.
+ * Boost items without a text in market-items.mjs BOOST_TEXTS (auction, shop, reward, newer chapters).
  *
  * POWER and ROADMAP build their boost list from that feed, and the feed only lists what trades.
  * An item of the running chapter is not tradeable until the chapter ends (withdrawables.ts
@@ -70,18 +70,6 @@ export const CHAPTER_BOOST_ITEMS = [
   { name: "Sunflower Rod", type: "Wearable", source: "reward", chapter: null, boost: "10% Chance +1 Fish" },
   { name: "Angler Waders", type: "Wearable", source: "reward", chapter: null, boost: "+10 daily fishing reels" },
 ];
-
-/*
- * Chapter 16 resources that trade in the game's marketplace but are not in the sfl.world p2p feed
- * yet (still the 65 old resources on 2026-11-02). The marketplace itself sits behind the anti-bot
- * request token, so these are the owner's reading of it on launch day — the LOWER of the cheapest
- * listing and the last sale (listings ran up to 11× the last sale: Blue Beetle 1.4 vs 0.2, Pink
- * 4.4 vs 0.4). Used ONLY while the feed lacks the item: once sfl.world lists it, the feed wins.
- */
-export const CHAPTER_RESOURCE_PRICES = {
-  readAt: "2026-11-18", source: "in-game marketplace, read by the owner",
-  prices: { "Green Beetle": 0.079, "Blue Beetle": 0.1519, "Pink Beetle": 0.3073, "Amber Beetle": 0.6075, "Pig Bristles": 0.064, "Truffle": 0.0978 },
-};
 
 /** The ticket every current-chapter shop price is quoted in; other currencies stay unpriced. */
 export const CHAPTER_TICKET = "Duende Cap";

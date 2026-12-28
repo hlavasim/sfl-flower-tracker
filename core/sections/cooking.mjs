@@ -7,7 +7,7 @@ const rnd = (x) => (x == null || !isFinite(x)) ? null : Math.round(x * 1000) / 1
 
 // settings = { savedRecipes?: object, petSimulate?: boolean, coinsPerSFL?: number, now?: ms,
 //              fishReelsOnly?: boolean — every fish priced as one plain cast / fish per cast }
-// prices = p2p price map (sfl.world/api/v1/prices .data.p2p), or {} if unavailable —
+// prices = p2p price map (marketplace-orderbook?feed=prices), or {} if unavailable —
 // recipe costs come back null (unpriced) rather than throwing.
 export function buildCookingSection(farm, prices = {}, settings = {}) {
   const savedRecipes = settings.savedRecipes || {};

@@ -17,7 +17,6 @@ import { buildTicketsSection, buildTicketHistory, measuredActivity, pastChapterP
 import { levelingPlan, defaultLevelingConfig, itemImpacts, budTypeFloors } from "../core/sections/leveling.mjs";
 import { buildXpBudget } from "../core/sections/xp-budget.mjs";
 import { computeBettyRate } from "../core/engine/prices.mjs";
-import { CHAPTER_RESOURCE_PRICES } from "../core/data/chapter-items.mjs";
 import { API_SPEC } from "../core/api-spec.mjs";
 import { AsyncLocalStorage } from "node:async_hooks";
 
@@ -44,9 +43,10 @@ function _parseBody(body) {
 }
 
 const PROXY = process.env.PROXY_ORIGIN || "https://sunflower.sajmonium.quest";
-const PRICES_URL = "https://sfl.world/api/v1/prices";
-const NFTS_URL = "https://sfl.world/api/v1/nfts";
-const EXCHANGE_URL = "https://sfl.world/api/v1.1/exchange";
+// Prices, NFT floors and the FLOWER rate: the game's own marketplace feed, shaped by core/derive/market-feed.mjs.
+const FEED_URL = `${PROXY}/api/marketplace-orderbook?feed=`;
+// when the feed was read and whether it is the hourly DB copy (the game did not answer)
+const _feedAge = (json) => ({ fetchedAt: Date.parse(json.at) || Date.now(), ...(json.stale ? { stale: true } : {}) });
 // CoinGecko's keyless API answers 403 since 2026-09; Coinbase spot is public and keyless.
 const BTC_URL = "https://api.coinbase.com/v2/prices/BTC-USD/spot";
 
@@ -170,11 +170,10 @@ async function fetchFarm(farmId) {
 async function fetchPrices() {
   const result = await cachedFetch(pricesCache, "prices", async () => {
     try {
-      const r = await fetch(`${PROXY}/api/proxy?url=${encodeURIComponent(PRICES_URL)}`);
+      const r = await fetch(`${FEED_URL}prices`);
       if (!r.ok) return { ok: false, data: {} };
       const json = await r.json();
-      // New chapter resources the feed does not carry yet: the dated fallback, the feed wins.
-      return { ok: true, data: { ...CHAPTER_RESOURCE_PRICES.prices, ...(json?.data?.p2p || {}) }, fetchedAt: Date.now() };
+      return { ok: true, data: json.prices || {}, ..._feedAge(json) };
     } catch {
       return { ok: false, data: {} };
     }
@@ -194,9 +193,10 @@ async function fetchPrices() {
 // the page's own behaviour was to keep the Betty rate and gemsPerSFL 0, so null suffices.
 async function fetchNfts() {
   const result = await cachedFetch(nftsCache, "nfts", async () => {
-    const r = await fetch(`${PROXY}/api/proxy?url=${encodeURIComponent(NFTS_URL)}`);
+    const r = await fetch(`${FEED_URL}nfts`);
     if (!r.ok) return { ok: false, status: r.status };
-    return { ok: true, data: await r.json(), fetchedAt: Date.now() };
+    const json = await r.json();
+    return { ok: true, data: json, ..._feedAge(json) };
   }, NFTS_TTL_MS);
   const out = result.ok ? result : _staleOr(result, lastGoodNfts);
   if (result.ok) { lastGoodNfts.data = result.data; lastGoodNfts.fetchedAt = result.fetchedAt; }
@@ -243,7 +243,7 @@ async function fetchBtc() {
 async function fetchExchange() {
   const result = await cachedFetch(exchangeCache, "exchange", async () => {
     try {
-      const r = await fetch(`${PROXY}/api/proxy?url=${encodeURIComponent(EXCHANGE_URL)}`);
+      const r = await fetch(`${FEED_URL}exchange`);
       if (!r.ok) return { ok: false, data: null };
       return { ok: true, data: await r.json() };
     } catch {
@@ -753,7 +753,6 @@ async function _handler(req, res) {
       } catch { peakPct = null; }
       const balance = { flower: +flowerBal.toFixed(2), peakPct };
       data = { now, rates: { sflUsd, usdCzk, satsPerFlower }, balance, items, pigLevels, recipes, ...timersOut,
-        manualPrices: cavePigs ? cavePigs.manualPrices : null,
         status: { pricesOk: Object.keys(p2p).length > 0, nftsOk: !!nftResult.ok, rateOk: sflUsd > 0 && usdCzk > 0, harvestCache } };
     }
     // `tickets`: what each ticket source costs this farm against the auction lot it can win.

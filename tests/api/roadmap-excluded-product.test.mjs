@@ -17,8 +17,8 @@ async function roadmap(roadmapSettings) {
   const real = globalThis.fetch;
   globalThis.fetch = async (url) => {
     const u = decodeURIComponent(String(url));
-    if (u.includes("v1/prices")) return { ok: true, status: 200, json: async () => ({ data: { p2p: JSON.parse(p2pText) } }) };
-    if (u.includes("v1/nfts")) return { ok: true, status: 200, json: async () => nfts };
+    if (u.includes("feed=prices")) return { ok: true, status: 200, json: async () => ({ prices: JSON.parse(p2pText) }) };
+    if (u.includes("feed=nfts")) return { ok: true, status: 200, json: async () => nfts };
     if (u.includes("exchange")) return { ok: true, status: 200, json: async () => ({ data: {} }) };
     if (u.includes("coinbase")) return { ok: true, status: 200, json: async () => ({}) };
     return { ok: true, status: 200, json: async () => JSON.parse(fixture) };

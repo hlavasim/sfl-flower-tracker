@@ -94,30 +94,27 @@ const decodeCursor = (c) => {
   return Number.isFinite(n) ? n : null;
 };
 
-/**
- * Fetch P2P prices from sfl.world.
- * Returns object like { "Sunflower": 0.001, "Rice": 0.05, ... }
- */
-async function fetchPrices() {
-  const resp = await fetch("https://sfl.world/api/v1/prices");
-  if (!resp.ok) {
-    throw new Error(`Prices API ${resp.status}: ${await resp.text()}`);
-  }
-  const json = await resp.json();
-  // Structure: { data: { p2p: {...}, seq: {...}, ge: {...} }, updatedAt, ... }
-  return (json.data && json.data.p2p) || {};
+const ITEM_NAMES = require("./item-names.generated.json");
+const { parseItemKey } = require("./market-key");
+
+/** The latest marketplace report as core/derive/market-feed.mjs takes it (core/ is copied in at deploy). */
+async function marketFeed(activity) {
+  const m = await import("../core/derive/market-feed.mjs");
+  const reports = (activity || (await fetchMarketplaceActivity())).reports || {};
+  const day = Object.keys(reports).sort().pop();
+  return { m, items: m.feedItems((reports[day] || {}).items, parseItemKey) };
 }
 
-/**
- * Fetch NFT data from sfl.world.
- * Returns { collectibles: [...], wearables: [...] }
- */
-async function fetchNfts() {
-  const resp = await fetch("https://sfl.world/api/v1/nfts");
-  if (!resp.ok) {
-    throw new Error(`NFTs API ${resp.status}: ${await resp.text()}`);
-  }
-  return resp.json();
+/** Resource prices from the game's marketplace: { "Sunflower": 0.001, "Rice": 0.05, ... } */
+async function fetchPrices(activity) {
+  const { m, items } = await marketFeed(activity);
+  return m.marketPrices(items, ITEM_NAMES);
+}
+
+/** NFT floors, last sales and boost texts from the game's marketplace: { collectibles: [...], wearables: [...] } */
+async function fetchNfts(activity) {
+  const { m, items } = await marketFeed(activity);
+  return m.marketNfts(items, ITEM_NAMES);
 }
 
 
@@ -138,10 +135,15 @@ async function fetchNfts() {
  */
 async function fetchMarketplaceActivity(apiKey) {
   const key = apiKey || DEFAULT_API_KEY;
-  const resp = await fetch(
+  const get = () => fetch(
     "https://api.sunflower-land.com/community/data?type=marketplaceActivity",
     { headers: { "Content-Type": "application/json;charset=UTF-8", "x-api-key": key } }
   );
+  let resp = await get();
+  if (resp.status === 429) {   // another collector asked in the same 5 s
+    await new Promise((r) => setTimeout(r, 6000));
+    resp = await get();
+  }
   if (resp.status === 429) throw Object.assign(new Error("Rate limited"), { status: 429 });
   if (!resp.ok) throw new Error(`MarketplaceActivity API ${resp.status}: ${await resp.text()}`);
   const json = await resp.json();

@@ -15,11 +15,11 @@ beforeEach(() => {
   _clearCacheForTests();
 });
 
-// Mock fetch that routes by the proxied `url=` target: farm API vs sfl.world prices.
+// Mock fetch that routes by target: farm API vs the marketplace feed.
 function mockFetchWithPrices() {
   return async (url) => {
-    if (String(url).includes("sfl.world")) {
-      return { ok: true, status: 200, json: async () => ({ data: { p2p: JSON.parse(p2pText) } }) };
+    if (String(url).includes("feed=")) {
+      return { ok: true, status: 200, json: async () => ({ prices: JSON.parse(p2pText) }) };
     }
     return { ok: true, status: 200, json: async () => JSON.parse(fixtureText) };
   };
@@ -113,7 +113,7 @@ test("?coinsPerSFL= query param overrides the derived Betty rate", async () => {
 test("prices fetch failure still returns cooking data (null costs), not a 500", async () => {
   const orig = globalThis.fetch;
   globalThis.fetch = async (url) => {
-    if (String(url).includes("sfl.world")) throw new Error("network down");
+    if (String(url).includes("feed=")) throw new Error("network down");
     return { ok: true, status: 200, json: async () => JSON.parse(fixtureText) };
   };
   try {
@@ -152,7 +152,7 @@ test("section=prices reports pricesOk:true when the upstream prices fetch resolv
 test("section=prices reports pricesOk:false when the upstream prices fetch fails, without 500ing", async () => {
   const orig = globalThis.fetch;
   globalThis.fetch = async (url) => {
-    if (String(url).includes("sfl.world")) throw new Error("network down");
+    if (String(url).includes("feed=")) throw new Error("network down");
     return { ok: true, status: 200, json: async () => JSON.parse(fixtureText) };
   };
   try {
@@ -210,8 +210,8 @@ test("section=prices without explain → no trace keys", async () => {
 test("farm fetch failure still 502s even if prices fetch succeeds", async () => {
   const orig = globalThis.fetch;
   globalThis.fetch = async (url) => {
-    if (String(url).includes("sfl.world")) {
-      return { ok: true, status: 200, json: async () => ({ data: { p2p: JSON.parse(p2pText) } }) };
+    if (String(url).includes("feed=")) {
+      return { ok: true, status: 200, json: async () => ({ prices: JSON.parse(p2pText) }) };
     }
     return { ok: false, status: 503, json: async () => ({}) };
   };
@@ -239,8 +239,8 @@ test("farm fetch failure after a success serves the stale farm instead of 502", 
 
     _clearCacheForTests({ keepLastGood: true }); // expire TTL caches only
     globalThis.fetch = async (url) => {
-      if (String(url).includes("sfl.world")) {
-        return { ok: true, status: 200, json: async () => ({ data: { p2p: JSON.parse(p2pText) } }) };
+      if (String(url).includes("feed=")) {
+        return { ok: true, status: 200, json: async () => ({ prices: JSON.parse(p2pText) }) };
       }
       return { ok: false, status: 429, json: async () => ({}) };
     };
@@ -268,11 +268,11 @@ function mockFetchForAscension() {
     // form: "v1/nfts" never appears literally in "v1%2Fnfts", so every nfts request was
     // being answered with the farm fixture instead.
     const u = decodeURIComponent(String(url));
-    if (u.includes("v1/prices")) return { ok: true, status: 200, json: async () => ({ data: { p2p: JSON.parse(p2pText) } }) };
+    if (u.includes("feed=prices")) return { ok: true, status: 200, json: async () => ({ prices: JSON.parse(p2pText) }) };
     // The handler passes this response straight through, so it must NOT be wrapped in {data}
     // the way the prices endpoint is — wrapping it left nftData.collectibles undefined and
     // the wishlist catalog empty.
-    if (u.includes("v1/nfts")) return { ok: true, status: 200, json: async () => JSON.parse(nfts) };
+    if (u.includes("feed=nfts")) return { ok: true, status: 200, json: async () => JSON.parse(nfts) };
     if (u.includes("exchange")) return { ok: true, status: 200, json: async () => ({ data: {} }) };
     if (u.includes("coinbase")) return { ok: true, status: 200, json: async () => ({}) };
     return { ok: true, status: 200, json: async () => JSON.parse(fixtureText) };
@@ -654,10 +654,10 @@ test("section=widget reports how many sats one FLOWER buys, to one decimal", asy
   const nfts = readFileSync(new URL("../fixtures/nfts-sample.json", import.meta.url), "utf8");
   globalThis.fetch = async (url) => {
     const u = decodeURIComponent(String(url));
-    if (u.includes("v1/prices")) return { ok: true, status: 200, json: async () => ({ data: { p2p: JSON.parse(p2pText) } }) };
-    if (u.includes("v1/nfts")) return { ok: true, status: 200, json: async () => JSON.parse(nfts) };
+    if (u.includes("feed=prices")) return { ok: true, status: 200, json: async () => ({ prices: JSON.parse(p2pText) }) };
+    if (u.includes("feed=nfts")) return { ok: true, status: 200, json: async () => JSON.parse(nfts) };
     if (u.includes("exchange-rates")) return { ok: true, status: 200, json: async () => ({ data: { rates: { CZK: "22.5" } } }) };
-    if (u.includes("v1.1/exchange")) return { ok: true, status: 200, json: async () => ({ sfl: { usd: 0.0768 } }) };
+    if (u.includes("feed=exchange")) return { ok: true, status: 200, json: async () => ({ sfl: { usd: 0.0768 } }) };
     if (u.includes("BTC-USD")) return { ok: true, status: 200, json: async () => ({ data: { amount: "90000" } }) };
     return { ok: true, status: 200, json: async () => JSON.parse(fixtureText) };
   };
@@ -677,10 +677,10 @@ test("section=widget shows the farm's FLOWER and what share of the BTC peak it w
   const nfts = readFileSync(new URL("../fixtures/nfts-sample.json", import.meta.url), "utf8");
   globalThis.fetch = async (url) => {
     const u = decodeURIComponent(String(url));
-    if (u.includes("v1/prices")) return { ok: true, status: 200, json: async () => ({ data: { p2p: JSON.parse(p2pText) } }) };
-    if (u.includes("v1/nfts")) return { ok: true, status: 200, json: async () => JSON.parse(nfts) };
+    if (u.includes("feed=prices")) return { ok: true, status: 200, json: async () => ({ prices: JSON.parse(p2pText) }) };
+    if (u.includes("feed=nfts")) return { ok: true, status: 200, json: async () => JSON.parse(nfts) };
     if (u.includes("exchange-rates")) return { ok: true, status: 200, json: async () => ({ data: { rates: { CZK: "22.5" } } }) };
-    if (u.includes("v1.1/exchange")) return { ok: true, status: 200, json: async () => ({ sfl: { usd: 0.08 } }) };
+    if (u.includes("feed=exchange")) return { ok: true, status: 200, json: async () => ({ sfl: { usd: 0.08 } }) };
     if (u.includes("BTC-USD")) return { ok: true, status: 200, json: async () => ({ data: { amount: "100000" } }) };
     return { ok: true, status: 200, json: async () => JSON.parse(fixtureText) };
   };

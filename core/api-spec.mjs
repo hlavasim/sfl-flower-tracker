@@ -101,7 +101,7 @@ export const API_SPEC = {
               "by the game's own reducers replayed on a copy of the farm (the game seeds its rolls, so " +
               "the next harvest is fixed), priced in `flower` (p2p, POWER's map) and `czk`; " +
               "`pigLevels` (a pig's claim by level) and `recipes` (a Myco Bin batch), `rates` " +
-              "(FLOWER USD, USD→CZK) and `manualPrices`. " +
+              "(FLOWER USD, USD→CZK). " +
               "`roadmap`: POST-only — the roadmap page's computed layer: measured efficiency " +
               "(body `{ snapshots }` like `eff`), `currentProd` (net income by category at " +
               "real efficiency), and `sim` (the reinvestment-ordered buy path: timeline, " +
@@ -501,7 +501,14 @@ export const API_SPEC = {
               "`1`: the top of the book for the whole catalogue from the game's marketplaceActivity " +
               "feed, `{ at, day, flowerPrice, items: { <name>: { c, id, f, b, lc, oc, ls } } }` " +
               "(collection, id, floor, best offer, listing/offer counts, latest sale). Cached 5 " +
-              "minutes; a failed refresh serves the last copy with `stale: true`.",
+              "minutes; when the game does not answer, the last copy (or the collector's hourly one) with `stale: true`.",
+          },
+          {
+            name: "feed", in: "query", required: false, schema: { type: "string", enum: ["prices", "nfts", "exchange"] },
+            description:
+              "The same feed shaped for the valuations. `prices`: `{ at, prices: { <resource>: FLOWER } }`; " +
+              "`nfts`: `{ at, collectibles, wearables }` rows with id, name, floor, lastSalePrice, boost_text; " +
+              "`exchange`: `{ at, sfl: { usd }, gems, coins }`.",
           },
           {
             name: "flips", in: "query", required: false, schema: { type: "string", enum: ["1"] },

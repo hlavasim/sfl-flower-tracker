@@ -10,7 +10,7 @@ import { requireWriteToken } from "./_auth.js";
  * The roadmap reads it to show the best offer next to each item and whether the owner's own offer
  * (from farm.trades.offers) is on top.
  */
-const _book = { at: 0, data: null };
+const _book = (globalThis.__marketBook ??= { at: 0, data: null, pending: null });   // global: the dev server reloads this file per request
 
 /*
  * Item key of the marketplaceActivity feed → { collection, id }. The same function as
@@ -39,43 +39,96 @@ export function parseItemKey(key) {
   return { collection: s.slice(0, dash), id: parseInt(idPart, 10) };
 }
 
-async function handleBook(res) {
-  const kvUrl = process.env.KV_REST_API_URL, kvTok = process.env.KV_REST_API_TOKEN;
-  const KEY = "cache:market-book:v2", TTL = 300;   // v2: buds included
-  res.setHeader("Cache-Control", "public, max-age=60");
-  if (_book.data && Date.now() - _book.at < TTL * 1000) return res.status(200).json(_book.data);
-  if (kvUrl && kvTok) {
-    try {
-      const g = await (await fetch(`${kvUrl}/get/${encodeURIComponent(KEY)}`, { headers: { Authorization: `Bearer ${kvTok}` } })).json();
-      if (g.result) { _book.data = JSON.parse(g.result); _book.at = Date.now(); return res.status(200).json(_book.data); }
-    } catch {}
+/*
+ * `?book=1`'s items: { name: {c, id, f, b, lc, oc, ls} }. A name both a collectible and a wearable
+ * trade under (Parsnip: the crop and a tool) stays the collectible's; the wearable is "Parsnip (wearable)".
+ */
+export function bookItems(rows) {
+  const items = {}, taken = new Set(rows.filter((r) => r.c === "collectibles").map(bookNameOf));
+  for (const r of rows) {
+    const name = bookNameOf(r);
+    if (name) items[r.c === "wearables" && taken.has(name) ? `${name} (wearable)` : name] = r;
   }
-  const key = process.env.SFL_API_KEY;
-  if (!key) return res.status(500).json({ error: "SFL_API_KEY not configured" });
-  const r = await fetch("https://api.sunflower-land.com/community/data?type=marketplaceActivity",
-    { headers: { "Content-Type": "application/json;charset=UTF-8", "x-api-key": key } });
-  if (!r.ok) {
-    if (_book.data) return res.status(200).json({ ..._book.data, stale: true });
-    return res.status(r.status === 429 ? 503 : 502).json({ error: `marketplaceActivity ${r.status}` });
-  }
-  const act = (await r.json()).data || {};
+  return items;
+}
+// Community economies ("economies-{slug}-{id}") have no entry in ITEM_NAMES and drop out here.
+const bookNameOf = (r) => bookItemName({ collection: r.c, id: r.id });
+
+// The feed as the hourly marketplace-activity collector last stored it: what is served when the
+// game does not answer (it allows about one request per 5 s).
+async function bookFromDb() {
+  const pool = getPool();
+  const [d, t] = await Promise.all([
+    pool.query(`SELECT collection, item_id, floor, best_offer, listing_count, offer_count, latest_sale, captured_at
+                  FROM marketplace_daily WHERE date = (SELECT MAX(date) FROM marketplace_daily)`),
+    pool.query("SELECT flower_price FROM marketplace_totals WHERE flower_price IS NOT NULL ORDER BY date DESC LIMIT 1"),
+  ]);
+  if (!d.rows.length) return null;
+  const at = new Date(Math.max(...d.rows.map((r) => +new Date(r.captured_at)))).toISOString();
+  const rows = d.rows.map((r) => ({ c: r.collection, id: r.item_id, f: r.floor, b: r.best_offer, lc: r.listing_count || 0, oc: r.offer_count || 0, ls: r.latest_sale }))
+    .filter((r) => r.f != null || r.b != null || r.ls != null);
+  return { at, day: at.slice(0, 10), flowerPrice: t.rows[0] ? Number(t.rows[0].flower_price) : null, items: bookItems(rows), stale: true };
+}
+
+async function bookFromGame() {
+  const act = await communityGet("type=marketplaceActivity");
   const reports = act.reports || {};
   const day = Object.keys(reports).sort().pop();
-  const items = {};
+  const rows = [];
   for (const [k, m] of Object.entries((reports[day] || {}).items || {})) {
     const key = parseItemKey(k);
-    if (!key) continue;
-    // Community economies ("economies-{slug}-{id}") have no entry in ITEM_NAMES and drop out here.
-    const name = bookItemName(key);
-    if (!name || (m.floor == null && m.bestOffer == null)) continue;
-    items[name] = { c: key.collection, id: key.id, f: m.floor ?? null, b: m.bestOffer ?? null, lc: m.listingCount || 0, oc: m.offerCount || 0, ls: m.latestSale ?? null };
+    if (!key || (m.floor == null && m.bestOffer == null && m.latestSale == null)) continue;
+    rows.push({ c: key.collection, id: key.id, f: m.floor ?? null, b: m.bestOffer ?? null, lc: m.listingCount || 0, oc: m.offerCount || 0, ls: m.latestSale ?? null });
   }
-  const data = { at: new Date().toISOString(), day, flowerPrice: act.flowerPrice ?? null, items };
+  if (!rows.length) throw Object.assign(new Error("marketplaceActivity is empty"), { status: 502 });
+  return { at: new Date().toISOString(), day, flowerPrice: act.flowerPrice ?? null, items: bookItems(rows) };
+}
+
+const BOOK_KEY = "cache:market-book:v3", BOOK_TTL = 300;   // v3: items with only a last sale, name collisions
+async function loadBook() {
+  const kvUrl = process.env.KV_REST_API_URL, kvTok = process.env.KV_REST_API_TOKEN;
+  if (_book.data && Date.now() - _book.at < BOOK_TTL * 1000) return _book.data;
+  if (kvUrl && kvTok) {
+    try {
+      const g = await (await fetch(`${kvUrl}/get/${encodeURIComponent(BOOK_KEY)}`, { headers: { Authorization: `Bearer ${kvTok}` } })).json();
+      if (g.result) { _book.data = JSON.parse(g.result); _book.at = Date.now(); return _book.data; }
+    } catch {}
+  }
+  let data;
+  try { data = await bookFromGame(); } catch (err) {
+    const old = await bookFromDb().catch(() => null);
+    // the fresher of the two copies; neither → the caller says why the game failed
+    const mine = _book.data && { ..._book.data, stale: true };
+    const best = [old, mine].filter(Boolean).sort((a, b) => (a.at < b.at ? 1 : -1))[0];
+    if (!best) throw err;
+    _book.data = best; _book.at = Date.now() - (BOOK_TTL - 60) * 1000;   // ask the game again in a minute
+    return best;
+  }
   _book.data = data; _book.at = Date.now();
   if (kvUrl && kvTok) {
-    try { await fetch(`${kvUrl}/set/${encodeURIComponent(KEY)}?EX=${TTL}`, { method: "POST", headers: { Authorization: `Bearer ${kvTok}`, "Content-Type": "text/plain" }, body: JSON.stringify(data) }); } catch {}
+    try { await fetch(`${kvUrl}/set/${encodeURIComponent(BOOK_KEY)}?EX=${BOOK_TTL}`, { method: "POST", headers: { Authorization: `Bearer ${kvTok}`, "Content-Type": "text/plain" }, body: JSON.stringify(data) }); } catch {}
   }
-  return res.status(200).json(data);
+  return data;
+}
+// Requests that arrive together share one read (the page asks for three feeds at once).
+function readBook() {
+  return (_book.pending ??= loadBook().finally(() => { _book.pending = null; }));
+}
+
+/** ?book=1 the whole book; ?feed=prices|nfts|exchange what /api/compute values with (core/derive/market-feed.mjs). */
+async function handleBook(res, feed) {
+  let data;
+  try { data = await readBook(); } catch (err) {
+    return res.status(err.status === 429 ? 503 : err.status === 500 ? 500 : 502).json({ error: `marketplaceActivity: ${err.message}` });
+  }
+  res.setHeader("Cache-Control", "public, max-age=60");
+  if (!feed) return res.status(200).json(data);
+  const m = await import("../core/derive/market-feed.mjs");   // dynamic: this file is bundled as CommonJS
+  const items = Object.values(data.items), meta = { at: data.at, ...(data.stale ? { stale: true } : {}) };
+  if (feed === "prices") return res.status(200).json({ ...meta, prices: m.marketPrices(items, ITEM_NAMES) });
+  if (feed === "nfts") return res.status(200).json({ ...meta, ...m.marketNfts(items, ITEM_NAMES) });
+  if (feed === "exchange") return res.status(200).json({ ...meta, ...m.marketExchange(data.flowerPrice) });
+  return res.status(400).json({ error: "feed must be prices, nfts or exchange" });
 }
 
 // ── flips + health modes fold in here (kept as query modes to stay under Vercel's
@@ -300,7 +353,7 @@ export default async function handler(req, res) {
 
   // Folded-in modes (see top-of-file note).
   if (req.query.wishlist === "1") { try { return await handleWishlist(getPool(), req, res); } catch (e) { console.error("wishlist:", e.message); return res.status(500).json({ error: String(e.message || e) }); } }
-  if (req.query.book === "1") { try { return await handleBook(res); } catch (e) { console.error("book:", e.message); return res.status(500).json({ error: String(e.message || e) }); } }
+  if (req.query.book === "1" || req.query.feed) { try { return await handleBook(res, req.query.feed); } catch (e) { console.error("book:", e.message); return res.status(500).json({ error: String(e.message || e) }); } }
   if (req.query.health === "1") { try { return await handleHealth(getPool(), res); } catch (e) { return res.status(500).json({ error: String(e.message || e) }); } }
   if (req.query.flips === "1") { try { return await handleFlips(getPool(), req, res); } catch (e) { console.error("flips:", e.message); return res.status(500).json({ error: String(e.message || e) }); } }
 
