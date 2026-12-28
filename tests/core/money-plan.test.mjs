@@ -60,17 +60,18 @@ test("the lava pits' bill follows how often they are lit", () => {
 });
 
 test("buildPlanSection: plan above the line, slower items below, owned items per resource", () => {
-  const rm = { startIncome: 100, currentProd: { breakdown: [{ cat: "iron", sfl: 40 }], inputs: [{ cat: "oil", sfl: -5 }] }, extras: { skills: { rows: [], freePts: 2, level: 9, sflPerPt: 3 } },
+  const rm = { startIncome: 100, currentProd: { breakdown: [{ cat: "iron", sfl: 40 }], inputs: [{ cat: "oil", sfl: -5 }] }, extras: { skills: { rows: [{ name: "Ferrous Favor" }], freePts: 2, level: 9, sflPerPt: 3 } },
     sim: { timeline: [{ kind: "econ", name: "Buy Iron node", type: "Node", floor: 100, gainThen: 1, marginal: 1, payback: 100, atDay: 0, rateAfter: 101, cats: ["iron"] }],
       ranked: [{ status: "beyond", name: "Emerald Turtle", type: "Collectible", floor: 7300, value: 1, gainThen: 1, cats: ["iron", "gold"] },
         { status: "conditional", name: "Obie", type: "Collectible", floor: 50, value: 2, reason: "if you grow Eggplant", cats: ["crops"] }] } };
   const power = { capacity: {}, boostValues: { iron: { Idol: { synergy: 3 } }, gold: { Idol: { synergy: 2 } } },
-    boostItems: [{ name: "Idol", type: "Collectible", has: true, categories: ["iron", "gold"], floor: 10 }, { name: "Emerald Turtle", type: "Collectible", has: false, categories: ["iron", "gold"] }] };
+    boostItems: [{ name: "Idol", type: "Collectible", has: true, categories: ["iron", "gold"], floor: 10 }, { name: "Emerald Turtle", type: "Collectible", has: false, categories: ["iron", "gold"] }, { name: "Ferrous Favor", type: "Skill", has: false, categories: ["oil"] }] };
   const d = buildPlanSection(rm, power, { balance: "12" }, 0.5);
   assert.deepEqual(d.plan.map((r) => r.name), ["Buy Iron node"]);
   assert.equal(d.below[0].payback, 7300);
   assert.equal(d.idle[0].reason, "if you grow Eggplant");
   assert.equal(d.owned[0].gain, 5);
+  assert.deepEqual(d.skills.rows[0].cats, ["oil"], "a skill knows its resource");
   const iron = d.cards.find((c) => c.id === "iron");
   assert.equal(iron.boosts, 3, "a card counts only what an item adds to that resource");
   assert.deepEqual([iron.perDay, iron.owned, iron.total, iron.next.name], [40, 1, 2, "Buy Iron node"]);

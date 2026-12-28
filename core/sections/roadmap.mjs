@@ -80,7 +80,7 @@ export function buildRoadmapSection(snapshots, settings = {}) {
   // PLAN: Obsidian is charged where it is spent (node prices), so the lava pits' daily bill is not
   // taken off the income as well.
   const lava = settings.planRule ? -((currentProd.inputs.find((x) => x.cat === "obsidian") || {}).sfl || 0) : 0;
-  const startIncome = (rs.startIncome != null) ? rs.startIncome : currentProd.total + lava;
+  const startIncome = (rs.startIncome != null) ? rs.startIncome : currentProd.total + lava - ((settings.planRule && settings.planRule.leveling) || 0);
   const sim = roadmapSimulate(rs, startIncome);
   /*
    * "Co koupit, abych s tímhle vůbec mohl začít" — for the categories the buy path structurally

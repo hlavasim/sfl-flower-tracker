@@ -259,6 +259,13 @@ export const API_SPEC = {
             description: "section=plan only: the % of the income taken out every day; the rest buys the next item.",
           },
           {
+            name: "leveling",
+            in: "query",
+            required: false,
+            schema: { type: "number", minimum: 0 },
+            description: "section=plan only: FLOWER a day spent on XP, taken off the income first. Absent: what the farm eats now (POST weeks), at the cheapest food.",
+          },
+          {
             name: "roadmap",
             in: "query",
             required: false,

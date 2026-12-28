@@ -14,7 +14,8 @@ import { buildPlanSection, planRule } from "../core/sections/plan.mjs";
 import { buildBudsSection } from "../core/sections/buds.mjs";
 import { buildPetsSection } from "../core/sections/pets.mjs";
 import { buildTicketsSection, buildTicketHistory, measuredActivity, pastChapterPace } from "../core/sections/tickets.mjs";
-import { levelingPlan, defaultLevelingConfig, itemImpacts } from "../core/sections/leveling.mjs";
+import { levelingPlan, defaultLevelingConfig, itemImpacts, budTypeFloors } from "../core/sections/leveling.mjs";
+import { buildXpBudget } from "../core/sections/xp-budget.mjs";
 import { computeBettyRate } from "../core/engine/prices.mjs";
 import { CHAPTER_RESOURCE_PRICES } from "../core/data/chapter-items.mjs";
 import { API_SPEC } from "../core/api-spec.mjs";
@@ -24,6 +25,17 @@ import { AsyncLocalStorage } from "node:async_hooks";
 // the raw Buffer. Handle both (and a stringified body) so POST sections don't lose
 // their { snapshots } payload — a mismatch here silently dropped ascension/roadmap
 // efficiency on prod (windowDays 0 -> no ETAs).
+// What section=leveling and the PLAN page's leveling budget compute from: prices, floors, the measured
+// salt harvests and the measured XP a day (every source, the last weeks).
+function _levelingInputs(ps, prices, coinsPerSFL, measured) {
+  const floors = {};
+  for (const it of ps.boostItems || []) if (it.floor > 0) floors[it.name] = it.floor;
+  return { prices, coinsPerSFL, floors, bids: {}, budFloors: {},
+    activity: measured && measured.saltHarvests > 0 ? { saltHarvests: measured.saltHarvests } : null,
+    actualXpPerDay: measured && measured.xpPerDay > 0 ? measured.xpPerDay : null,
+    freePoints: (ps.skillCostInfo && ps.skillCostInfo.freePoints) || 0, now: Date.now() };
+}
+
 function _parseBody(body) {
   if (!body) return {};
   if (Buffer.isBuffer(body)) { try { return JSON.parse(body.toString()); } catch { return {}; } }
@@ -501,7 +513,16 @@ async function _handler(req, res) {
        * buildRoadmapSection. Without this the ranks were priced at the PREVIOUS request's
        * efficiency (or none) and the items at this one's.
        */
-      buildPowerSection(farm, p2p, nftResult.data, exchange, rmPwSettings); // context only
+      const rmCtx = buildPowerSection(farm, p2p, nftResult.data, exchange, rmPwSettings); // context only
+      // PLAN: what the FLOWER a day for leveling (?leveling=, absent = what the farm eats now) buys in XP
+      let xpBudget = null;
+      if (section === "plan") {
+        const buds = Object.fromEntries(Object.entries(input.budFloors || {}).map(([id, f]) => [`Bud #${id}`, { f }]));
+        const lv = req.query.leveling == null || req.query.leveling === "" ? NaN : Number(req.query.leveling);
+        xpBudget = buildXpBudget(farm, { ..._levelingInputs(rmCtx, p2p, coinsPerSFL, rmPwSettings.activity), budFloors: budTypeFloors(buds) },
+          Number.isFinite(lv) ? Math.max(0, lv) : null);
+        rmPwSettings.xpBudget = xpBudget;
+      }
       const rmEff = roadmapComputeEfficiency(rmSnaps);
       _setRoadmapState({
         effByCat: rmEff.effByCat || {}, effMeta: rmEff.meta,
@@ -527,9 +548,9 @@ async function _handler(req, res) {
       // marketplace DB is not readable from here. The buy path offers the best of them.
       const rmBudFloors = (input.budFloors && typeof input.budFloors === "object") ? input.budFloors : {};
       const share = Math.min(1, Math.max(0, req.query.share == null ? 0.5 : Number(req.query.share) / 100 || 0));
-      const rule = section === "plan" ? planRule(share, parseFloat(farm.balance) || 0) : null;
+      const rule = section === "plan" ? planRule(share, parseFloat(farm.balance) || 0, xpBudget.budget) : null;
       data = buildRoadmapSection(rmSnaps, { roadmapSettings, farm, p2p, ascension: rmAsc, scenarios: rmScen, budFloors: rmBudFloors, planRule: rule });
-      if (rule) data = buildPlanSection(data, rmPower, farm, share);
+      if (rule) data = buildPlanSection(data, rmPower, farm, share, xpBudget);
     }
     // `ascension`: the prestige-loop calculator (replaces the external cockpit that
     // read /api/power-summary): costs/levels/crystals from the game-formula port,
@@ -781,17 +802,11 @@ async function _handler(req, res) {
     else if (section === "leveling") {
       const [nftResult, exchange] = await Promise.all([fetchNfts(), fetchExchange()]);
       const ps = buildPowerSection(farm, p2p, nftResult.ok ? nftResult.data : {}, exchange, settings);
-      const floors = {};
-      for (const it of ps.boostItems || []) if (it.floor > 0) floors[it.name] = it.floor;
       // Optional POST body { weeks } (as for tickets): salt then follows the measured harvests.
       const lvBody = _parseBody(req.body);
       const lvWeeks = Array.isArray(lvBody.weeks) ? lvBody.weeks.slice(0, 200) : [];
       const lvMeasured = lvWeeks.length ? measuredActivity(lvWeeks) : null;
-      const lvActivity = lvMeasured && lvMeasured.saltHarvests > 0 ? { saltHarvests: lvMeasured.saltHarvests } : null;
-      // The measured XP a day (every source, the last weeks) — the page shows it next to the plan.
-      const inputs = { prices: p2p, coinsPerSFL, floors, bids: {}, budFloors: {}, activity: lvActivity,
-        actualXpPerDay: lvMeasured && lvMeasured.xpPerDay > 0 ? lvMeasured.xpPerDay : null,
-        freePoints: (ps.skillCostInfo && ps.skillCostInfo.freePoints) || 0, now: Date.now() };
+      const inputs = _levelingInputs(ps, p2p, coinsPerSFL, lvMeasured);
       const config = defaultLevelingConfig(farm, inputs);
       data = { inputs, config, plan: levelingPlan(farm, inputs, config), impacts: itemImpacts(farm, inputs, config) };
     }

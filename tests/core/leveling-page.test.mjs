@@ -34,7 +34,8 @@ test("the page starts from levelingInit and offers the resell switch", () => {
 
 test("the page sends the recorded weeks so salt follows the measured harvests", () => {
   const api = readFileSync(new URL("../../api/compute.mjs", import.meta.url), "utf8");
-  assert.match(api, /activity: lvActivity/);
+  assert.match(api, /_levelingInputs\(ps, p2p, coinsPerSFL, lvMeasured\)/);
+  assert.match(api, /activity: measured && measured\.saltHarvests > 0/);
   // The store's leveling resource POSTs the weeks (tests/app/store.test.mjs); both pages ask it.
   assert.doesNotMatch(SRC, /fetch\([^\n]*section=leveling/);
   assert.strictEqual(SRC.split('__store.get({ res: "leveling", farm: FARM_ID })').length - 1, 2);

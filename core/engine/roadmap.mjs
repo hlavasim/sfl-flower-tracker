@@ -1027,7 +1027,9 @@ function _setRoadmapState(rs) { roadmapState = rs; } // deviation 3: eff arrives
     function roadmapSideCtx(settings, prices) {
       const { farm, exchangeRates } = powerState;
       const sci = powerState.skillCostInfo || {};
-      const sflPerXP = sci.bestRecipe && sci.bestRecipe.boostedXP > 0 ? sci.bestRecipe.cost / sci.bestRecipe.boostedXP : 0;
+      // PLAN: an XP is worth the last food its leveling budget reaches, and only the XP it buys counts.
+      const xb = powerState.xpBudget;
+      const sflPerXP = xb ? xb.marginal : sci.bestRecipe && sci.bestRecipe.boostedXP > 0 ? sci.bestRecipe.cost / sci.bestRecipe.boostedXP : 0;
       const xpBoost = sci.bestRecipe && sci.bestRecipe.xp > 0 ? sci.bestRecipe.boostedXP / sci.bestRecipe.xp : 1;
       // Animal harvests a day — each animal once per boosted cycle, at the measured pace.
       const animalHarvests = {};
@@ -1058,7 +1060,7 @@ function _setRoadmapState(rs) { roadmapState = rs; } // deviation 3: eff arrives
       return { farm, prices: ctxPrices, coinsPerSFL: ctxCoins,
         // Fish / crustaceans the market does not price, for the pigs' Slop (built on first use).
         get feedPrices() { return feedPrices || (feedPrices = slopFeedPrices(farm, ctxPrices, ctxCoins)); },
-        coinsFree: roadmapCoinsFree(settings), activity: powerState.sideActivity || null, sflPerXP, xpBoost, fishXpBoost: farm ? fishXpBoost(farm) : 1, animalHarvests, machineNet,
+        coinsFree: roadmapCoinsFree(settings), activity: powerState.sideActivity || null, sflPerXP, xpEaten: xb ? xb.xpPerDay : null, xpBoost, fishXpBoost: farm ? fishXpBoost(farm) : 1, animalHarvests, machineNet,
         // Oil drills a day at the measured pace (Oil Rig) and the best medium / advanced crop's
         // price × harvests a day of one plot (Gnome) — built on first use.
         get oilDrills() { try { return miningToolsPerDay("oil", powerState.capacity, farm, roadmapOwnedEffects("oil")) * roadmapInputEff("oil", settings); } catch (e) { return 0; } },

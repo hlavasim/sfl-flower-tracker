@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { WIDGETS } from "../../widgets/registry.mjs";
-import { planMoney, planCards, planTable, planSkills, planShare, planQuery, groupRows, skillPicks, tierMissing, payTone, fmtPay } from "../../widgets/plan.mjs";
+import { planMoney, planCards, planTable, planSkills, planLevelingTable, planLeveling, levelingAt, levelingPos, planShare, planQuery, groupRows, skillPicks, tierMissing, payTone, fmtPay } from "../../widgets/plan.mjs";
 import { homeMoney } from "../../widgets/home.mjs";
 
 const ls = (v) => ({ getItem: () => v });
@@ -17,7 +17,7 @@ const plan = { income: 100, share: 0.5, redYears: 5, balance: 40,
 test("the share comes from the page's key, 50 % when unset or broken", () => {
   assert.deepEqual([null, "", "x", "0", "75", "180"].map((v) => planShare(ls(v))), [50, 50, 50, 0, 75, 100]);
   assert.deepEqual(planQuery(7), { res: "plan", farm: 7, share: 50 });
-  for (const w of [planMoney, planCards, planTable, planSkills]) assert.strictEqual(WIDGETS[w.type], w);
+  for (const w of [planMoney, planCards, planTable, planSkills, planLevelingTable]) assert.strictEqual(WIDGETS[w.type], w);
 });
 
 test("money: what to take out, buy now against later, the date BTC is back", () => {
@@ -103,6 +103,57 @@ test("the slider keeps the chosen share while its plan is worked out, and says s
   assert.doesNotMatch(failed, /Working out/);
 });
 
-test("the PLAN page hands the slider's share and a failed load to the widget", () => {
-  assert.match(readFileSync(new URL("../../flowers.html", import.meta.url), "utf8"), /share: q\.share, failed: entry && !entry\.data \?/);
+test("the PLAN page hands both sliders and a failed load to the widget", () => {
+  assert.match(readFileSync(new URL("../../flowers.html", import.meta.url), "utf8"), /share: q\.share, leveling: q\.leveling \?\? null, failed: entry && !entry\.data \?/);
+});
+
+// ── leveling ──
+const leveling = { budget: 5, now: 0.8, auto: false, max: 60, spent: 5, xpPerDay: 200000, marginal: 1 / 27000, needXp: 4e8, days: 2000,
+  eat: [{ name: "Aged Hammerhead shark", where: "Aging Shed", part: 1 }],
+  cheapest: [{ name: "Aged Hammerhead shark", where: "Aging Shed", xp: 52000, cost: 1.2, per: 1.2 / 52000 }, { name: "Pizza Margherita", where: "Fire Pit", xp: 3e5, cost: 11.5, per: 11.5 / 3e5 },
+    { name: "Aged Trout", where: "Aging Shed", xp: 2700, cost: 0.1, per: 0.1 / 2700 }],
+  better: [{ name: "Alba", kind: "collectible", boost: "fish", dXp: 13000, xpPerFlower: 43000, saves: 0.44, price: 121, tradeable: true, payback: 275 },
+    { name: "Fishy Feast 2", kind: "skill", boost: "+30% fish XP", dXp: 18000, xpPerFlower: 47000, saves: 0.6, price: null, payback: null, points: 6 }], none: ["Luna's Hat"] };
+const withLv = { ...plan, income: 95, earned: 100, leveling };
+
+test("leveling budget: the key, unset = automatic, and a slider scale that is fine near 0", () => {
+  assert.deepEqual([null, "", "x", "-1", "0", "2.5"].map((v) => planLeveling(ls(v))), [null, null, null, null, 0, 2.5]);
+  assert.equal(levelingAt(0, 60), 0);
+  assert.equal(levelingAt(100, 60), 60);
+  assert.ok(levelingAt(12, 60) < 1);
+  for (const v of [0.8, 5, 30]) assert.ok(Math.abs(levelingAt(levelingPos(v, 60), 60) - v) / v < 0.15, `${v}`);
+});
+
+test("leveling comes off the income before the split; a moved slider says the plan is still the old one", () => {
+  const same = planMoney.view({ plan: withLv }, { share: 50, leveling: 5 }).html;
+  assert.match(same, /100<\/b><span>FLOWER a day now, 5\.00 of it for leveling/);
+  assert.match(same, /47\.5<\/b><span>a day to take out/);
+  assert.doesNotMatch(same, /v-plan-note/);
+  const moved = planMoney.view({ plan: withLv }, { share: 50, leveling: 20 }).html;
+  assert.match(moved, /40\.0<\/b><span>a day to take out/);
+  assert.match(moved, /Working out the plan for 50 % and 20\.0 FLOWER for leveling/);
+  assert.match(planMoney.view({ plan: withLv }, { share: 50, leveling: null }).html, /what you eat now[\s\S]*Working out/);
+});
+
+test("leveling table: the food bought, what makes XP cheaper with its payback, points for a skill", () => {
+  const { html } = planLevelingTable.view({ plan: withLv }, {});
+  assert.ok(html.indexOf("Aged Hammerhead") < html.indexOf("Pizza Margherita"));
+  assert.match(html, /1 rarer aged fish together/);
+  assert.doesNotMatch(html, /Aged Trout/);
+  assert.match(html, /40k<\/b><span>XP per FLOWER/);
+  assert.match(html, /Alba[\s\S]*?9 months/);
+  assert.match(html, /Fishy Feast · level 2[\s\S]*?6 points/);
+  assert.match(html, /Luna's Hat/);
+  assert.match(planLevelingTable.view({ plan: { ...withLv, leveling: { ...leveling, budget: 0, better: [] } } }, {}).html, /Give leveling some FLOWER/);
+});
+
+test("a picked resource filters the skills too: to take and owned, other resources gone", () => {
+  const sk = (name, cats, has, net) => ({ name, cats, has, net, tree: "Mining", tier: 1, points: 1, boost: name });
+  const p = { ...plan, skills: { ...plan.skills, rows: [sk("Ferrous Favor", ["iron"], false, 2), sk("Iron Hustle", ["iron"], true, 3), sk("Gold Rush", ["gold"], false, 4), sk("Midas", ["gold"], true, 1)] } };
+  const all = planSkills.view({ plan: p }, {}).html, iron = planSkills.view({ plan: p }, { cat: "iron" }).html;
+  assert.match(all, /Gold Rush/);
+  assert.doesNotMatch(all, /What I have/);
+  assert.ok(iron.indexOf("Ferrous Favor") > 0 && iron.indexOf("Ferrous Favor") < iron.indexOf("What I have") && iron.indexOf("What I have") < iron.indexOf("Iron Hustle"));
+  assert.doesNotMatch(iron, /Gold Rush|Midas/);
+  assert.match(planSkills.view({ plan: p }, { cat: "oil" }).empty, /No skill changes oil/);
 });

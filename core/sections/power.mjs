@@ -481,7 +481,7 @@ export function buildPowerSection(farm, p2p, nftData, exchange, settings = {}) {
   // roi: Infinity is JSON-unrepresentable → null on the wire (client maps back).
   // Held in a variable because it is re-published at the end of this function: skillRanks is not
   // built until after boostValues, and the roadmap needs it to price Level 2 / Level 3 upgrades.
-  const powerCtx = { farm, inventory, capacity, exchangeRates, stockMods, p2pPrices, boostItems, savedProducts, season, nftData: nftSlim, skillCostInfo, roadmapSettingsRaw: settings.roadmapSettings || {}, sideActivity: settings.activity || null };
+  const powerCtx = { farm, inventory, capacity, exchangeRates, stockMods, p2pPrices, boostItems, savedProducts, season, nftData: nftSlim, skillCostInfo, roadmapSettingsRaw: settings.roadmapSettings || {}, sideActivity: settings.activity || null, xpBudget: settings.xpBudget || null };
   _setPowerContext(powerCtx);
   /*
    * `settings.measured` = value everything at this farm's OBSERVED throughput instead of the

@@ -3647,6 +3647,7 @@
             const again = window._wRefresh || window._wRerender;
             if (again) again();
           } });
+        window._planLevelingAt = reg.WIDGETS["plan-money"].levelingAt;   // the leveling slider's scale
         window.__wFresh = frame.freshness;
         frame.bindFrames(document.body, (id, action, value) => window.__widgets.handle(id, action, value));
       }).catch((e) => console.error("[widgets] did not load", e));
@@ -6424,7 +6425,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v8.01</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v8.02</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6452,6 +6453,11 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v8.02", items: [
+          { t: "new", text: "<b>🍽️ PLAN: FLOWER for leveling</b> - a second slider sets how much a day goes into XP. It comes off the income first, the rest is split between taking out and buying. The new Leveling panel shows how much XP it buys, when that reaches the end of ascension 5, the cheapest food first (aged sharks, Crimstone Infused Fish Oil, then the dishes) and every item and skill that would give more XP per FLOWER, with its payback." },
+          { t: "fix", text: "<b>PLAN: a click on a resource filters the skills too</b> - the ones to take and the ones you have." },
+          { t: "fix", text: "<b>PLAN priced every XP as a Pizza Margherita.</b> Aged fish and Crimstone Infused Fish Oil are cheaper, so an XP now costs what the last food your leveling money reaches costs, and an XP item (Astrolabe, Pan, Golden Spatula…) counts only for the XP you really buy." },
+        ]},
         { ver: "v8.01", items: [
           { t: "fix", text: "PLAN: the take-out slider keeps your choice and says that the plan is being worked out (up to 20 seconds); before, it jumped back to the old share meanwhile. A failed calculation now says so." },
           { t: "fix", text: "PLAN: items that pay back fast but get no money at your share stand above the red line." },
@@ -17344,12 +17350,14 @@
 
     // PLAN: the money plan, the resources, one table of what is owned and buyable, the skills
     // (widgets/plan.mjs over section=plan). It changes nothing on ROADMAP and POWER.
-    let _planView = { cat: "", show: "buy", all: false, allSkills: false }, _planLast = null;
+    let _planView = { cat: "", show: "buy", all: false, allSkills: false, allLeveling: false }, _planLast = null;
     window._planPick = (cat) => { _planView = { ..._planView, cat: _planView.cat === cat ? "" : cat, all: false }; renderPlan();
       if (_planView.cat) { const t = document.getElementById("plan-table"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); } };
     window._planShow = (show) => { _planView = { ..._planView, show, all: false }; renderPlan(); };
     window._planAll = () => { _planView = { ..._planView, all: true }; renderPlan(); };
     window._planAllSkills = () => { _planView = { ..._planView, allSkills: true }; renderPlan(); };
+    window._planAllLeveling = () => { _planView = { ..._planView, allLeveling: true }; renderPlan(); };
+    window._planSetLeveling = (v) => { if (v === "") localStorage.removeItem("sfl_plan_leveling"); else localStorage.setItem("sfl_plan_leveling", String(v)); renderPlan(); };
     window._planSetShare = (v) => { localStorage.setItem("sfl_plan_share", String(v)); renderPlan(); };
     // what is still to be earned back, from the investment ledger (the owner's farm only)
     function _planBtc() {
@@ -17370,12 +17378,13 @@
       if (!entry) __store.get(q).then(() => { if (getPage() === "plan") renderPlan(); });
       if (entry && entry.data) _planLast = entry.data;   // a new share keeps the old plan on screen until it is worked out
       if (entry && !entry.data && !_planLast) { app.innerHTML = head + `<div class="w-frame pixel-panel w-error">The plan could not be worked out: ${escHTML(entry.error || "no data")}</div>`; return; }
-      const ctx = { icon: _wIcon, btc: _planBtc, share: q.share, failed: entry && !entry.data ? entry.error || "no data" : "", ..._planView };
+      const ctx = { icon: _wIcon, btc: _planBtc, share: q.share, leveling: q.leveling ?? null, failed: entry && !entry.data ? entry.error || "no data" : "", ..._planView };
       const W = (type) => __widgets.renderPage(type, { data: { plan: _planLast }, ctx, fresh: entry ? __widgets.freshOf([entry]) : undefined });
-      app.innerHTML = head + W("plan-money") + (_planLast ? W("plan-cards") + `<div id="plan-table">${W("plan-table")}</div>` + W("plan-skills") +
+      app.innerHTML = head + W("plan-money") + (_planLast ? W("plan-cards") + `<div id="plan-table">${W("plan-table")}</div>` + W("plan-leveling") + W("plan-skills") +
         `<details class="w-frame pixel-panel"><summary>How it is counted</summary><div class="v-dim"><p>Your measured activity, the seasons averaged over the year, today's prices, selling fee off. ` +
         `Items are bought in the order that pays back fastest, each with the money the farm has earned by then. A node costs the Obsidian your lava pits make it for; when only Obsidian is missing, the money left over is taken out.</p>` +
         `<p>Only what pays back within ${_planLast.redYears} years is planned. The rest stays under the red line with its payback, so you can still see what a purchase for fun would do.</p>` +
+        `<p>FLOWER for leveling comes off the income first and buys the cheapest food first. An item that gives XP is worth only what it saves on that food, so with 0 for leveling it is worth 0.</p>` +
         `<p>What you farm and the cost basis are set on <button type="button" class="w-link" onclick="navigateTo('roadmap')">ROADMAP</button>; both pages use the same settings.</p></div></details>` : "");
     }
 

@@ -16,7 +16,7 @@ const enc = encodeURIComponent;
 // ttl in ms. load(params, {json, get}) returns the data; get() reads another resource through the
 // same store, so a dependency is shared and deduplicated too.
 // section=roadmap / section=plan with everything their planner reads (see the two resources).
-async function loadRoadmap({ farm, section, share }, { json, get }) {
+async function loadRoadmap({ farm, section, share, leveling }, { json, get }) {
   const ls = globalThis.localStorage;
   const read = (k) => { try { return ls ? ls.getItem(k) : null; } catch { return null; } };
   let s = {};
@@ -28,7 +28,7 @@ async function loadRoadmap({ farm, section, share }, { json, get }) {
   let products = {};
   try { products = JSON.parse(read("sfl_power_products") || "{}") || {}; } catch { products = {}; }
   const [h, b, w] = await Promise.all([get({ res: "roadmapHistory", farm }), get({ res: "budFloors" }), get({ res: "ticketWeeks", farm })]);
-  const body = await json(`/api/compute?farm=${enc(farm)}&section=${section}${share == null ? "" : `&share=${enc(share)}`}&products=${enc(JSON.stringify(products))}&roadmap=${enc(JSON.stringify(s))}`, {
+  const body = await json(`/api/compute?farm=${enc(farm)}&section=${section}${share == null ? "" : `&share=${enc(share)}`}${leveling == null ? "" : `&leveling=${enc(leveling)}`}&products=${enc(JSON.stringify(products))}&roadmap=${enc(JSON.stringify(s))}`, {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ snapshots: h.data || [], budFloors: b.data || {}, weeks: w.data || [] }),
   });
@@ -196,8 +196,9 @@ export const RESOURCES = {
   // ROADMAP: section=roadmap POSTed with the history, the bud floors and the recorded weeks, and the
   // page's own settings read from its keys at load time (the product picks, sfl_roadmap_settings;
   // no typed BTC withdrawal = the repay plan's daily one), exactly as the ROADMAP page sends them.
-  // The PLAN page: the same request as section=plan with the share of income taken out (sfl_plan_share, %).
-  plan: { ttl: 5 * 60_000, load: ({ farm, share }, io) => loadRoadmap({ farm, section: "plan", share }, io) },
+  // The PLAN page: the same request as section=plan with the share of income taken out (sfl_plan_share, %)
+  // and the FLOWER a day for leveling (sfl_plan_leveling; not set = what the farm eats now).
+  plan: { ttl: 5 * 60_000, load: ({ farm, share, leveling }, io) => loadRoadmap({ farm, section: "plan", share, leveling }, io) },
   roadmap: {
     ttl: 5 * 60_000,
     load: ({ farm }, io) => loadRoadmap({ farm, section: "roadmap" }, io),

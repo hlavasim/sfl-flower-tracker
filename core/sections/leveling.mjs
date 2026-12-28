@@ -203,7 +203,7 @@ export function defaultLevelingConfig(farm, inputs = {}) {
 }
 
 /** Floor and resale loss; `known` false when it cannot be bought or has no floor (the plan counts 0 for it). */
-function itemPrice(it, inputs) {
+export function itemPrice(it, inputs) {
   if (!it.tradeable) return { price: null, loss: 0, known: false };
   const floor = it.kind === "bud" ? (inputs.budFloors || {})[it.budType] : (inputs.floors || {})[it.name];
   if (!(floor > 0)) return { price: null, loss: 0, known: false };
@@ -363,7 +363,8 @@ export function levelingPlan(farm, inputs, config) {
       for (const [bait, n] of Object.entries(need.jobs)) marketDishes.push({ recipe: r.name, building: name, product: bait, perDay: n * bubble * c });
       if (timed) timeLeft = Math.max(0, timeLeft - c * cyc);
       const xp = r.xp * r.amount * c, cost = need.cost * c;
-      extras.push({ name: r.name, cooksPerDay: c, xpPerDay: xp, costPerDay: cost, limit });
+      const fishPerDay = Object.values(need.fish).reduce((a, q) => a + q, 0) * c;
+      extras.push({ name: r.name, cooksPerDay: c, xpPerDay: xp, costPerDay: cost, fishPerDay, limit });
       kXp += xp; kCost += cost;
     }
     const r = !bc.on ? null : (b.recipes || []).find((x) => x.name === bc.recipe && x.time > 0) || bestRecipe(b, restarts);
@@ -465,9 +466,10 @@ export function levelingPlan(farm, inputs, config) {
   }
   let agedN = 0, agingXp = 0, baitInputN = 0, saltUsed = 0, slotUsed = 0;
   baitsPerDay = 0;
-  const baitUse = [];
+  const baitUse = [], agedBy = [];
   for (const [r, n] of taken) {
     agedN += n; agingXp += n * r.agedXp; saltUsed += n * r.salt; slotUsed += n * cycleHours(r.hours, restarts);
+    if (!r.bait) agedBy.push({ fish: r.name, perDay: n, xpEach: r.agedXp, salt: r.salt });
     if (r.bait && n > 1e-9) { baitsPerDay += n; baitUse.push({ bait: r.bait, fish: r.name, season: r.season, perDay: n, gainEach: r.gain }); }
   }
   const marketHours = marketUse(taken).hours;
@@ -477,12 +479,12 @@ export function levelingPlan(farm, inputs, config) {
     const left = Math.max(0, r.n * scale - (taken.get(r) || 0) - (spent.get(r) || 0));
     eatenN += left; rawEaten += left * r.raw;
   }
-  return { saltPerDay, rakeCost, agedN, agingXp, baitInputN, saltUsed, slotUsed, baitsPerDay, rawEaten, eatenN, baitUse, marketHours };
+  return { saltPerDay, rakeCost, agedN, agingXp, baitInputN, saltUsed, slotUsed, baitsPerDay, rawEaten, eatenN, baitUse, agedBy, marketHours };
   };
   // Baits are a choice the plan makes itself: used only when they make the day better.
   const plain = fishRoute(false), baited = fishCfg.baits === false ? null : fishRoute(true);
   const fr = baited && baited.agingXp + baited.rawEaten > plain.agingXp + plain.rawEaten ? baited : plain;
-  const { saltPerDay, rakeCost, agedN, agingXp, baitInputN, saltUsed, slotUsed, baitsPerDay, rawEaten, eatenN, baitUse, marketHours } = fr;
+  const { saltPerDay, rakeCost, agedN, agingXp, baitInputN, saltUsed, slotUsed, baitsPerDay, rawEaten, eatenN, baitUse, agedBy, marketHours } = fr;
   const xpPerDay = { kitchens: kXp, aging: agingXp, raw: rawEaten };
   xpPerDay.total = kXp + agingXp + rawEaten;
 
@@ -520,13 +522,14 @@ export function levelingPlan(farm, inputs, config) {
     needXp, bankedXp, xpPerDay, costPerDay, costSplit: { kitchens: kCost * scale, fish: fishCost },
     days, runningFlower, totalFlower, nftCost, resaleLoss, oneOff: config.resell ? resaleLoss : nftCost, bottleneck, buildings,
     fish: { saltBought, saltPrice, perDay: fishPerDay * (reels > 0 ? Math.max(0, (reels - baitsPerDay) / reels) : 0), fishPerCast, aged: agedN, agedCaughtN: agedN - baitsPerDay, eatenN, baitInputN,
-      saltUsed, saltPerDay, baitsPerDay, slots, worm, wormMix, castCost, baitUse, marketHours, vip, marketDishes,
+      saltUsed, saltPerDay, baitsPerDay, slots, worm, wormMix, castCost, baitUse, agedBy, marketHours, vip, marketDishes,
+      saltUnit: saltUsed > 0 ? (rakeCost * raked + saltBought * saltPrice) / saltUsed : 0,   // FLOWER per Salt used
       baitsHelp: !!baited && fr === baited && baitsPerDay > 1e-9 },
   };
 }
 
 /** Skill points a catalogue skill row costs from the farm's current rank (SKILL_TREE_DATA + rank-ups). */
-function pointCost(farm, it) {
+export function pointCost(farm, it) {
   const cur = skillRank(farm, it.skill);
   let pts = 0;
   for (let r = cur + 1; r <= it.rank; r++) {
@@ -619,6 +622,21 @@ export function levelingRecipeOptions(farm, inputs, restarts, ticked = []) {
       const xpPerDay = r.xp * r.amount * cooks, costPerDay = r.cost * nom * cooks;
       return { name: r.name, xpPerDay, costPerDay, perM: xpPerDay > 0 ? costPerDay / (xpPerDay / 1e6) : Infinity, hours: r.time / 3600 };
     }).sort((a, b) => b.xpPerDay - a.xpPerDay);
+  }
+  return out;
+}
+
+/** Each placed kitchen's timed dishes as XP and FLOWER a day, for the farm with `ticked` items (xp-budget). */
+export function kitchenDishes(farm, inputs, restarts, ticked = []) {
+  const opts = levelingRecipeOptions(farm, inputs, restarts, ticked);
+  return Object.fromEntries(Object.entries(opts).map(([k, l]) => [k, l.map((r) => ({ name: r.name, xp: r.xpPerDay, cost: r.costPerDay }))]));
+}
+/** Each kitchen's instant dishes made with fish or a Fish Market product, most XP first (xp-budget). */
+export function instantFishDishes(farm, inputs, ticked = []) {
+  const ck = cookingForWhatIf(farm, inputs, ticked, applyWhatIf(farm, ticked)), out = {};
+  for (const name of LEVELING_KITCHENS) {
+    out[name] = ((ck.buildings[name] || {}).recipes || []).filter((r) => (r.isInstant || !(r.time > 0)) && (r.items || []).some((i) => isFishItem(i.name) || FISH_MARKET_HOURS[i.name]))
+      .sort((a, b) => b.xp - a.xp).map((r) => r.name);
   }
   return out;
 }

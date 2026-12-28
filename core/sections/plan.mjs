@@ -4,9 +4,10 @@
 import { POWER_CATEGORIES, getCapacityCount } from "../engine/power-helpers.mjs";
 
 export const RED_LINE_YEARS = 5;
-export const planRule = (share, startCash = 0) => ({ withdrawShare: share, maxPaybackDays: RED_LINE_YEARS * 365, byPayback: true, startCash });
+// leveling: FLOWER a day spent on XP, off the income before it is split
+export const planRule = (share, startCash = 0, leveling = 0) => ({ leveling, withdrawShare: share, maxPaybackDays: RED_LINE_YEARS * 365, byPayback: true, startCash });
 
-export function buildPlanSection(rm, power, farm, share) {
+export function buildPlanSection(rm, power, farm, share, leveling = null) {
   const income = rm.startIncome, byCat = {};
   for (const b of rm.currentProd.breakdown) byCat[b.cat] = b.sfl;
   for (const b of rm.currentProd.inputs || []) byCat[b.cat] = b.sfl;
@@ -41,7 +42,8 @@ export function buildPlanSection(rm, power, farm, share) {
       next: plan.find(mine) || below.find(mine) || null };
   });
   const sk = (rm.extras && rm.extras.skills) || { rows: [] };
-  return { income, share, redYears: RED_LINE_YEARS, balance: parseFloat(farm.balance) || 0, plan, below, idle, owned, cards,
-    skills: { rows: sk.rows, ranks: power.skillRanks || null, freePts: sk.freePts || 0, level: sk.level, sflPerPt: sk.sflPerPt || 0 },
+  const skillCats = new Map(power.boostItems.filter((b) => b.type === "Skill").map((b) => [b.name, b.categories || []]));
+  return { income, earned: income + (leveling ? leveling.budget : 0), leveling, share, redYears: RED_LINE_YEARS, balance: parseFloat(farm.balance) || 0, plan, below, idle, owned, cards,
+    skills: { rows: sk.rows.map((r) => ({ ...r, cats: skillCats.get(r.name) || [] })), ranks: power.skillRanks || null, freePts: sk.freePts || 0, level: sk.level, sflPerPt: sk.sflPerPt || 0 },
     effUnmeasured: !!rm.effUnmeasured };
 }

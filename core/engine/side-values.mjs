@@ -209,7 +209,13 @@ function agingNet(ctx, st) {
     const net = xp * (ctx.fishXpBoost || 1) * ctx.sflPerXP - getAgingSaltCost(r.base) * saltMult * saltP;
     v += r.perDay * (net > 0 ? scale : Math.min(1, scale)) * net;
   }
-  return v;
+  return v * eatenShare(ctx, rows, primeChance(ctx, cur));
+}
+/** With a leveling budget (ctx.xpEaten, XP a day): the part of the aged fish it eats — the rest is stock. */
+function eatenShare(ctx, rows, c) {
+  if (ctx.xpEaten == null) return 1;
+  const made = rows.reduce((t, r) => t + r.perDay * getAgingMaxXP(r.base) * (1 + c * (PRIME_XP - 1)), 0) * (ctx.fishXpBoost || 1);
+  return made > ctx.xpEaten ? ctx.xpEaten / made : 1;
 }
 /*
  * Spice and fermentation racks: jobs a day as measured, each worth its outputs less its inputs.
@@ -375,7 +381,7 @@ function foodXp(f, st, vip) {
   return f.xp * m + (f.cheese && on(st, "Swiss Whiskers") ? 500 : 0);
 }
 function xpNet(ctx, st) {
-  const x = ctx.activity && ctx.activity.xpPerDay;
+  const x = ctx.xpEaten ?? (ctx.activity && ctx.activity.xpPerDay);
   if (!(x > 0) || !(ctx.sflPerXP > 0)) return 0;
   const vip = !!(ctx.farm && dashHasVipAccess(ctx.farm));
   const mix = foodMix(ctx), total = (s) => mix.reduce((t, f) => t + f.n * foodXp(f, s, vip), 0);
