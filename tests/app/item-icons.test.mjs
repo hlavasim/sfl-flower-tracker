@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
-import { itemIconsOf, sunnysideOf, skillIconsOf, wearableIconsOf } from "../../scripts/gen-item-icons.mjs";
-import { ITEM_ICONS } from "../../app/item-icons.mjs";
+import { itemIconsOf, sunnysideOf, skillIconsOf, wearableIconsOf, npcIconsOf } from "../../scripts/gen-item-icons.mjs";
+import { ITEM_ICONS, NPC_ICONS } from "../../app/item-icons.mjs";
 
 // Item icons come from the game's own image map, not from sfl.world guesses (which answer "?" for
 // names they do not know — Timber, Crimsteel, Kelp Fibre, Synthetic Fabric).
@@ -123,6 +123,7 @@ export const BUMPKIN_REVAMP_SKILL_TREE = {
     "Green Thumb": "https://sunflower-land.com/game-assets/crafting/timber.webp",
     "Lucky Pick": items["Apple Seed"],
   });
+  assert.strictEqual(ITEM_ICONS["Hectare Farm"], ITEM_ICONS.Carrot, "ITEM_DETAILS.Carrot.image, without brackets");
   assert.ok(ITEM_ICONS["Sturdy Shovel"] && ITEM_ICONS["Beetle Nest"] && ITEM_ICONS["Lean Compost"], "the generated map carries the skills");
 });
 
@@ -144,7 +145,7 @@ test("the page's getItemIcon: no '?' for null, skill ranks ('Fishy Feast 3') or 
   const start = SRC.indexOf("    function getItemIcon(name) {");
   const body = SRC.slice(start, SRC.indexOf("\n    }\n", start) + 6);
   const window = { __itemIcons: { "Fishy Feast": "U/ff", Banana: "U/banana", Olive: "U/olive", Beetroot: "U/beet", "Heart leaf": "U/heart" } };
-  const get = new Function("window", "ITEM_IMAGE_MAP", "ITEM_ICON_BASE", body + "\nreturn getItemIcon;")(window, {}, "SFLW/");
+  const get = new Function("window", "ITEM_IMAGE_MAP", body + "\nreturn getItemIcon;")(window, {});
   assert.strictEqual(get("Fishy Feast 3"), "U/ff");
   assert.strictEqual(get("Bananas"), "U/banana");
   assert.strictEqual(get("Olives"), "U/olive");
@@ -152,7 +153,7 @@ test("the page's getItemIcon: no '?' for null, skill ranks ('Fishy Feast 3') or 
   assert.match(get("coins"), /coins\.png$/);
   assert.strictEqual(get(null), "", "no image for no name (was /img/source/null.png)");
   assert.strictEqual(get("Heart Leaf"), "U/heart", "the game's own spelling differs in case");
-  assert.strictEqual(get("Unknown Thing"), "SFLW/Unknown%20Thing.png", "an unknown name still tries sfl.world");
+  assert.strictEqual(get("Unknown Thing"), "", "no guess at another site for an unknown name");
 });
 
 test("getItemIcon: pet species, NFT breeds, Pet, Banana Seed and the game-boost row get game art, not sfl.world's '?'", () => {
@@ -160,7 +161,7 @@ test("getItemIcon: pet species, NFT breeds, Pet, Banana Seed and the game-boost 
   const start = SRC.indexOf("    function getItemIcon(name) {");
   const body = SRC.slice(start, SRC.indexOf("\n    }\n", start) + 6);
   const ic = { Barkley: "U/barkley", Meowchi: "U/meowchi", Twizzle: "U/twizzle", Burro: "U/burro", Mudhorn: "U/mudhorn", Waddles: "U/waddles", "Banana Plant": "U/banana-plant" };
-  const get = new Function("window", "ITEM_IMAGE_MAP", "ITEM_ICON_BASE", body + "\nreturn getItemIcon;")({ __itemIcons: ic }, {}, "SFLW/");
+  const get = new Function("window", "ITEM_IMAGE_MAP", body + "\nreturn getItemIcon;")({ __itemIcons: ic }, {});
   for (const [n, u] of [["Dog", "U/barkley"], ["Cat", "U/meowchi"], ["Owl", "U/twizzle"], ["Horse", "U/burro"], ["Bull", "U/mudhorn"], ["Penguin", "U/waddles"], ["Banana Seed", "U/banana-plant"]]) {
     assert.strictEqual(get(n), u, n);
   }
@@ -168,4 +169,25 @@ test("getItemIcon: pet species, NFT breeds, Pet, Banana Seed and the game-boost 
   assert.match(get("Game boosts (API-missing)"), /icons\/lightning\.png$/);
   // the real map has every pet the aliases point at
   for (const n of ["Barkley", "Meowchi", "Twizzle", "Burro", "Mudhorn", "Waddles", "Nibbles", "Banana Plant"]) assert.ok(ITEM_ICONS[n], n);
+});
+
+test("NPC portraits: the game's own render from what the NPC wears, and no image from sfl.world left on the page", () => {
+  const bumpkin = `export const ITEM_IDS: Record<BumpkinItem, number> = {
+  "Farm Background": 392,
+  "Beige Farmer Potion": 1,
+  "Straw Hat": 22,
+};`;
+  const npcs = `export const NPC_WEARABLES: Record<NPCName, Equipped> = {
+  "pumpkin' pete": {
+    body: "Beige Farmer Potion",
+    hat: "Straw Hat",
+    background: "Farm Background",
+  },
+};`;
+  assert.deepStrictEqual(npcIconsOf(npcs, bumpkin), {
+    "pumpkin' pete": "https://animations.sunflower-land.com/animated_webp/0_v1_392_1_0_0_0_0_0_22/idle-small",
+  });
+  for (const n of ["betty", "pumpkin' pete", "grimbly", "blacksmith", "old salty", "tywin"]) assert.ok(NPC_ICONS[n], n);
+  const page = readFileSync(new URL("../../flowers.html", import.meta.url), "utf8");
+  assert.doesNotMatch(page, /sfl\.world\/(img|api)\/(?!delivery\/<Name>|plaza\/<npc>)/);
 });
