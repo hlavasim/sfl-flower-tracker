@@ -23,10 +23,10 @@ test("a basic fish: (rod + Earthworm) / basic yield; source names the mode", () 
   assert.strictEqual(r.yieldPerCast, 2);
 });
 
-test("a rare expert fish is no longer priced by its odds: (rod + Grub) / expert yield", () => {
+test("a rare expert fish is no longer priced by its odds: (rod + Grub) / its tier's yield", () => {
   const off = itemProductionCost("Barred Knifejaw", p2p, CPS, skills, undefined, { fishYieldByTier: yieldBy });
   const on = itemProductionCost("Barred Knifejaw", p2p, CPS, skills, undefined, { fishReelsOnly: true, fishYieldByTier: yieldBy });
-  close(on.price, (computeRodCostSFL(p2p, CPS, skills) + computeBaitCostSFL("Grub", p2p)) / 1.25);
+  close(on.price, (computeRodCostSFL(p2p, CPS, skills) + computeBaitCostSFL("Grub", p2p)) / 1.5);
   assert.ok(off.price > on.price * 100, `odds-priced ${off.price} vs reel ${on.price}`);
 });
 

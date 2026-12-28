@@ -5,13 +5,12 @@ import { readFileSync } from "node:fs";
 import {
   petFoodDifficulty, petFoodRequests, petFeedEnergy, petFeedXp, buildPetFeedingTable,
 } from "../../core/engine/pets.mjs";
-import { PET_REQUESTS, PET_REQUEST_XP } from "../../core/data/pets.mjs";
+import { PET_REQUESTS, PET_FOOD_XP } from "../../core/data/pets.mjs";
 import { buildPetsSection } from "../../core/sections/pets.mjs";
 
 // The feeding table is a port of the game's own feedPet.ts. These tests pin the parts
 // that are easy to get subtly wrong and impossible to eyeball:
-//   - base energy == base XP == PET_REQUEST_XP[difficulty] (energy is a property of the
-//     REQUEST, never of the dish — a 2-FLOWER hard dish and a 0.002-FLOWER easy one are
+//   - base energy == base XP == PET_FOOD_XP[food] (never of what the dish costs — a 2-FLOWER hard dish and a 0.002-FLOWER easy one are
 //     what makes the value ranking interesting);
 //   - the flat level bonuses go in BEFORE the NFT aura multiplies, the wearable's +5 after;
 //   - XP level multipliers scale the base only, every flat bonus lands afterwards;
@@ -23,8 +22,10 @@ const P2P = new URL("../fixtures/p2p-prices.json", import.meta.url);
 test("every request food maps to exactly one difficulty, and the pools match the game", () => {
   assert.equal(PET_REQUESTS.easy.length, 14);
   assert.equal(PET_REQUESTS.medium.length, 26);
-  assert.equal(PET_REQUESTS.hard.length, 24);
-  assert.deepEqual(PET_REQUEST_XP, { easy: 20, medium: 100, hard: 300 });
+  assert.equal(PET_REQUESTS.hard.length, 27);
+  // Each food has its own XP (= energy); the pool averages are the 20 / 100 / 300 the daily estimates use.
+  for (const [d, avg] of [["easy", 20], ["medium", 100], ["hard", 300]])
+    assert.ok(Math.abs(PET_REQUESTS[d].reduce((t, f) => t + PET_FOOD_XP[f], 0) / PET_REQUESTS[d].length - avg) < 1, d);
 
   const seen = new Set();
   for (const [difficulty, foods] of Object.entries(PET_REQUESTS)) {
@@ -34,7 +35,7 @@ test("every request food maps to exactly one difficulty, and the pools match the
       seen.add(food);
     }
   }
-  assert.equal(seen.size, 64);
+  assert.equal(seen.size, 67);
   assert.equal(petFoodDifficulty("Sunflower"), null);  // not a pet food
 });
 
@@ -110,10 +111,10 @@ test("table ranks by energy per FLOWER and marks fed rows, unpriced dishes last"
   assert.equal(rows.find((r) => r.food === "Orange Cake").fed, true);
   assert.equal(rows.find((r) => r.food === "Mashed Potato").fed, false);
 
-  // Lv50 common, no aura: 20 + 5 + 5 = 30 energy; XP 20*1.1 + 10 = 32.
-  assert.equal(rows[0].energy, 30);
-  assert.equal(rows[0].xp, 32);
-  assert.equal(Math.round(rows[0].energyPerSfl), Math.round(30 / 0.0029));
+  // Lv50 common, no aura, Mashed Potato 10: 10 + 5 + 5 = 20 energy; XP 10*1.1 + 10 = 21.
+  assert.equal(rows[0].energy, 20);
+  assert.equal(rows[0].xp, 21);
+  assert.equal(Math.round(rows[0].energyPerSfl), Math.round(20 / 0.0029));
 });
 
 test("section=pets attaches a feeding table priced from the same map as prices/diff", () => {
@@ -126,7 +127,7 @@ test("section=pets attaches a feeding table priced from the same map as prices/d
     assert.ok(Array.isArray(pet.feeding), `${pet.name} has no feeding table`);
     for (const row of pet.feeding) {
       assert.ok(["easy", "medium", "hard"].includes(row.difficulty));
-      assert.equal(row.baseEnergy, PET_REQUEST_XP[row.difficulty]);
+      assert.equal(row.baseEnergy, PET_FOOD_XP[row.food]);
       assert.ok(row.energy >= row.baseEnergy, "boosts can only add energy");
       if (row.price != null) {
         assert.ok(row.price > 0, "a priced row must carry a positive cost");

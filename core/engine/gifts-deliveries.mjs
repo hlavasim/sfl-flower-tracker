@@ -6,7 +6,7 @@
 //      priced with the exchangeRates profile — the exact map the client cache held).
 import { _getPowerContext } from "./roadmap.mjs";
 import { getCount, findCollectible, SEED_DATA } from "./power-helpers.mjs";
-import { toMs } from "./power-costs.mjs";
+import { toMs, _shrineActiveNow } from "./power-costs.mjs";
 import { FLOWER_RECIPES } from "../data/recipes.mjs";
 
 let _itemCostMaps = { productionCost: {}, marketValue: {} };
@@ -71,13 +71,14 @@ export function _setItemCostMaps(maps) { _itemCostMaps = maps || { productionCos
           { fp: 110, items: {}, coins: 760, wearables: {}, recipe: "Cushion" },
           { fp: 200, items: {}, coins: 1600, wearables: {}, recipe: "Hardened Leather" },
           { fp: 320, items: {"Pickaxe": 10}, coins: 0, wearables: {}, recipe: "Crimsteel" },
+          { fp: 470, items: {"Treasure Key": 1}, coins: 960, wearables: {}, recipe: "Crude Doll" },
         ],
         repeats: { fp: 150, items: {"Treasure Key": 1}, coins: 960, wearables: {}, recipe: "Crude Doll" },
       },
       "bert": {
         planned: [
           { fp: 60,  items: {}, coins: 0, wearables: {"Tattered Jacket": 1}, recipe: "Wooly Doll" },
-          { fp: 100, items: {"Gem": 1}, coins: 0, wearables: {}, recipe: "Cluck Doll" },
+          { fp: 100, items: {"Gem": 20}, coins: 0, wearables: {}, recipe: "Cluck Doll" },
           { fp: 210, items: {"Pirate Cake": 3}, coins: 0, wearables: {}, recipe: "Cow Bed" },
           { fp: 330, items: {}, coins: 0, wearables: {"Greyed Glory": 1}, recipe: "Moo Doll" },
         ],
@@ -120,7 +121,7 @@ export function _setItemCostMaps(maps) { _itemCostMaps = maps || { productionCos
       "corale": {
         planned: [
           { fp: 45,  items: {}, coins: 960, wearables: {} },
-          { fp: 150, items: {"Gem": 2}, coins: 0, wearables: {}, recipe: "Synthetic Fabric" },
+          { fp: 150, items: {"Gem": 40}, coins: 0, wearables: {}, recipe: "Synthetic Fabric" },
           { fp: 320, items: {}, coins: 0, wearables: {"Pink Ponytail": 1}, recipe: "Kelp Fibre" },
         ],
         repeats: { fp: 200, items: {}, coins: 3200, wearables: {} },
@@ -128,7 +129,7 @@ export function _setItemCostMaps(maps) { _itemCostMaps = maps || { productionCos
       "cornwell": {
         planned: [
           { fp: 65,  items: {"Rare Key": 1}, coins: 0, wearables: {}, recipe: "Sturdy Bed" },
-          { fp: 175, items: {"Gem": 1}, coins: 0, wearables: {} },
+          { fp: 175, items: {"Gem": 20}, coins: 0, wearables: {} },
           { fp: 340, items: {}, coins: 0, wearables: {"Wise Robes": 1}, recipe: "Harvest Doll" },
           { fp: 600, items: {}, coins: 0, wearables: {"Wise Beard": 1}, recipe: "Ember Doll" },
         ],
@@ -207,12 +208,12 @@ export function _setItemCostMaps(maps) { _itemCostMaps = maps || { productionCos
     // Flower growth-time boosts (auto-detected from the farm).
     const FLOWER_BOOSTS = [
       { name: "Flower Crown",      type: "wearable",        multiplier: 0.5  },
-      { name: "Moth Shrine",       type: "collectible_temp", multiplier: 0.75, durationMs: 7 * 24 * 3600 * 1000 },
+      { name: "Moth Shrine",       type: "collectible_temp", multiplier: 1 / 1.35, durationMs: 7 * 24 * 3600 * 1000 },
       { name: "Flower Fox",        type: "collectible",     multiplier: 0.9  },
-      { name: "Blossom Hourglass", type: "collectible_temp", multiplier: 0.75, durationMs: 4 * 3600 * 1000 },
-      { name: "Blooming Boost",    type: "skill",           multiplier: 0.9  },
-      { name: "Flower Power",      type: "skill",           multiplier: 0.8  },
-      { name: "Flowery Abode",     type: "skill",           multiplier: 1.5  },
+      { name: "Blossom Hourglass", type: "collectible_temp", multiplier: 1 / 1.35, durationMs: 12 * 3600 * 1000 },
+      { name: "Blooming Boost",    type: "skill",           multiplier: 0.9, ranks: [0.9, 0.875, 0.85] },
+      { name: "Flower Power",      type: "skill",           multiplier: 0.8, ranks: [0.8, 0.7, 0.6] },
+      { name: "Flowery Abode",     type: "skill",           multiplier: 1.5, ranks: [1.5, 1.6, 1.7] },
     ];
 
     function detectFlowerBoosts(farm) {
@@ -232,15 +233,15 @@ export function _setItemCostMaps(maps) { _itemCostMaps = maps || { productionCos
           case "collectible_temp": {
             const placements = findCollectible(farm, boost.name);
             if (placements.length > 0) {
-              const latest = placements[placements.length - 1];
-              const placedAt = toMs(latest.createdAt || latest.readyAt || 0);
-              isActive = (Date.now() - placedAt) < boost.durationMs;
+              isActive = placements.some((p) => toMs(p.createdAt || p.readyAt || 0) + boost.durationMs + (Number(p.extendedMs) || 0) > Date.now());
             }
+            // A placed Golden Shrine is the Moth Shrine too (collectibleBuilt.ts).
+            if (boost.name === "Moth Shrine" && _shrineActiveNow(farm, boost.name)) isActive = true;
             break;
           }
           case "skill": {
-            const skills = farm.bumpkin?.skills || {};
-            isActive = skills[boost.name] !== undefined;
+            const lvl = Number((farm.bumpkin?.skills || {})[boost.name]) || 0;
+            if (lvl > 0) active.push({ ...boost, multiplier: boost.ranks[Math.min(lvl, 3) - 1] });
             break;
           }
         }

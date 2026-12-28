@@ -41,6 +41,7 @@ import { SIDE_MODELS } from "./side-values.mjs";
     ["Egg", "Feather"].forEach(k => PRODUCT_TO_CATEGORY[k] = "chickens");
     ["Milk", "Leather"].forEach(k => PRODUCT_TO_CATEGORY[k] = "cows");
     ["Wool", "Merino Wool"].forEach(k => PRODUCT_TO_CATEGORY[k] = "sheep");
+    ["Celestine", "Lunara", "Duskberry"].forEach(k => PRODUCT_TO_CATEGORY[k] = "fruits"); // Full Moon fruit (no patch model)
     PRODUCT_TO_CATEGORY["Honey"] = "bees";
     PRODUCT_TO_CATEGORY["Stone"] = "stone";
     PRODUCT_TO_CATEGORY["Iron"] = "iron";
@@ -117,6 +118,11 @@ import { SIDE_MODELS } from "./side-values.mjs";
         { type: "yield_flat", value: 0.5, cat: "fruits", product: "Lunara", raw: "+0.5 Full Moon Fruit" },
         { type: "yield_flat", value: 0.5, cat: "fruits", product: "Duskberry", raw: "+0.5 Full Moon Fruit" },
         { type: "qualitative", cat: "other", raw: "+2 Full Moon Seed stock" },
+      ],
+      // buyAnimal.ts: +5 stalls per barn level, shared by cows and sheep — valued by capacityStallGain.
+      "Barn Blueprint": [
+        { type: "animal_capacity", cat: "cows", raw: "+5 Animal Capacity per Barn Level" },
+        { type: "animal_capacity", cat: "sheep", raw: "+5 Animal Capacity per Barn Level" },
       ],
       // ── Cave Dwellers (game source 2026-11-02) ──
       // plant.ts / fruitPlanted.ts: seconds *= 0.9 on plots and fruit patches.

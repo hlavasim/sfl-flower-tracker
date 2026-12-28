@@ -70,10 +70,10 @@ test("a pet's neglect alert falls on the day the game starts calling it neglecte
 
 test("a weather item placed inside the house and used up asks to be renewed", () => {
   const farm = clone();
-  for (const m of [farm.collectibles, farm.home && farm.home.collectibles]) if (m) delete m["Mangrove"];
-  farm.interior = { ground: { collectibles: { Mangrove: [{ id: "m", coordinates: { x: 1, y: 1 }, used: true }] } } };
-  const a = rows(farm).alerts.find((x) => x.cat === "weather_protection" && x.name.startsWith("Mangrove"));
-  assert.strictEqual(a && a.name, "Mangrove: renew");
+  for (const m of [farm.collectibles, farm.home && farm.home.collectibles]) if (m) delete m["Balk"];
+  farm.interior = { ground: { collectibles: { Balk: [{ id: "m", coordinates: { x: 1, y: 1 }, usedUntil: NOW - HOUR }] } } };
+  const a = rows(farm).alerts.find((x) => x.cat === "weather_protection" && x.name.startsWith("Balk"));
+  assert.strictEqual(a && a.name, "Balk: renew");
 });
 
 test("a salt node with a stored charge is ready; an empty one counts to its next charge", () => {

@@ -59,7 +59,7 @@ test("HOME shows its fixed panels; one still loading does not hold the others", 
     const { html } = await renderHomeWith({ slow });
     const frames = [...html.matchAll(/data-frame="page:([^"]+)"/g)].map((m) => m[1]);
     assert.deepStrictEqual(frames, ["farm-timers", "home-money", "weather-protection", "fishing-today", "tickets-today"]);
-    assert.match(html, /Tornado Pinwheel/, "the farm is in: weather protection is filled");
+    assert.match(html, /Thaw Stone/, "the farm is in: weather protection is filled");
     assert.doesNotMatch(html, /The panel failed/);
   }
 });

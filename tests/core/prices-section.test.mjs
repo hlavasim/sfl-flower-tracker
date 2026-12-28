@@ -184,7 +184,8 @@ test("no explain flag → no traces, map byte-identical to today", () => {
   // 349 = 353 − 4 partial sums E6 turned into "unpriced": Oyster and Sea Urchin (chum
   // unpriceable, pot alone), Fish Oil (one fish unpriceable) and Sand Drill (a material
   // unpriceable). Absent is the honest answer; consumers fall back to productionCost.
-  assert.equal(Object.keys(p.marketValue).length, 349);
+  // 358 = 349 + 7 chapter artefacts with an NPC price + the Lunara and Duskberry seeds.
+  assert.equal(Object.keys(p.marketValue).length, 358);
 });
 
 // Bounding the explain payload: only DERIVED items (method !== "market price") get a trace

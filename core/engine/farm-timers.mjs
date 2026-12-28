@@ -18,6 +18,8 @@
  *   readyAt ≤ now = ready (since then), > now = running; null never (rows without a time are alerts).
  */
 
+import { weatherProtection } from "./power-costs.mjs";
+
 const DAY = 86400000, HOUR = 3600000, MIN = 60000;
 const dayStart = (ms) => Math.floor(ms / DAY) * DAY; // 00:00 UTC — every daily reset in the game
 const placed = (n) => n && ((n.x !== undefined && n.y !== undefined) || n.coordinates);
@@ -36,9 +38,6 @@ export const ICONS = {
 };
 const COOKING_BUILDINGS = ["Fire Pit", "Kitchen", "Bakery", "Deli", "Smoothie Shack"];
 const COMPOSTERS = ["Compost Bin", "Turbo Composter", "Premium Composter"];
-// Old Weather Shop items (still the protection on mainnet: the new Weather is a testnet flag).
-// A used one stays placed looking the same (used: true); one still building has readyAt ahead.
-const WEATHER_ITEMS = { "Tornado Pinwheel": "tornado", "Mangrove": "tsunami", "Thermal Stone": "great freeze", "Protective Pesticide": "insect plague" };
 // skillUsed.ts COOLDOWN_WEARABLES (not exported): worn by the Bumpkin or a farmhand, they stack.
 const COOLDOWN_WEARABLES = { "Luna's Crescent": 0.5, "Ascension Staff": 0.9 };
 // VIPGift.tsx MONTHLY_REWARDS_DATES (inline in the game's UI): a gift period starts on each date.
@@ -218,14 +217,9 @@ export function farmTimers(farm, G, { harvests = [], now = Date.now(), price = (
   }
 
   // ── Weather protection: only a gap is a row — renew / place / buy — ready since it was seen.
-  const inv = state.inventory || {};
-  for (const [name, prevents] of Object.entries(WEATHER_ITEMS)) {
-    const inst = placedCollectibles(farm, name);
-    const working = inst.filter((i) => i.used !== true && (i.readyAt || 0) <= now);
-    if (working.length) continue;
-    const building = inst.filter((i) => i.used !== true && i.readyAt > now);
-    if (building.length) { push("weather_protection", name, Math.min(...building.map((i) => i.readyAt)), { note: `renewing · ${prevents}` }); continue; }
-    const what = inst.length ? "renew" : Number(inv[name] || 0) > 0 ? "place" : "buy";
+  for (const { name, prevents, kind, held } of weatherProtection(farm, now)) {
+    if (kind === "ready" || kind === "partial") continue;
+    const what = kind === "spent" ? "renew" : held > 0 ? "place" : "buy";
     alerts.push({ cat: "weather_protection", key: `${name}|${what}`, name: `${name}: ${what}`, icon: ICONS.weather_protection, note: prevents });
   }
 
@@ -293,7 +287,7 @@ export function farmTimers(farm, G, { harvests = [], now = Date.now(), price = (
   const season = { season: state.season && state.season.season, events: ((state.calendar && state.calendar.dates) || []).filter((d) => d.date === todayIso).map((d) => d.name) };
 
   return { timers: groupTimers(raw), alerts, help, season,
-    floating: { windows, totems, loveCharms: Number(inv["Love Charm"] || 0) } };
+    floating: { windows, totems, loveCharms: Number((state.inventory || {})["Love Charm"] || 0) } };
 }
 
 /*

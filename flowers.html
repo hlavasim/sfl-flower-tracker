@@ -3682,9 +3682,9 @@
       { name: "Desert Rose",         type: "collectible",      chance: 0.10 },
       { name: "Chicory",             type: "collectible",      chance: 0.10 },
       { name: "Salt Crystal Flower", type: "collectible",      chance: 0.10 },
-      { name: "Moth Shrine",         type: "collectible_temp", chance: 0.25, durationMs: 7 * 24 * 3600 * 1000 },
+      { name: "Moth Shrine",         type: "collectible_temp", chance: 0.20, durationMs: 7 * 24 * 3600 * 1000 },
       { name: "Petalled Perk",       type: "skill",            chance: 0.10 },
-      { name: "Legendary Shrine",    type: "collectible_temp", chance: 1.00, durationMs: 7 * 24 * 3600 * 1000 },
+      { name: "Legendary Shrine",    type: "collectible_temp", chance: 1.00, durationMs: 24 * 3600 * 1000 },
     ];
 
     function detectFlowerYieldBoosts(farm) {
@@ -3698,9 +3698,7 @@
           case "collectible_temp": {
             const placements = findCollectible(farm, boost.name);
             if (placements.length > 0) {
-              const latest = placements[placements.length - 1];
-              const placedAt = toMs(latest.createdAt || latest.readyAt || 0);
-              isActive = (Date.now() - placedAt) < boost.durationMs;
+              isActive = placements.some((p) => toMs(p.createdAt || p.readyAt || 0) + boost.durationMs + (Number(p.extendedMs) || 0) > Date.now());
             }
             break;
           }
@@ -3872,13 +3870,14 @@
           { fp: 110, items: {}, coins: 760, wearables: {}, recipe: "Cushion" },
           { fp: 200, items: {}, coins: 1600, wearables: {}, recipe: "Hardened Leather" },
           { fp: 320, items: {"Pickaxe": 10}, coins: 0, wearables: {}, recipe: "Crimsteel" },
+          { fp: 470, items: {"Treasure Key": 1}, coins: 960, wearables: {}, recipe: "Crude Doll" },
         ],
         repeats: { fp: 150, items: {"Treasure Key": 1}, coins: 960, wearables: {}, recipe: "Crude Doll" },
       },
       "bert": {
         planned: [
           { fp: 60,  items: {}, coins: 0, wearables: {"Tattered Jacket": 1}, recipe: "Wooly Doll" },
-          { fp: 100, items: {"Gem": 1}, coins: 0, wearables: {}, recipe: "Cluck Doll" },
+          { fp: 100, items: {"Gem": 20}, coins: 0, wearables: {}, recipe: "Cluck Doll" },
           { fp: 210, items: {"Pirate Cake": 3}, coins: 0, wearables: {}, recipe: "Cow Bed" },
           { fp: 330, items: {}, coins: 0, wearables: {"Greyed Glory": 1}, recipe: "Moo Doll" },
         ],
@@ -3921,7 +3920,7 @@
       "corale": {
         planned: [
           { fp: 45,  items: {}, coins: 960, wearables: {} },
-          { fp: 150, items: {"Gem": 2}, coins: 0, wearables: {}, recipe: "Synthetic Fabric" },
+          { fp: 150, items: {"Gem": 40}, coins: 0, wearables: {}, recipe: "Synthetic Fabric" },
           { fp: 320, items: {}, coins: 0, wearables: {"Pink Ponytail": 1}, recipe: "Kelp Fibre" },
         ],
         repeats: { fp: 200, items: {}, coins: 3200, wearables: {} },
@@ -3929,7 +3928,7 @@
       "cornwell": {
         planned: [
           { fp: 65,  items: {"Rare Key": 1}, coins: 0, wearables: {}, recipe: "Sturdy Bed" },
-          { fp: 175, items: {"Gem": 1}, coins: 0, wearables: {} },
+          { fp: 175, items: {"Gem": 20}, coins: 0, wearables: {} },
           { fp: 340, items: {}, coins: 0, wearables: {"Wise Robes": 1}, recipe: "Harvest Doll" },
           { fp: 600, items: {}, coins: 0, wearables: {"Wise Beard": 1}, recipe: "Ember Doll" },
         ],
@@ -4548,18 +4547,18 @@
     const SHRINE_DATA = {
       "Boar Shrine":      { duration_d: 7,  ingredients: { Acorn: 15 },                                                catId: "cooking",   effect: "−20% cook time (faster)",                       effectKind: "indirect" },
       "Hound Shrine":     { duration_d: 7,  ingredients: { Acorn: 50 },                                                catId: "pets",      effect: "+100 Pet XP per feed (faster pet level-ups)",   effectKind: "xp_only" },
-      "Sparrow Shrine":   { duration_d: 7,  ingredients: { Acorn: 15, "Wild Grass": 10, "Ruffroot": 10 },              catId: "crops",     effect: "−25% Crop growth time (faster)",                effectKind: "speed", speed: 0.75 },
-      "Fox Shrine":       { duration_d: 7,  ingredients: { Acorn: 15, "Chewed Bone": 10, "Ribbon": 10 },               catId: "crafting",  effect: "Free first craft, −25% time afterwards",         effectKind: "indirect" },
-      "Toucan Shrine":    { duration_d: 7,  ingredients: { Acorn: 15, "Heart Leaf": 10, "Frost Pebble": 10 },          catId: "fruits",    effect: "−25% Fruit growth time (faster)",                effectKind: "speed", speed: 0.75 },
-      "Collie Shrine":    { duration_d: 7,  ingredients: { Acorn: 15, "Frost Pebble": 10, "Chewed Bone": 10 },         catId: "cows",      effect: "−5% / −25% Cow & Sheep sleep (stacked, faster)", effectKind: "speed", speed: 0.75, alsoCats: ["sheep"] },
-      "Moth Shrine":      { duration_d: 7,  ingredients: { Acorn: 15, "Frost Pebble": 10, "Ribbon": 10 },              catId: "flowers",   effect: "−25% Flower grow + 25% chance +1 flower",        effectKind: "speed_and_yield", speed: 0.75, chance: 0.25 },
-      "Badger Shrine":    { duration_d: 7,  ingredients: { Acorn: 15, "Dewberry": 10, "Heart Leaf": 10 },              catId: "trees",     effect: "−25% Tree & Stone recovery (faster)",            effectKind: "speed", speed: 0.75, alsoCats: ["stone"] },
-      "Mole Shrine":      { duration_d: 7,  ingredients: { Acorn: 15, "Dewberry": 10, "Ribbon": 10 },                  catId: "iron",      effect: "−25% Iron / Gold / Crimstone recovery (faster)", effectKind: "speed", speed: 0.75, alsoCats: ["gold","crimstone"] },
+      "Sparrow Shrine":   { duration_d: 7,  ingredients: { Acorn: 15, "Wild Grass": 10, "Ruffroot": 10 },              catId: "crops",     effect: "−26% Crop growth time (faster)",                effectKind: "speed", speed: 1 / 1.35 },
+      "Fox Shrine":       { duration_d: 7,  ingredients: { Acorn: 15, "Chewed Bone": 10, "Ribbon": 10 },               catId: "crafting",  effect: "10% chance of an instant craft, −26% crafting time",         effectKind: "indirect" },
+      "Toucan Shrine":    { duration_d: 7,  ingredients: { Acorn: 15, "Heart Leaf": 10, "Frost Pebble": 10 },          catId: "fruits",    effect: "−26% Fruit growth time (faster)",                effectKind: "speed", speed: 1 / 1.35 },
+      "Collie Shrine":    { duration_d: 7,  ingredients: { Acorn: 15, "Frost Pebble": 10, "Chewed Bone": 10 },         catId: "cows",      effect: "−26% Cow & Sheep sleep, −5% feed", effectKind: "speed", speed: 1 / 1.35, alsoCats: ["sheep"], feed: 0.05 },
+      "Moth Shrine":      { duration_d: 7,  ingredients: { Acorn: 15, "Frost Pebble": 10, "Ribbon": 10 },              catId: "flowers",   effect: "−26% Flower grow + 20% chance +1 flower",        effectKind: "speed_and_yield", speed: 1 / 1.35, chance: 0.2 },
+      "Badger Shrine":    { duration_d: 7,  ingredients: { Acorn: 15, "Dewberry": 10, "Heart Leaf": 10 },              catId: "trees",     effect: "−26% Tree & Stone recovery (faster)",            effectKind: "speed", speed: 1 / 1.35, alsoCats: ["stone"] },
+      "Mole Shrine":      { duration_d: 7,  ingredients: { Acorn: 15, "Dewberry": 10, "Ribbon": 10 },                  catId: "iron",      effect: "−26% Iron / Gold / Crimstone recovery (faster)", effectKind: "speed", speed: 1 / 1.35, alsoCats: ["gold","crimstone"] },
       "Tortoise Shrine":  { duration_d: 7,  ingredients: { Acorn: 15, "Wild Grass": 10, "Chewed Bone": 10 },           catId: "greenhouse", effect: "−33% Greenhouse + −10% Crop Machine (faster)",   effectKind: "speed", speed: 0.67 },
-      "Stag Shrine":      { duration_d: 7,  ingredients: { Acorn: 15, "Heart Leaf": 10, "Wild Grass": 10 },            catId: "oil",       effect: "−25% Oil time + +15 Oil on every 3rd drill",     effectKind: "speed_and_yield", speed: 0.75, oil3rdDrillBonus: 15 },
+      "Stag Shrine":      { duration_d: 7,  ingredients: { Acorn: 15, "Heart Leaf": 10, "Wild Grass": 10 },            catId: "oil",       effect: "−26% Oil time + +15 Oil on every 3rd drill",     effectKind: "speed_and_yield", speed: 1 / 1.35, oil3rdDrillBonus: 15 },
       "Bear Shrine":      { duration_d: 7,  ingredients: { Acorn: 15, "Chewed Bone": 10, "Ruffroot": 10 },             catId: "bees",      effect: "+0.5 Honey per beehive cycle",                   effectKind: "yield_flat", flat: 0.5 },
-      "Bantam Shrine":    { duration_d: 7,  ingredients: { Acorn: 15, "Ruffroot": 10, "Dewberry": 10 },                catId: "chickens",  effect: "−5% / −25% Chicken sleep (stacked, faster)",     effectKind: "speed", speed: 0.75 },
-      "Legendary Shrine": { duration_d: 1,  ingredients: { Obsidian: 1, Moonfur: 10, Acorn: 15 },                       catId: "multi",    effect: "+1 to Crop, Fruit, Wood, Flower, Stone harvests", effectKind: "yield_flat_multi", flat: 1, targets: ["crops","fruits","trees","flowers","stone"] },
+      "Bantam Shrine":    { duration_d: 7,  ingredients: { Acorn: 15, "Ruffroot": 10, "Dewberry": 10 },                catId: "chickens",  effect: "−26% Chicken sleep, −5% feed",     effectKind: "speed", speed: 1 / 1.35, feed: 0.05 },
+      "Legendary Shrine": { duration_d: 1,  ingredients: { Obsidian: 1, Moonfur: 10, Acorn: 15 },                       catId: "multi",    effect: "+1 to Crop, Fruit, Greenhouse, Wood, Flower, Stone harvests", effectKind: "yield_flat_multi", flat: 1, targets: ["crops","fruits","greenhouse","trees","flowers","stone"] },
       "Trading Shrine":   { duration_d: 30, ingredients: { Acorn: 15, Moonfur: 5, Obsidian: 3 },                       catId: "trading",   effect: "−2.5% Resources Tax (Marketplace)",              effectKind: "trading" },
     };
 
@@ -4670,9 +4669,9 @@
     // `lib/collectibleBuilt.ts#EXPIRY_COOLDOWNS`. Used to check if a totem/shrine
     // boost is still active given its createdAt timestamp.
     const CM_TEMP_COOLDOWNS_MS = {
-      "Time Warp Totem":   2 * 60 * 60 * 1000,
+      "Time Warp Totem":   4 * 60 * 60 * 1000,
       "Super Totem":       7 * 24 * 60 * 60 * 1000,
-      "Harvest Hourglass": 6 * 60 * 60 * 1000,
+      "Harvest Hourglass": 9 * 60 * 60 * 1000,
       "Sparrow Shrine":    7 * 24 * 60 * 60 * 1000,
     };
     function cmIsTempCollectibleActive(farm, name) {
@@ -4685,7 +4684,7 @@
         if (!list) continue;
         for (const placed of list) {
           const createdAt = toMs(placed.createdAt || 0);
-          if (createdAt + cooldown > now) return true;
+          if (createdAt + cooldown + (Number(placed.extendedMs) || 0) > now) return true;
         }
       }
       return false;
@@ -4847,14 +4846,14 @@
       "Sunflower Seed": 800, "Potato Seed": 400, "Rhubarb Seed": 400,
       "Pumpkin Seed": 300, "Zucchini Seed": 400,
       "Carrot Seed": 200, "Yam Seed": 180, "Cabbage Seed": 180,
-      "Broccoli Seed": 180, "Soybean Seed": 200, "Beetroot Seed": 120,
-      "Pepper Seed": 150, "Cauliflower Seed": 100, "Parsnip Seed": 80,
-      "Eggplant Seed": 100, "Corn Seed": 100, "Onion Seed": 80,
-      "Radish Seed": 60, "Wheat Seed": 80, "Turnip Seed": 80,
+      "Broccoli Seed": 180, "Soybean Seed": 180, "Beetroot Seed": 160,
+      "Pepper Seed": 160, "Cauliflower Seed": 160, "Parsnip Seed": 120,
+      "Eggplant Seed": 100, "Corn Seed": 100, "Onion Seed": 100,
+      "Radish Seed": 80, "Wheat Seed": 80, "Turnip Seed": 80,
       "Kale Seed": 60, "Artichoke Seed": 60, "Barley Seed": 60,
       // Fruits
-      "Tomato Seed": 40, "Blueberry Seed": 20, "Orange Seed": 15,
-      "Apple Seed": 15, "Banana Seed": 15, "Lemon Seed": 20,
+      "Tomato Seed": 20, "Blueberry Seed": 20, "Orange Seed": 20,
+      "Apple Seed": 20, "Banana Seed": 20, "Lemon Seed": 20,
       // Greenhouse
       "Grape Seed": 10, "Rice Seed": 10, "Olive Seed": 10,
       // Tools
@@ -4878,15 +4877,15 @@
       "Crops":          { 2: 3, 3: 7 },
       "Trees":          { 2: 2, 3: 5 },
       "Fishing":        { 2: 2, 3: 5 },
-      "Mining":         { 2: 3, 3: 7 },
+      "Mining":         { 2: 3, 3: 6 },
       "Cooking":        { 2: 2, 3: 5 },
       "Compost":        { 2: 3, 3: 7 },
-      "Fruit Patch":    { 2: 2, 3: 5 },
+      "Fruit Patch":    { 2: 3, 3: 6 },
       "Animals":        { 2: 4, 3: 8 },
       "Bees & Flowers": { 2: 2, 3: 5 },
       "Greenhouse":     { 2: 2, 3: 5 },
-      "Machinery":      { 2: 2, 3: 5 },
-      "Aging":          { 2: 3, 3: 7 },
+      "Machinery":      { 2: 3, 3: 6 },
+      "Aging":          { 2: 3, 3: 6 },
       "Cave":           { 2: 3, 3: 6 },
     };
 
@@ -4956,7 +4955,7 @@
       "Fishy Fortune":      { tree: "Fishing", points: 2, tier: 2, buff: "+100% coins from Corale deliveries", debuff: null },
       "Fishy Gamble":       { tree: "Fishing", points: 2, tier: 2, buff: "20% chance +1 expert fish", debuff: null },
       "Frenzied Fish":      { tree: "Fishing", points: 3, tier: 3, buff: "Fish frenzy: +1 fish, 50% chance +1", debuff: null },
-      "More With Less":     { tree: "Fishing", points: 3, tier: 3, buff: "+10 daily fishing limit", debuff: "-1 worm from composters" },
+      "More With Less":     { tree: "Fishing", points: 3, tier: 3, buff: "+10 daily fishing limit", debuff: null },
       "Fishy Feast":        { tree: "Fishing", points: 3, tier: 3, buff: "+20% Fish XP", debuff: null },
       // ── Animals ──
       "Efficient Feeding":  { tree: "Animals", points: 1, tier: 1, buff: "-5% feed for all animals", debuff: null },
@@ -5044,7 +5043,7 @@
       "Swift Decomposer":   { tree: "Compost", points: 2, tier: 2, buff: "-10% compost time", debuff: null },
       "Composting Bonanza":  { tree: "Compost", points: 2, tier: 2, buff: "+1h compost speed when boosting", debuff: "2x resources to boost" },
       "Root Rocket":        { tree: "Compost", points: 2, tier: 2, buff: "Rapid Root on all plots", debuff: null, power: true },
-      "Composting Overhaul":{ tree: "Compost", points: 3, tier: 3, buff: "+2 Worms", debuff: "-5 fertilisers" },
+      "Composting Overhaul":{ tree: "Compost", points: 3, tier: 3, buff: "+2 Worms", debuff: null },
       "Composting Revamp":  { tree: "Compost", points: 3, tier: 3, buff: "+5 fertilisers", debuff: "-2 Worms" },
       // -- Aging (Salt) -- from sunflower-land bumpkinSkills.ts (tree "Aging"). Wide/Cheap Rakes buffs verified
       // from the live farm; others are concise (exact strings live behind i18n keys; salt income is minor).
@@ -5052,7 +5051,7 @@
       "Cheap Rakes":        { tree: "Aging", points: 1, tier: 1, buff: "-20% Salt Rake cost", debuff: null },
       "Salty Seas":         { tree: "Aging", points: 1, tier: 1, buff: "Faster Salt recovery", debuff: null },
       "Speedy Aging":       { tree: "Aging", points: 1, tier: 1, buff: "Faster aging in the Aging Shed", debuff: null },
-      "Bacalhau":           { tree: "Aging", points: 1, tier: 1, buff: "Unlocks the Bacalhau dish", debuff: null },
+      "Bacalhau":           { tree: "Aging", points: 1, tier: 1, buff: "+1 Bait from fermentation rack", debuff: null },
       "Fish Smoking":       { tree: "Aging", points: 2, tier: 2, buff: "Smoke fish for a preservation bonus", debuff: null },
       "Refiner":            { tree: "Aging", points: 2, tier: 2, buff: "Salt refining bonus", debuff: null },
       "Sea Blessed":        { tree: "Aging", points: 2, tier: 2, buff: "Bonus Salt", debuff: null },
@@ -5358,19 +5357,19 @@
 
     // ── Fish/food XP values (for XP-based pricing) ──
     const ITEM_XP_VALUES = {
-      // Fish (base XP from sfl.world/info/fish-xp)
-      "Anchovy": 60, "Butterflyfish": 70, "Blowfish": 80, "Clownfish": 90,
-      "Sea Bass": 100, "Sea Horse": 110, "Horse Mackerel": 120, "Halibut": 100,
-      "Squid": 130, "Porgy": 100, "Muskellunge": 100,
-      "Red Snapper": 140, "Moray Eel": 150, "Olive Flounder": 160,
-      "Napoleanfish": 170, "Surgeonfish": 180, "Angelfish": 100,
-      "Zebra Turkeyfish": 190, "Ray": 200, "Hammerhead Shark": 210,
-      "Barred Knifejaw": 220, "Walleye": 100, "Rock Blackfish": 100,
-      "Tilapia": 100, "Tuna": 230, "Mahi Mahi": 240, "Blue Marlin": 250,
-      "Oarfish": 300, "Football Fish": 350, "Sunfish": 400,
-      "Coelacanth": 700, "Parrotfish": 100, "Whale Shark": 750,
-      "Saw Shark": 800, "White Shark": 1000, "Cobia": 100,
-      "Trout": 100, "Weakfish": 100,
+      // Fish (base XP from types/consumables.ts, the same as FISH_BASE_XP)
+      "Anchovy": 80, "Butterflyfish": 110, "Blowfish": 170, "Clownfish": 210,
+      "Sea Bass": 140, "Sea Horse": 240, "Horse Mackerel": 250, "Halibut": 220,
+      "Squid": 250, "Porgy": 250, "Muskellunge": 250,
+      "Red Snapper": 100, "Moray Eel": 220, "Olive Flounder": 180,
+      "Napoleanfish": 180, "Surgeonfish": 210, "Angelfish": 250,
+      "Zebra Turkeyfish": 220, "Ray": 430, "Hammerhead Shark": 750,
+      "Barred Knifejaw": 580, "Walleye": 210, "Rock Blackfish": 320,
+      "Tilapia": 190, "Tuna": 200, "Mahi Mahi": 200, "Blue Marlin": 200,
+      "Oarfish": 220, "Football Fish": 200, "Sunfish": 200,
+      "Coelacanth": 410, "Parrotfish": 440, "Whale Shark": 1370,
+      "Saw Shark": 1920, "White Shark": 2000, "Cobia": 310,
+      "Trout": 330, "Weakfish": 210,
       // Cakes/foods not in COOKING_RECIPES_DATA
       "Pirate Cake": 3000,
     };
@@ -5468,16 +5467,17 @@
       // Basic
       "Anchovy":"basic","Butterflyfish":"basic","Blowfish":"basic","Clownfish":"basic",
       "Sea Bass":"basic","Sea Horse":"basic","Horse Mackerel":"basic","Halibut":"basic",
-      "Squid":"basic","Porgy":"basic","Muskellunge":"basic","Tilapia":"basic",
+      "Squid":"basic","Porgy":"basic","Muskellunge":"basic",
       // Advanced
       "Red Snapper":"advanced","Moray Eel":"advanced","Olive Flounder":"advanced",
       "Napoleanfish":"advanced","Surgeonfish":"advanced","Angelfish":"advanced",
       "Zebra Turkeyfish":"advanced","Ray":"advanced","Hammerhead Shark":"advanced",
+  "Tilapia":"advanced","Walleye":"advanced","Rock Blackfish":"advanced","Barred Knifejaw":"advanced",
       // Expert
       "Tuna":"expert","Mahi Mahi":"expert","Blue Marlin":"expert","Oarfish":"expert",
       "Football Fish":"expert","Sunfish":"expert","Coelacanth":"expert","Trout":"expert",
-      "Walleye":"expert","Weakfish":"expert","Rock Blackfish":"expert","Cobia":"expert",
-      "Barred Knifejaw":"expert","Parrotfish":"expert",
+      "Weakfish":"expert","Cobia":"expert",
+      "Parrotfish":"expert",
       "Whale Shark":"expert","Saw Shark":"expert","White Shark":"expert"
     };
 
@@ -5604,6 +5604,7 @@
     ["Egg", "Feather"].forEach(k => PRODUCT_TO_CATEGORY[k] = "chickens");
     ["Milk", "Leather"].forEach(k => PRODUCT_TO_CATEGORY[k] = "cows");
     ["Wool", "Merino Wool"].forEach(k => PRODUCT_TO_CATEGORY[k] = "sheep");
+    ["Celestine", "Lunara", "Duskberry"].forEach(k => PRODUCT_TO_CATEGORY[k] = "fruits"); // Full Moon fruit (no patch model)
     PRODUCT_TO_CATEGORY["Honey"] = "bees";
     PRODUCT_TO_CATEGORY["Stone"] = "stone";
     PRODUCT_TO_CATEGORY["Iron"] = "iron";
@@ -9716,30 +9717,6 @@
       "chef tuck", "chef ebon", "chef maple", "chef lumen",
       "pet",
     ]);
-    // Weather Shop items — sunflower-land/types/calendar.ts `WeatherShopItem`.
-    // Each prevents one disaster: Tornado Pinwheel→tornado, Mangrove→tsunami,
-    // Thermal Stone→great freeze, Protective Pesticide→insect plague.
-    const DASH_WEATHER_ITEMS = ["Tornado Pinwheel", "Mangrove", "Thermal Stone", "Protective Pesticide"];
-    const DASH_WEATHER_PREVENTS = {
-      "Tornado Pinwheel":    "tornado",
-      "Mangrove":            "tsunami",
-      "Thermal Stone":       "great freeze",
-      "Protective Pesticide":"insect plague",
-    };
-    /*
-     * Three states, not two. A weather item is consumed by its event and STAYS placed looking
-     * identical to a working one (markWeatherCollectibleUsed sets `used: true` rather than
-     * deleting it), so "placed" was never the right question — a green tick on a spent pinwheel
-     * is worse than no card at all. Placement also requires coordinates (no coordinates = in the
-     * chest) and readyAt in the past (still building protects nothing).
-     */
-    function dashWeatherState(farm, name) {
-      const placed = weatherPlacedInstances(farm, name).filter((i) => i.coordinates);
-      if (!placed.length) return "none";
-      const now = Date.now();
-      const active = placed.filter((i) => i.used !== true && (i.readyAt || 0) <= now).length;
-      return active === 0 ? "spent" : (active < placed.length ? "partial" : "ok");
-    }
     // Faction-item detector. Used to filter dashboard rows when showFaction = false.
     // Treats anything paying a Faction Mark (reward.items["Mark"]) as faction-related.
     function dashIsFactionItem(npc, reward) {
@@ -10689,8 +10666,11 @@
       "Starfish": 112.5, "Sand": 10, "Old Bottle": 22.5, "Seaweed": 75,
       "Cockle Shell": 100, "Clam Shell": 375, "Iron Compass": 187.5,
       "Pipi": 187.5, "Pearl": 3750, "Wooden Compass": 131.25,
-      "Hieroglyph": 250, "Ammonite Shell": 250, "Coral": 1500, "Broken Pillar": 200,
+      "Hieroglyph": 250, "Ammonite Shell": 200, "Coral": 1500, "Broken Pillar": 200,
       "Coprolite": 200, "Pirate Bounty": 7500,
+      "Otter Pebble": 200, "Salt Dino Egg": 200, "Moon Crystal": 200, "Cow Skull": 200,
+      "Ancient Clock": 200, "Scarab": 200, "Emerald Compass": 187.5,
+      // Clover Coin (200) is left out on purpose: it is this chapter's currency, worth more than its coins.
     };
 
     const SFL_ICON_URL = "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/icons/flower_token.webp";
@@ -14353,15 +14333,9 @@
       const rows = [];
 
       /*
-       * Weather protection. Not a timer — the game stamps the instance `used: true` when its
-       * event fires, so a spent item sits there looking identical to a working one and the next
-       * tornado costs you the crops it would have saved.
-       *
-       * Renewal cost used to be reported as unknown. It is WEATHER_SHOP_ITEM_COSTS scaled by
-       * island (volcano ×2.5), which core now serves as w.renew — priced through the same
-       * _shrineIngredientCostSfl the shrine rows use, so the two cannot disagree about what a
-       * pile of Wood is worth. Coins stay in coins: this app treats them as free once you hold
-       * more than 10k, and quietly converting them here would contradict that.
+       * Weather items. Not a timer — one covers a single event and then sits there looking
+       * identical to a working one (core weatherProtection). The materials come from the core as
+       * w.renew, priced through the same _shrineIngredientCostSfl the shrine rows use.
        */
       for (const w of (ps.weather || [])) {
         if (w.kind === 'ready') continue;
@@ -14372,7 +14346,7 @@
           if (ing) costSfl = _shrineIngredientCostSfl(ing, ps.p2pPrices || {}, ps.p2pPrices || {});
         } catch (e) {}
         const costStr = w.renew
-          ? `${Object.entries(w.renew.ingredients).map(([k, v]) => `${v}× <img class="inline-icon" src="${getItemIcon(k)}" onerror="this.style.display='none'" alt="">${escHTML(k)}`).join(' + ')} + ${w.renew.coins.toLocaleString()} coins${costSfl != null ? ` (≈${costSfl.toFixed(2)} FLOWER in materials)` : ''}`
+          ? `${Object.entries(w.renew.ingredients).map(([k, v]) => `${v}× <img class="inline-icon" src="${getItemIcon(k)}" onerror="this.style.display='none'" alt="">${escHTML(k)}`).join(' + ')}${w.renew.choice ? ` + ${escHTML(w.renew.choice)}` : ''}${costSfl != null ? ` (≈${costSfl.toFixed(2)} FLOWER in materials)` : ''}`
           : null;
         // "Nemáš postavený" and "nemáš vůbec" are different jobs: one is a click, the other a
         // trip to the shop. held comes from the inventory, placed from the four collectible maps.
@@ -14384,7 +14358,7 @@
             ? (missingButHeld
                 ? `you have it in the chest but it isn’t placed — ${escHTML(w.prevents)} hits you unprotected`
                 : `you have none — ${escHTML(w.prevents)} hits you unprotected${costStr ? `. Weather Shop: ${costStr}` : ''}`)
-            : `${w.spent} of ${w.owned} used up${w.pending ? `, ${w.pending} being built` : ''}${uncovered ? ' — you are not covered against ' + escHTML(w.prevents) + ' now' : `, ${w.active}x cover left`}${costStr ? `. Renewal: ${costStr}` : ''}`,
+            : `${w.spent} of ${w.owned} used up${uncovered ? ' — you are not covered against ' + escHTML(w.prevents) + ' now' : `, ${w.active}x cover left`}${costStr ? `. Renewal: ${costStr}` : ''}`,
         });
       }
       /*
@@ -15692,8 +15666,8 @@
         icon: (n) => `<img src="${getItemIcon(n)}" onerror="this.style.display='none'" alt="" style="height:1.3em;vertical-align:-0.25em;margin-right:3px">` };
       if (type === "target-list") return { inProgress: extractInProgress, tracked: getTrackedDolls(),
         icon: (n) => `<img src="${getItemIcon(n)}" onerror="this.style.display='none'" alt="" style="height:1.3em;vertical-align:-0.25em;margin-right:3px">` };
-      if (type === "weather-protection") return { weatherRows: (farm) => DASH_WEATHER_ITEMS.map((n) =>
-        ({ name: n, state: dashWeatherState(farm, n), prevents: DASH_WEATHER_PREVENTS[n], iconHtml: _dashIcon(n) })) };
+      if (type === "weather-protection") return { countdown: dashFormatCountdown, weatherRows: (farm) => __engine.weatherProtection(farm).map((w) =>
+        ({ name: w.name, state: w.kind === "ready" ? "ok" : w.kind, prevents: w.prevents, what: w.what, nextEventAt: w.nextEventAt, iconHtml: _dashIcon(w.name) })) };
       if (type === "beehives") return { hives: (farm) => (farm.beehives ? extractBeehiveDetails(farm.beehives) : []), countdown: dashFormatCountdown };
       if (type === "cave-merchant") return { countdown: dashFormatCountdown,
         icon: (n) => `<img src="${getItemIcon(n)}" onerror="this.style.display='none'" alt="" style="height:1.3em;vertical-align:-0.25em;margin-right:3px">` };
@@ -17996,7 +17970,8 @@
 
     function _shrineHasIngredients(ingredients, inventory) {
       for (const [k, q] of Object.entries(ingredients)) {
-        if ((parseFloat(inventory[k]) || 0) < q) return false;
+        // the inventory spells it "Heart leaf", the price feed "Heart Leaf"
+        if ((parseFloat(inventory[k] ?? inventory[k === "Heart Leaf" ? "Heart leaf" : k]) || 0) < q) return false;
       }
       return true;
     }
@@ -18062,7 +18037,7 @@
                 <b style="color:var(--text-secondary)">From Power:</b> <b>${b.powerCurrent.toFixed(4)} ${ICON}/d</b>
                 <span style="color:var(--text-dim)">(${b.n} animals, all products incl. Wool/Merino/etc.)</span><br>
                 <b style="color:var(--text-secondary)">With the shrine:</b> <b>${b.powerWithShrine.toFixed(4)} ${ICON}/d</b>
-                <span style="color:var(--text-dim)">(shrine × ${b.shrineSpeed} cycle = +25% sleep speed)</span><br>
+                <span style="color:var(--text-dim)">(shrine × ${b.shrineSpeed.toFixed(3)} cycle)</span><br>
                 <b style="color:var(--text-secondary)">Raw delta:</b> ${b.powerWithShrine.toFixed(4)} − ${b.powerCurrent.toFixed(4)} = <b>+${b.rawDelta.toFixed(4)} ${ICON}/d</b><br>
                 <b style="color:var(--text-secondary)">At your efficiency:</b> +${b.rawDelta.toFixed(4)} × eff ${(b.eff*100).toFixed(0)}%
               </div>
@@ -18083,7 +18058,7 @@
               <b style="color:var(--text-secondary)">From Power:</b> <b>${powerCurrent.toFixed(4)} ${ICON}/d</b><br>
               <span style="color:var(--text-dim)">↳ ${b.n} ${escHTML(b.cat)} × ${b.harvestsExisting.toFixed(3)} harvests/d × yield ${b.yieldPerCycle.toFixed(3)} × ${b.price.toFixed(4)} ${ICON} (cycle ${(b.cycleExisting/3600).toFixed(2)}h = base × ${b.speedMultExisting.toFixed(3)} = ${b.existingPctDisplay.toFixed(0)}%)</span><br>
               <b style="color:var(--text-secondary)">With the shrine:</b> <b>${powerWithShrine.toFixed(4)} ${ICON}/d</b><br>
-              <span style="color:var(--text-dim)">↳ shrine multiplies cycle by ${b.shrineSpeed} → new cycle ${(b.cycleWithShrine/3600).toFixed(2)}h (${b.withShrinePctDisplay.toFixed(0)}% of base) → ${b.harvestsWithShrine.toFixed(3)} harvests/d</span><br>
+              <span style="color:var(--text-dim)">↳ shrine multiplies cycle by ${b.shrineSpeed.toFixed(3)} → new cycle ${(b.cycleWithShrine/3600).toFixed(2)}h (${b.withShrinePctDisplay.toFixed(0)}% of base) → ${b.harvestsWithShrine.toFixed(3)} harvests/d</span><br>
               <b style="color:var(--text-secondary)">Raw delta:</b> ${powerWithShrine.toFixed(4)} − ${powerCurrent.toFixed(4)} = <b>+${rawDelta.toFixed(4)} ${ICON}/d</b><br>
               <b style="color:var(--text-secondary)">At your efficiency:</b> +${rawDelta.toFixed(4)} × eff ${(b.eff*100).toFixed(0)}%
             </div>
@@ -18179,7 +18154,7 @@
         for (const tcat of (sh.targets || [])) {
           const product = (tcat === "trees") ? "Wood" : (tcat === "stone") ? "Stone"
             : (tcat === "crops") ? "Wheat" : (tcat === "fruits") ? "Blueberry"
-            : (tcat === "flowers") ? "Red Pansy" : null;
+            : (tcat === "flowers") ? "Red Pansy" : (tcat === "greenhouse") ? "Grape" : null;
           if (!product) continue;
           const n = getCapacityCount(tcat, capacity);
           const catEffects = ownedEffects.filter(e => e.cat === tcat);
@@ -18371,6 +18346,7 @@
       "Twizzle":"Owl","Flicker":"Owl","Pippin":"Owl",
       "Burro":"Horse","Pinto":"Horse","Roan":"Horse","Stallion":"Horse",
       "Mudhorn":"Bull","Bison":"Bull","Oxen":"Bull",
+      "Ramsey":"Ram",
       "Nibbles":"Hamster","Peanuts":"Hamster",
       "Waddles":"Penguin","Pip":"Penguin","Skipper":"Penguin",
     };
@@ -18421,6 +18397,7 @@
         "Cabbage Cake","Wheat Cake","Cauliflower Cake","Radish Cake","Beetroot Cake",
         "Parsnip Cake","Eggplant Cake","Honey Cake","Lemon Cheesecake","Blue Cheese",
         "Honey Cheddar","Banana Blast","Grape Juice","Slow Juice","The Lot",
+        "Ember-Roasted Truffle Potatoes","Truffle Cake","Creamy Truffle Risotto",
       ],
     };
     // Fallback averages from sfl.world (used when no p2p price is available for

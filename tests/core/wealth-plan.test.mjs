@@ -137,9 +137,9 @@ test("resale model: nothing above 10k, less the longer it is held, nothing for n
   assert.ok(Math.abs(resaleFactor("Collectible", 800, 2, 1) - 0.99 * 0.9) < 1e-9, "a drift override of 1 keeps the value");
 });
 
-test("the horizon defaults to five years, and the old 100-year default is read as five", () => {
+test("the horizon defaults to five years, and any other choice is kept, 100 too", () => {
   assert.equal(getRoadmapSettings({}).horizonYears, 5);
-  assert.equal(getRoadmapSettings({ horizonYears: 100 }).horizonYears, 5);
+  assert.equal(getRoadmapSettings({ horizonYears: 100 }).horizonYears, 100);
   assert.equal(getRoadmapSettings({ horizonYears: 8 }).horizonYears, 8);
   assert.equal(getRoadmapSettings({}).withdrawPerDay, null);
 });

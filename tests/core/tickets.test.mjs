@@ -201,8 +201,8 @@ test("shop: an hourglass is worth its category's net over the window × the time
   const { shopItemValues } = await import("../../core/sections/tickets.mjs");
   const items = shopItemValues(farm(), prices, { now: Date.UTC(2026, 10, 3), catNet: { stone: 10, iron: 8, gold: 6, crops: 24, fruits: 6, greenhouse: 0 } });
   const by = (n) => items.find((i) => i.name === n);
-  assert.ok(Math.abs(by("Ore Hourglass").perUse - 24 * (3 / 24) * 1) < 1e-9, "3 h at ×0.5 = 3 h of stone+iron+gold output saved");
-  assert.ok(Math.abs(by("Harvest Hourglass").perUse - 24 * (6 / 24) * (1 / 0.75 - 1)) < 1e-9);
+  assert.ok(Math.abs(by("Ore Hourglass").perUse - 24 * (5 / 24) * 1) < 1e-9, "5 h at ×0.5 = 5 h of stone+iron+gold output saved");
+  assert.ok(Math.abs(by("Harvest Hourglass").perUse - 24 * (9 / 24) * 0.35) < 1e-9);
   assert.equal(by("Ore Hourglass").tickets, 400);
   assert.ok(Math.abs(by("Duende Hat").perDay - 30 * (1 / 0.9 - 1)) < 1e-9, "×0.9 on plots and fruit patches");
   assert.equal(by("Duende Hat").price, "9,000 Duende Cap");

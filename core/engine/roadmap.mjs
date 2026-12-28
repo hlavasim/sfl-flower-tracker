@@ -126,8 +126,7 @@ function _setRoadmapState(rs) { roadmapState = rs; } // deviation 3: eff arrives
         maxPrice: (typeof s.maxPrice === "number" && s.maxPrice >= 0) ? s.maxPrice : 0,
         coinsFree: (s.coinsFree === true || s.coinsFree === false) ? s.coinsFree : undefined,
         restocksPerDay: (typeof s.restocksPerDay === "number" && s.restocksPerDay > 0) ? s.restocksPerDay : 2,
-        // The goal is the most FLOWER within five years. 100 was the old default, not a choice.
-        horizonYears: (typeof s.horizonYears === "number" && s.horizonYears > 0 && s.horizonYears !== 100) ? s.horizonYears : 5,
+        horizonYears: (typeof s.horizonYears === "number" && s.horizonYears > 0) ? s.horizonYears : 5,
         // FLOWER/day the repay plan takes to BTC; null = auto (the page fills it from the plan).
         withdrawPerDay: (typeof s.withdrawPerDay === "number" && s.withdrawPerDay >= 0) ? s.withdrawPerDay : null,
         // NFT value change per year for resale at the horizon; null = measured per price bucket.

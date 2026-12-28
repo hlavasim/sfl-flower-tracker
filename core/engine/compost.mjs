@@ -35,7 +35,7 @@ export function fertiliserValue(name, farm, p2pPrices, opts = {}) {
      * presence is `> 0`, not `in`.
      */
     const skillDoubled = !!(eff.skillMultiplier && hasSkill(farm, eff.skillMultiplier));
-    if (skillDoubled) units *= 2;
+    if (skillDoubled) units *= atRank([2, 3, 4], farm, eff.skillMultiplier); // fertiliseFruitPatch.ts
     return { value: units * price, units, product, doubled: !!doubled, skillDoubled };
   }
 
@@ -58,13 +58,25 @@ export function fertiliserValue(name, farm, p2pPrices, opts = {}) {
   return { value: 0, note: `unhandled kind ${eff.kind}` };
 }
 
+// bumpkinSkills.ts SKILL_RANKS, by level.
+const COMPOST_RANKS = {
+  "Efficient Bin": [5, 7, 9], "Turbo Charged": [5, 7, 9], "Premium Worms": [10, 15, 20],
+  "Composting Revamp": [5, 8, 10], "Swift Decomposer": [0.9, 0.875, 0.85],
+};
+/** A ranked value at the level the farm has (level 1 when it has none: what taking it would give). */
+function atRank(ranks, farm, skill) {
+  const l = Number(((farm && farm.bumpkin && farm.bumpkin.skills) || {})[skill]) || 1;
+  return ranks[Math.min(Math.max(1, l), ranks.length) - 1];
+}
+
 /**
  * What THIS farm's composter makes per batch and how long a batch takes — the game's own two
  * functions, events/landExpansion/startComposter.ts:
- *   getCompostAmount (:59-107): +5 Efficient Bin (Compost Bin only), +5 Turbo Charged (Turbo only),
- *     +10 Premium Worms (Premium only), -5 Composting Overhaul and +5 Composting Revamp on ANY
- *     composter, +1 with Turd Topper worn; never below 0.
- *   getReadyAt (:31-57): x0.9 with Soil Krabby placed, x0.9 with Swift Decomposer.
+ *   getCompostAmount (:70-128): the base x3 with Straw House, then +5/7/9 Efficient Bin (Compost Bin
+ *     only), +5/7/9 Turbo Charged (Turbo only), +10/15/20 Premium Worms (Premium only), +5/8/10
+ *     Composting Revamp on ANY composter, +1 with Turd Topper worn; never below 0. Composting
+ *     Overhaul adds worms only.
+ *   getReadyAt (:31-66): x0.9 with Soil Krabby, x0.9 with Straw House, x0.9/0.875/0.85 Swift Decomposer.
  * The verdict ran on the base amount and time, so a farm holding these skills saw the bare
  * composter — its net read as a loss where the game pays a profit.
  */
@@ -72,16 +84,18 @@ export function composterFarmBoosts(name, farm) {
   let add = 0, timeMult = 1;
   const used = [];
   const plus = (n, label) => { add += n; used.push(label); };
-  if (name === "Compost Bin" && hasSkill(farm, "Efficient Bin")) plus(5, "Efficient Bin +5");
-  if (name === "Turbo Composter" && hasSkill(farm, "Turbo Charged")) plus(5, "Turbo Charged +5");
-  if (name === "Premium Composter" && hasSkill(farm, "Premium Worms")) plus(10, "Premium Worms +10");
-  if (hasSkill(farm, "Composting Overhaul")) plus(-5, "Composting Overhaul -5");
-  if (hasSkill(farm, "Composting Revamp")) plus(5, "Composting Revamp +5");
+  const skill = (s) => { const n = atRank(COMPOST_RANKS[s], farm, s); plus(n, `${s} +${n}`); };
+  if (name === "Compost Bin" && hasSkill(farm, "Efficient Bin")) skill("Efficient Bin");
+  if (name === "Turbo Composter" && hasSkill(farm, "Turbo Charged")) skill("Turbo Charged");
+  if (name === "Premium Composter" && hasSkill(farm, "Premium Worms")) skill("Premium Worms");
+  if (hasSkill(farm, "Composting Revamp")) skill("Composting Revamp");
   let turd = false; try { turd = isWearableEquipped(farm, "Turd Topper"); } catch {}
   if (turd) plus(1, "Turd Topper +1");
   if (findCollectible(farm || {}, "Soil Krabby").length > 0) { timeMult *= 0.9; used.push("Soil Krabby x0.9"); }
-  if (hasSkill(farm, "Swift Decomposer")) { timeMult *= 0.9; used.push("Swift Decomposer x0.9"); }
-  return { add, timeMult, used };
+  const straw = findCollectible(farm || {}, "Straw House").length > 0;
+  if (straw) { timeMult *= 0.9; used.push("Straw House x3 base, x0.9 time"); }
+  if (hasSkill(farm, "Swift Decomposer")) { const m = atRank(COMPOST_RANKS["Swift Decomposer"], farm, "Swift Decomposer"); timeMult *= m; used.push(`Swift Decomposer x${m}`); }
+  return { add, baseMult: straw ? 3 : 1, timeMult, used };
 }
 
 /**
@@ -102,7 +116,7 @@ export function composterVerdict(name, farm, p2pPrices, season, opts = {}) {
   let outPerBatch = 0; const outputs = []; const ignored = [];
   let first = true;
   for (let [item, qty] of Object.entries(recipe.outputs || {})) {
-    if (first) { qty = Math.max(0, qty + fb.add); first = false; }
+    if (first) { qty = Math.max(0, qty * fb.baseMult + fb.add); first = false; }
     const fv = fertiliserValue(item, farm, p2pPrices, opts);
     if (!fv) { ignored.push({ item, qty, reason: "not a fertiliser" }); continue; }
     outPerBatch += fv.value * qty;
@@ -170,10 +184,8 @@ function hasSkill(farm, name) {
  *   - the three "+N" skills are each gated to ONE building (`&& building === "Compost Bin"` and so
  *     on), which is what makes inferring the building from the output item safe here;
  *   - Composting Revamp has NO building check, so its +N lands on whichever composter you run;
- *   - Composting Overhaul DOES cut the produce count: getCompostAmount applies `produceAmount -= 5`
- *     on every composter (startComposter.ts:85-88), on top of the worms it adds. An earlier note
- *     here said it did not appear there at all — wrong. composterFarmBoosts applies the -5, so the
- *     verdicts are net of it; it has no row below because its worm side is unpriced.
+ *   - Composting Overhaul no longer touches the produce count (it did: `produceAmount -= 5`); it
+ *     only adds worms, which are unpriced, so it has no row below.
  */
 const COMPOST_SKILL_OUTPUT = {
   // "+N <item>" — more of one output per batch. The composter is inferred from its recipe, which is
@@ -210,7 +222,8 @@ export function compostSkillValues(farm, p2pPrices, season, opts = {}) {
   for (const [skill, def] of Object.entries(COMPOST_SKILL_OUTPUT)) {
     const has = hasSkill(farm, skill);
     if (def.addOutput) {
-      const [item, qty] = Object.entries(def.addOutput)[0];
+      const item = Object.keys(def.addOutput)[0];
+      const qty = COMPOST_RANKS[skill] ? atRank(COMPOST_RANKS[skill], farm, skill) : def.addOutput[item];
       const composter = producerOf[item];
       const v = composter && verdicts[composter];
       const fv = fertiliserValue(item, farm, p2pPrices, opts);
@@ -238,16 +251,17 @@ export function compostSkillValues(farm, p2pPrices, season, opts = {}) {
        * skill three times.
        */
       let best = null;
+      const perAny = atRank(COMPOST_RANKS[skill], farm, skill);
       for (const v of Object.values(verdicts)) {
         const out0 = (v.outputs || [])[0];
         if (!out0) continue;
         const fv = fertiliserValue(out0.item, farm, p2pPrices, opts);
         if (!fv || !(fv.value > 0)) continue;
-        const val = def.allComposters * fv.value * v.batchesPerDay;
+        const val = perAny * fv.value * v.batchesPerDay;
         if (!best || val > best.value) best = { value: val, composter: v.name, item: out0.item, netPerDay: v.netPerDay };
       }
       rows.push(best
-        ? { skill, has, composter: best.composter, item: best.item, qty: def.allComposters, value: best.value,
+        ? { skill, has, composter: best.composter, item: best.item, qty: perAny, value: best.value,
             perBatch: best.value / (verdicts[best.composter].batchesPerDay || 1),
             conditional: `applies to any composter — counted for ${best.composter} (the best, net ${best.netPerDay.toFixed(3)} FLOWER/day); not summed over all, one batch runs at a time`,
             composterNetPerDay: best.netPerDay }
@@ -261,8 +275,9 @@ export function compostSkillValues(farm, p2pPrices, season, opts = {}) {
       // The verdicts already carry the skill when it is held (composterFarmBoosts), so an owned
       // one is worth what removing it would cost, an unowned one what adding it would bring.
       const owned = hasSkill(farm, skill);
+      const mult = atRank(COMPOST_RANKS[skill], farm, skill);
       const parts = [];
-      for (const v of Object.values(verdicts)) parts.push({ composter: v.name, delta: owned ? v.netPerDay * (1 - def.timeMult) : v.netPerDay * (1 / def.timeMult - 1) });
+      for (const v of Object.values(verdicts)) parts.push({ composter: v.name, delta: owned ? v.netPerDay * (1 - mult) : v.netPerDay * (1 / mult - 1) });
       const total = parts.reduce((s, x) => s + x.delta, 0);
       rows.push({ skill, has: owned, value: total, parts,
         conditional: "only for the composters you actually keep running",

@@ -8,16 +8,17 @@ export const FISH_TIER_MAP = {
   // Basic
   "Anchovy":"basic","Butterflyfish":"basic","Blowfish":"basic","Clownfish":"basic",
   "Sea Bass":"basic","Sea Horse":"basic","Horse Mackerel":"basic","Halibut":"basic",
-  "Squid":"basic","Porgy":"basic","Muskellunge":"basic","Tilapia":"basic",
+  "Squid":"basic","Porgy":"basic","Muskellunge":"basic",
   // Advanced
   "Red Snapper":"advanced","Moray Eel":"advanced","Olive Flounder":"advanced",
   "Napoleanfish":"advanced","Surgeonfish":"advanced","Angelfish":"advanced",
   "Zebra Turkeyfish":"advanced","Ray":"advanced","Hammerhead Shark":"advanced",
+  "Tilapia":"advanced","Walleye":"advanced","Rock Blackfish":"advanced","Barred Knifejaw":"advanced",
   // Expert
   "Tuna":"expert","Mahi Mahi":"expert","Blue Marlin":"expert","Oarfish":"expert",
   "Football Fish":"expert","Sunfish":"expert","Coelacanth":"expert","Trout":"expert",
-  "Walleye":"expert","Weakfish":"expert","Rock Blackfish":"expert","Cobia":"expert",
-  "Barred Knifejaw":"expert","Parrotfish":"expert",
+  "Weakfish":"expert","Cobia":"expert",
+  "Parrotfish":"expert",
   "Whale Shark":"expert","Saw Shark":"expert","White Shark":"expert"
 };
 

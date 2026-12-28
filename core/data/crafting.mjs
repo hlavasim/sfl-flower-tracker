@@ -116,6 +116,9 @@ export const TREASURE_SELL_PRICES = {
   "Starfish": 112.5, "Sand": 10, "Old Bottle": 22.5, "Seaweed": 75,
   "Cockle Shell": 100, "Clam Shell": 375, "Iron Compass": 187.5,
   "Pipi": 187.5, "Pearl": 3750, "Wooden Compass": 131.25,
-  "Hieroglyph": 250, "Ammonite Shell": 250, "Coral": 1500, "Broken Pillar": 200,
+  "Hieroglyph": 250, "Ammonite Shell": 200, "Coral": 1500, "Broken Pillar": 200,
   "Coprolite": 200, "Pirate Bounty": 7500,
+  "Otter Pebble": 200, "Salt Dino Egg": 200, "Moon Crystal": 200, "Cow Skull": 200,
+  "Ancient Clock": 200, "Scarab": 200, "Emerald Compass": 187.5,
+  // Clover Coin (200) is left out on purpose: it is this chapter's currency, worth more than its coins.
 };

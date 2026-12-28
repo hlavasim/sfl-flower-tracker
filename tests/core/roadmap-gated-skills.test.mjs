@@ -32,7 +32,7 @@ test("a skill behind a closed tier is offered with the unlock points in its cost
   assert.ok(t3, "the fixture has a tier-3 Fruit Patch skill that pays");
   const c = cands.find((x) => x.name === t3.name);
   assert.ok(c, `${t3.name} is offered although tier 3 is closed`);
-  // Tier 3 in Fruit Patch opens at 5 points in tiers 1-2; the skill itself costs its own points.
-  assert.equal(c.skillPoints, t3.skillPoints + 5);
-  assert.ok(Math.abs(c.floor - (t3.skillPoints + 5) * sp) < 1e-9, "priced with the unlock points");
+  // Tier 3 in Fruit Patch opens at 6 points in tiers 1-2; the skill itself costs its own points.
+  assert.equal(c.skillPoints, t3.skillPoints + 6);
+  assert.ok(Math.abs(c.floor - (t3.skillPoints + 6) * sp) < 1e-9, "priced with the unlock points");
 });

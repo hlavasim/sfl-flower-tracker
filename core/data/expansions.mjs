@@ -28,7 +28,7 @@ export const PRE_EXPANSION_REQUIREMENTS = {
       "resources": {
         "Wood": 5
       },
-      "coins": 0.25,
+      "coins": 60,
       "sfl": 0,
       "seconds": 5,
       "level": 1,
@@ -56,13 +56,12 @@ export const PRE_EXPANSION_REQUIREMENTS = {
     },
     "7": {
       "resources": {
-        "Stone": 5,
-        "Iron": 1
+        "Stone": 3
       },
       "coins": 100,
       "sfl": 0,
-      "seconds": 1800,
-      "level": 5,
+      "seconds": 300,
+      "level": 3,
       "nodes": {
         "Crop Plot": 2,
         "Tree": 1,

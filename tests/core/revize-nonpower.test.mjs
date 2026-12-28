@@ -83,15 +83,15 @@ test("D2 buds: type and stem ADD, then the aura multiplies the sum (getBudYieldB
 });
 
 // ── D3 ────────────────────────────────────────────────────────────────────────────────────────
-test("D3 pets: one energy number — the card's energy/feed equals the feeding table beside it", async () => {
+test("D3 pets: the card's energy/feed is the pool average, the table beside it today's own foods, by one formula", async () => {
   const { buildPetsSection } = await import("../../core/sections/pets.mjs");
   const s = buildPetsSection(farm, p2p, {});
   const burro = s.pets.find((p) => p.name === "Burro");
   // Lv 50 common pet, Walrus Onesie worn: per request (base + 10) + 5 → 35 + 115 + 315 = 465
   // (getPetEnergy, feedPet.ts:46-94). The card used to say 420 + 10 = 430.
   assert.equal(burro.calc.energyPerFeed, 465);
-  assert.equal(burro.feeding.reduce((t, r) => t + r.energy, 0), burro.calc.energyPerFeed);
-  for (const p of s.pets) assert.equal(p.calc.energyPerFeed, p.feeding.reduce((t, r) => t + r.energy, 0), `${p.name}: one number`);
+  const { PET_FOOD_XP } = await import("../../core/data/pets.mjs");
+  for (const r of burro.feeding) assert.equal(r.energy, PET_FOOD_XP[r.food] + 10 + 5, r.food);
 });
 
 test("D3 pets: an NFT pet's aura multiplies its feed energy", async () => {
@@ -141,12 +141,12 @@ test("D4 cooking: building oil shortens the cook, bonus food adds dishes (cook.t
 test("D5 composters: the verdict carries the farm's composter skills (startComposter.ts:31-107)", async () => {
   const { composterVerdict } = await import("../../core/engine/compost.mjs");
   const season = farm.season.season;
-  // 10 + Efficient Bin 5 - Composting Overhaul 5 + Composting Revamp 5 + Turd Topper (worn) 1 = 16.
+  // 10 + Efficient Bin 5 + Composting Revamp 5 + Turd Topper (worn) 1 = 21.
   const bin = composterVerdict("Compost Bin", farm, p2p, season, {});
-  assert.equal(bin.outputs.find((o) => o.item === "Sprout Mix").qty, 16);
-  // 10 + Premium Worms 10 - 5 + 5 + 1 = 21 Rapid Root.
+  assert.equal(bin.outputs.find((o) => o.item === "Sprout Mix").qty, 21);
+  // 10 + Premium Worms 10 + 5 + 1 = 26 Rapid Root.
   const prem = composterVerdict("Premium Composter", farm, p2p, season, {});
-  assert.equal(prem.outputs.find((o) => o.item === "Rapid Root").qty, 21);
+  assert.equal(prem.outputs.find((o) => o.item === "Rapid Root").qty, 26);
   // Swift Decomposer x0.9 time.
   assert.ok(Math.abs(bin.batchesPerDay - 24 / 5.4) < 1e-12);
   // With its own skills the Bin and the Premium pay on this farm (they read as losses before).

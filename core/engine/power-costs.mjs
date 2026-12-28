@@ -94,18 +94,18 @@ import { SEED_COSTS, FLOWER_SEED_COIN_COSTS, TOOL_COSTS } from "../data/economy.
     const SHRINE_DATA = {
       "Boar Shrine":      { duration_d: 7,  ingredients: { Acorn: 15 },                                                catId: "cooking",   effect: "−20% cook time (faster)",                       effectKind: "indirect" },
       "Hound Shrine":     { duration_d: 7,  ingredients: { Acorn: 50 },                                                catId: "pets",      effect: "+100 Pet XP per feed (faster pet level-ups)",   effectKind: "xp_only" },
-      "Sparrow Shrine":   { duration_d: 7,  ingredients: { Acorn: 15, "Wild Grass": 10, "Ruffroot": 10 },              catId: "crops",     effect: "−25% Crop growth time (faster)",                effectKind: "speed", speed: 0.75 },
-      "Fox Shrine":       { duration_d: 7,  ingredients: { Acorn: 15, "Chewed Bone": 10, "Ribbon": 10 },               catId: "crafting",  effect: "Free first craft, −25% time afterwards",         effectKind: "indirect" },
-      "Toucan Shrine":    { duration_d: 7,  ingredients: { Acorn: 15, "Heart Leaf": 10, "Frost Pebble": 10 },          catId: "fruits",    effect: "−25% Fruit growth time (faster)",                effectKind: "speed", speed: 0.75 },
-      "Collie Shrine":    { duration_d: 7,  ingredients: { Acorn: 15, "Frost Pebble": 10, "Chewed Bone": 10 },         catId: "cows",      effect: "−5% / −25% Cow & Sheep sleep (stacked, faster)", effectKind: "speed", speed: 0.75, alsoCats: ["sheep"] },
-      "Moth Shrine":      { duration_d: 7,  ingredients: { Acorn: 15, "Frost Pebble": 10, "Ribbon": 10 },              catId: "flowers",   effect: "−25% Flower grow + 25% chance +1 flower",        effectKind: "speed_and_yield", speed: 0.75, chance: 0.25 },
-      "Badger Shrine":    { duration_d: 7,  ingredients: { Acorn: 15, "Dewberry": 10, "Heart Leaf": 10 },              catId: "trees",     effect: "−25% Tree & Stone recovery (faster)",            effectKind: "speed", speed: 0.75, alsoCats: ["stone"] },
-      "Mole Shrine":      { duration_d: 7,  ingredients: { Acorn: 15, "Dewberry": 10, "Ribbon": 10 },                  catId: "iron",      effect: "−25% Iron / Gold / Crimstone recovery (faster)", effectKind: "speed", speed: 0.75, alsoCats: ["gold","crimstone"] },
+      "Sparrow Shrine":   { duration_d: 7,  ingredients: { Acorn: 15, "Wild Grass": 10, "Ruffroot": 10 },              catId: "crops",     effect: "−26% Crop growth time (faster)",                effectKind: "speed", speed: 1 / 1.35 },
+      "Fox Shrine":       { duration_d: 7,  ingredients: { Acorn: 15, "Chewed Bone": 10, "Ribbon": 10 },               catId: "crafting",  effect: "10% chance of an instant craft, −26% crafting time",         effectKind: "indirect" },
+      "Toucan Shrine":    { duration_d: 7,  ingredients: { Acorn: 15, "Heart Leaf": 10, "Frost Pebble": 10 },          catId: "fruits",    effect: "−26% Fruit growth time (faster)",                effectKind: "speed", speed: 1 / 1.35 },
+      "Collie Shrine":    { duration_d: 7,  ingredients: { Acorn: 15, "Frost Pebble": 10, "Chewed Bone": 10 },         catId: "cows",      effect: "−26% Cow & Sheep sleep, −5% feed", effectKind: "speed", speed: 1 / 1.35, alsoCats: ["sheep"], feed: 0.05 },
+      "Moth Shrine":      { duration_d: 7,  ingredients: { Acorn: 15, "Frost Pebble": 10, "Ribbon": 10 },              catId: "flowers",   effect: "−26% Flower grow + 20% chance +1 flower",        effectKind: "speed_and_yield", speed: 1 / 1.35, chance: 0.2 },
+      "Badger Shrine":    { duration_d: 7,  ingredients: { Acorn: 15, "Dewberry": 10, "Heart Leaf": 10 },              catId: "trees",     effect: "−26% Tree & Stone recovery (faster)",            effectKind: "speed", speed: 1 / 1.35, alsoCats: ["stone"] },
+      "Mole Shrine":      { duration_d: 7,  ingredients: { Acorn: 15, "Dewberry": 10, "Ribbon": 10 },                  catId: "iron",      effect: "−26% Iron / Gold / Crimstone recovery (faster)", effectKind: "speed", speed: 1 / 1.35, alsoCats: ["gold","crimstone"] },
       "Tortoise Shrine":  { duration_d: 7,  ingredients: { Acorn: 15, "Wild Grass": 10, "Chewed Bone": 10 },           catId: "greenhouse", effect: "−33% Greenhouse + −10% Crop Machine (faster)",   effectKind: "speed", speed: 0.67 },
-      "Stag Shrine":      { duration_d: 7,  ingredients: { Acorn: 15, "Heart Leaf": 10, "Wild Grass": 10 },            catId: "oil",       effect: "−25% Oil time + +15 Oil on every 3rd drill",     effectKind: "speed_and_yield", speed: 0.75, oil3rdDrillBonus: 15 },
+      "Stag Shrine":      { duration_d: 7,  ingredients: { Acorn: 15, "Heart Leaf": 10, "Wild Grass": 10 },            catId: "oil",       effect: "−26% Oil time + +15 Oil on every 3rd drill",     effectKind: "speed_and_yield", speed: 1 / 1.35, oil3rdDrillBonus: 15 },
       "Bear Shrine":      { duration_d: 7,  ingredients: { Acorn: 15, "Chewed Bone": 10, "Ruffroot": 10 },             catId: "bees",      effect: "+0.5 Honey per beehive cycle",                   effectKind: "yield_flat", flat: 0.5 },
-      "Bantam Shrine":    { duration_d: 7,  ingredients: { Acorn: 15, "Ruffroot": 10, "Dewberry": 10 },                catId: "chickens",  effect: "−5% / −25% Chicken sleep (stacked, faster)",     effectKind: "speed", speed: 0.75 },
-      "Legendary Shrine": { duration_d: 1,  ingredients: { Obsidian: 1, Moonfur: 10, Acorn: 15 },                       catId: "multi",    effect: "+1 to Crop, Fruit, Wood, Flower, Stone harvests", effectKind: "yield_flat_multi", flat: 1, targets: ["crops","fruits","trees","flowers","stone"] },
+      "Bantam Shrine":    { duration_d: 7,  ingredients: { Acorn: 15, "Ruffroot": 10, "Dewberry": 10 },                catId: "chickens",  effect: "−26% Chicken sleep, −5% feed",     effectKind: "speed", speed: 1 / 1.35, feed: 0.05 },
+      "Legendary Shrine": { duration_d: 1,  ingredients: { Obsidian: 1, Moonfur: 10, Acorn: 15 },                       catId: "multi",    effect: "+1 to Crop, Fruit, Greenhouse, Wood, Flower, Stone harvests", effectKind: "yield_flat_multi", flat: 1, targets: ["crops","fruits","greenhouse","trees","flowers","stone"] },
       "Trading Shrine":   { duration_d: 30, ingredients: { Acorn: 15, Moonfur: 5, Obsidian: 3 },                       catId: "trading",   effect: "−2.5% Resources Tax (Marketplace)",              effectKind: "trading" },
     };
 
@@ -584,7 +584,7 @@ import { SEED_COSTS, FLOWER_SEED_COIN_COSTS, TOOL_COSTS } from "../data/economy.
       let latestExpiry = 0;
       for (const inst of all) {
         const created = toMs(inst.createdAt || inst.readyAt || 0);
-        const expires = created + durMs;
+        const expires = created + durMs + (Number(inst.extendedMs) || 0); // collectibleBuilt.ts getCollectibleExpiry
         if (expires > latestExpiry) latestExpiry = expires;
       }
       if (latestExpiry > now) {
@@ -610,7 +610,8 @@ import { SEED_COSTS, FLOWER_SEED_COIN_COSTS, TOOL_COSTS } from "../data/economy.
       for (const name in SHRINE_DATA) {
         const sh = SHRINE_DATA[name];
         // All four placement maps (findCollectible) — a shrine in the house interior counted as never placed.
-        const st = _shrineStatus(name, { [name]: findCollectible(farm, name) }, {}, sh.duration_d);
+        let st = _shrineStatus(name, { [name]: findCollectible(farm, name) }, {}, sh.duration_d);
+        if (st.kind !== "active" && _goldenShrineCovers(farm, name)) st = { kind: "active", hoursLeft: 24 * 365 }; // as long as it stays placed
         out.push({
           name, kind: st.kind, hoursLeft: st.hoursLeft != null ? st.hoursLeft : null,
           durationDays: sh.duration_d, catId: sh.catId, alsoCats: sh.alsoCats || [],
@@ -622,35 +623,23 @@ import { SEED_COSTS, FLOWER_SEED_COIN_COSTS, TOOL_COSTS } from "../data/economy.
     }
 
     /*
-     * Weather protections, and whether they are still protecting anything.
+     * Weather items, and whether they still protect anything (types/weatherItems.ts; the seven
+     * replaced the old Weather Shop's four on 2026-12-07). One covers a single event: the first one
+     * of its kind it stood through, even partly (lib/weatherItemCover.ts findUsedEvent). The server
+     * stamps `usedUntil`; between saves the same answer comes from the farm's own forecast. A used
+     * one STAYS placed looking the same, which is the whole reason to report it.
      *
-     * These are NOT on a timer. The game consumes one when its event fires and stamps the
-     * instance `used: true` (lib/weatherProtectionCollectibles.ts markWeatherCollectibleUsed;
-     * renewWeatherCollectible.ts renews only `if (collectibleToRenew.used)` and clears the flag).
-     * So a spent pinwheel sits on the farm looking exactly like a working one, and the next
-     * tornado costs you the crops it would have saved. That is the whole reason to report it.
-     *
-     * WHERE they live moved, and this read the old place. The game keeps placed collectibles in
-     * four separate maps and getCollectiblesAcrossLocations covers all of them: the farm, the
-     * legacy `home`, and the house interior's two floors. On a current save `home.collectibles`
-     * is EMPTY — the house layout change moved everything to `interior.ground.collectibles` — so
-     * a farm with all four items placed reported all four MISSING. That is what the owner saw.
-     *
-     * WHEN one counts is also not merely "an entry exists". markWeatherCollectibleUsed protects
-     * only instances with `coordinates` (no coordinates = sitting in the chest, not placed) and
-     * with `readyAt <= now` (still being built protects nothing).
+     * Placed means it has `coordinates` (else it is in the chest), in any of the game's four maps.
      */
     const WEATHER_PROTECTION = {
-      // ingredients/coins: types/calendar.ts WEATHER_SHOP_ITEM_COSTS. Renewal charges the base
-      // shop price scaled by island, with craft-time discounts deliberately not applied
-      // (renewWeatherCollectible.ts, same rule as renewPetShrine).
-      "Tornado Pinwheel":     { prevents: "tornado",       coins: 100, ingredients: { Wood: 30, Leather: 5 } },
-      "Mangrove":             { prevents: "tsunami",       coins: 100, ingredients: { Wood: 30, Leather: 5 } },
-      "Thermal Stone":        { prevents: "great freeze",  coins: 100, ingredients: { Stone: 5, Wool: 5 } },
-      "Protective Pesticide": { prevents: "insect plague", coins: 100, ingredients: { Wood: 30, Feather: 30 } },
+      "Sandbag":                { event: "flood", prevents: "flood", what: "half speed of nodes and honey", ingredients: { Sand: 10, Leather: 2 } },
+      "Balk":                   { event: "tornado", prevents: "tornado", what: "30% of buildings stop", ingredients: { Wood: 10, Leather: 2 } },
+      "Pest Smoker":            { event: "insectPlague", prevents: "insect plague", what: "half the crops", ingredients: { Wood: 30, Feather: 30 }, choice: "8 Green, 6 Blue, 4 Pink or 2 Amber Beetles" },
+      "Thaw Stone":             { event: "greatFreeze", prevents: "great freeze", what: "30% of plots locked", ingredients: { "Pig Bristles": 15, Stone: 5, "Merino Wool": 10 } },
+      "Merino Wool Insulation": { event: "heavyRains", prevents: "heavy rains", what: "−0.2 crops become +0.2", ingredients: { "Pig Bristles": 15, "Merino Wool": 10 } },
+      "Shade Cloth":            { event: "sunshower", prevents: "sun shower", what: "crops 3× instead of 2× faster", ingredients: { "Pig Bristles": 8, "Merino Wool": 10 } },
+      "Wildflower Lure":        { event: "beeMigration", prevents: "bee migration", what: "more honey", ingredients: { Honey: 2, "Green Beetle": 2 }, choice: "1 flower (a rarer one gives more)" },
     };
-    // getWeatherShop's getMultiplier — everything before desert is at base price.
-    const WEATHER_SHOP_ISLAND_MULT = { volcano: 2.5, desert: 2 };
     /** Every instance of a collectible, across all four maps the game places things in. */
     function weatherPlacedInstances(farm, name) {
       if (!farm) return [];
@@ -668,24 +657,30 @@ import { SEED_COSTS, FLOWER_SEED_COIN_COSTS, TOOL_COSTS } from "../data/economy.
     function weatherProtection(farm, nowMs) {
       if (!farm) return [];
       const now = nowMs || Date.now();
-      const mult = WEATHER_SHOP_ISLAND_MULT[(farm.island && farm.island.type) || ""] || 1;
       const inv = farm.inventory || {};
+      const forecast = (farm.weather && farm.weather.forecast) || [];
       const out = [];
       for (const name in WEATHER_PROTECTION) {
         const def = WEATHER_PROTECTION[name];
-        const all = weatherPlacedInstances(farm, name);
-        // Placed means it has coordinates. An instance without them is in the chest.
-        const placedList = all.filter((i) => i.coordinates);
-        const spent = placedList.filter((i) => i.used === true).length;
-        const pending = placedList.filter((i) => i.used !== true && (i.readyAt || 0) > now).length;
-        const active = placedList.length - spent - pending;
-        const renew = { coins: def.coins * mult, ingredients: {}, islandMult: mult };
-        for (const k in def.ingredients) renew.ingredients[k] = def.ingredients[k] * mult;
+        const events = forecast.filter((e) => e && e.name === def.event);
+        // The end of the event this copy went on; it covers until then and is spent after.
+        const usedUntil = (i) => {
+          if (i.usedUntil !== undefined) return i.usedUntil;
+          const from = Math.max(i.placedAt || 0, i.weatherCheckedUntil || 0);
+          const e = events.find((x) => x.startAt <= now && from < x.endAt);
+          return e ? e.endAt : undefined;
+        };
+        const placedList = weatherPlacedInstances(farm, name).filter((i) => i.coordinates);
+        const spent = placedList.filter((i) => { const u = usedUntil(i); return u !== undefined && u <= now; }).length;
+        const active = placedList.length - spent;
+        const next = events.filter((e) => e.endAt > now).sort((a, b) => a.startAt - b.startAt)[0];
         out.push({
-          name, prevents: def.prevents,
+          name, prevents: def.prevents, what: def.what,
           held: parseFloat(inv[name]) || 0,
           // `owned` is the PLACED count, which is what the coverage note divides by.
-          owned: placedList.length, placed: placedList.length, spent, pending, active, renew,
+          owned: placedList.length, placed: placedList.length, spent, active,
+          renew: { coins: 0, ingredients: { ...def.ingredients }, choice: def.choice || null },
+          nextEventAt: next ? next.startAt : null,
           /*
            * none    — nothing placed, so nothing protects you (held says whether you own one)
            * spent   — placed but every instance is used up: looks fine, protects nothing
@@ -703,7 +698,11 @@ import { SEED_COSTS, FLOWER_SEED_COIN_COSTS, TOOL_COSTS } from "../data/economy.
     function _shrineActiveNow(farm, name) {
       const sh = SHRINE_DATA[name];
       if (!sh || !farm) return false;
-      return _shrineStatus(name, { [name]: findCollectible(farm, name) }, {}, sh.duration_d).kind === "active";
+      return _goldenShrineCovers(farm, name) || _shrineStatus(name, { [name]: findCollectible(farm, name) }, {}, sh.duration_d).kind === "active";
+    }
+    // A placed Golden Shrine stands in for every animal shrine but these two (collectibleBuilt.ts GOLDEN_SHRINE_BUFFS).
+    function _goldenShrineCovers(farm, name) {
+      return name !== "Legendary Shrine" && name !== "Trading Shrine" && findCollectible(farm, "Golden Shrine").some((i) => i.coordinates && i.placedAt != null);
     }
     // Deviation (see header): `farm` param replaces the page's powerState.farm global.
     function activeShrineEffects(farm, catId) {
@@ -715,8 +714,10 @@ import { SEED_COSTS, FLOWER_SEED_COIN_COSTS, TOOL_COSTS } from "../data/economy.
         const cats = [sh.catId].concat(sh.alsoCats || []);
         if ((sh.effectKind === "speed" || sh.effectKind === "speed_and_yield") && cats.indexOf(catId) >= 0)
           out.push({ cat: catId, type: "speed_mult", value: sh.speed, shrine: name });
+        if (sh.feed && cats.indexOf(catId) >= 0)
+          out.push({ cat: catId, type: "feed_reduction", value: -sh.feed, shrine: name });               // Collie / Bantam: feed ×0.95
         if (sh.effectKind === "speed_and_yield" && catId === "flowers" && sh.chance)
-          out.push({ cat: catId, type: "yield_flat", value: sh.chance, shrine: name });                 // Moth: 25% chance +1 flower = +0.25 EV
+          out.push({ cat: catId, type: "yield_flat", value: sh.chance, shrine: name });                 // Moth: 20% chance +1 flower
         if (sh.effectKind === "speed_and_yield" && catId === "oil" && sh.oil3rdDrillBonus)
           out.push({ cat: catId, type: "yield_flat", value: sh.oil3rdDrillBonus / 3, shrine: name });    // Stag: +15 oil every 3rd drill = +5/drill
         if (sh.effectKind === "yield_flat" && cats.indexOf(catId) >= 0)
@@ -802,7 +803,7 @@ export {
   FEED_RECIPES, FEED_QTY, FEED_XP_TABLE, SICKNESS_RATE_BY_LEVEL,
   BARN_DELIGHT_RECIPE, BARN_DELIGHT_RECIPE_ALT, SICKNESS_PREVENTION,
   SHRINE_DATA, LAVA_PIT_REQUIREMENTS, GREENHOUSE_OIL_COSTS,
-  getAnimalDropsPerCycle, getAnimalLevelDistribution, toMs, unitToSfl, shrineStatuses, weatherProtection, weatherPlacedInstances, WEATHER_PROTECTION, WEATHER_SHOP_ISLAND_MULT,
+  getAnimalDropsPerCycle, getAnimalLevelDistribution, toMs, unitToSfl, shrineStatuses, weatherProtection, weatherPlacedInstances, WEATHER_PROTECTION,
   calcSeedCostPerDay, calcAnimalFeedCost, calcSicknessCost, calcLavaPitCostPerDay,
   getAnimalCatSfl, getPriceProduct, _shrineStatus, _shrineActiveNow, activeShrineEffects,
 };

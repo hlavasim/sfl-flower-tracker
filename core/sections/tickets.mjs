@@ -23,8 +23,8 @@ import { SIDE_MODELS, sideValue, PIG_LEVELS, SLOP_XP, SLOP_CROPS } from "../engi
 
 const DAY = 86400000;
 const WEEKLY_BOUNTY_BONUS = 100;
-// Chapter track (tracks.ts): 13 × 10 tickets on the free track, 16 × 10 more with VIP.
-const TRACK_TICKETS = { free: 130, vip: 160 };
+// Chapter track (tracks.ts, Cave Dwellers): 180 tickets on the free track, 180 more with VIP.
+const TRACK_TICKETS = { free: 180, vip: 180 };
 /*
  * The ticket auction is NOT at the chapter's end: Salt Awakening's ticket rounds ran 5-10 July
  * (tasks from 11 May), Ascension Age's auction week is 2026-10-05 (NO_BONUS_BOUNTIES_WEEK,
@@ -691,12 +691,12 @@ function shopItemValues(farm, prices, opts) {
       basis: Object.keys(catNet).length ? `net ${cats.join("+")} ${net.toFixed(1)}/day, planting/mining the whole window` : "no POWER calculation" };
   };
   const items = [
-    hourglass("Harvest Hourglass", 6, 0.75, ["crops", "greenhouse"], "crops and greenhouse grow 25 % faster"),
-    hourglass("Timber Hourglass", 4, 0.75, ["trees"], "trees 25 % faster"),
-    hourglass("Ore Hourglass", 3, 0.5, ["stone", "iron", "gold"], "stone, iron, gold 2× faster"),
-    hourglass("Orchard Hourglass", 6, 0.75, ["fruits"], "fruits 25 % faster"),
-    hourglass("Blossom Hourglass", 4, 0.75, ["flowers"], "flowers 25 % faster"),
-    { name: "Gourmet Hourglass", kind: "consumable", what: "cooking 2× faster, 4 h", tickets: 100, perUse: null, basis: "the tracker does not value cooking" },
+    hourglass("Harvest Hourglass", 9, 1 / 1.35, ["crops", "greenhouse"], "crops and greenhouse grow 1.35× faster"),
+    hourglass("Timber Hourglass", 4, 1 / 1.35, ["trees"], "trees 1.35× faster"),
+    hourglass("Ore Hourglass", 5, 0.5, ["stone", "iron", "gold"], "stone, iron, gold 2× faster"),
+    hourglass("Orchard Hourglass", 8, 1 / 1.35, ["fruits"], "fruits 1.35× faster"),
+    hourglass("Blossom Hourglass", 12, 1 / 1.35, ["flowers"], "flowers 1.35× faster"),
+    { name: "Gourmet Hourglass", kind: "consumable", what: "cooking 2× faster, 6 h", tickets: 100, perUse: null, basis: "the tracker does not value cooking" },
     { name: "Fisher's Hourglass", kind: "consumable", what: "50 % chance of +1 fish, 4 h", tickets: 200, perUse: null, basis: "the tracker does not value fishing" },
     // Cave Dwellers megastore (megastore.ts)
     { name: "Duende Hat", kind: "wearable", what: "plot crops and fruits grow 10 % faster", tickets: 9000,

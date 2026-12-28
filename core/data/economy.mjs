@@ -59,25 +59,25 @@ export const TOOL_COSTS = {
 
 export const FLOWER_SEED_COIN_COSTS = {
   "Sunpetal Seed": 16, "Bloom Seed": 32, "Lily Seed": 48,
-  "Celestine Seed": 720, "Clover Seed": 96, "Edelweiss Seed": 96,
+  "Celestine Seed": 300, "Lunara Seed": 750, "Duskberry Seed": 1250, "Clover Seed": 96, "Edelweiss Seed": 96,
   "Lavender Seed": 96, "Gladiolus Seed": 96,
 };
 
 // ── Fish/food XP values (for XP-based pricing) ──
 export const ITEM_XP_VALUES = {
-  // Fish (base XP from sfl.world/info/fish-xp)
-  "Anchovy": 60, "Butterflyfish": 70, "Blowfish": 80, "Clownfish": 90,
-  "Sea Bass": 100, "Sea Horse": 110, "Horse Mackerel": 120, "Halibut": 100,
-  "Squid": 130, "Porgy": 100, "Muskellunge": 100,
-  "Red Snapper": 140, "Moray Eel": 150, "Olive Flounder": 160,
-  "Napoleanfish": 170, "Surgeonfish": 180, "Angelfish": 100,
-  "Zebra Turkeyfish": 190, "Ray": 200, "Hammerhead Shark": 210,
-  "Barred Knifejaw": 220, "Walleye": 100, "Rock Blackfish": 100,
-  "Tilapia": 100, "Tuna": 230, "Mahi Mahi": 240, "Blue Marlin": 250,
-  "Oarfish": 300, "Football Fish": 350, "Sunfish": 400,
-  "Coelacanth": 700, "Parrotfish": 100, "Whale Shark": 750,
-  "Saw Shark": 800, "White Shark": 1000, "Cobia": 100,
-  "Trout": 100, "Weakfish": 100,
+  // Fish (base XP from types/consumables.ts, the same as FISH_BASE_XP)
+  "Anchovy": 80, "Butterflyfish": 110, "Blowfish": 170, "Clownfish": 210,
+  "Sea Bass": 140, "Sea Horse": 240, "Horse Mackerel": 250, "Halibut": 220,
+  "Squid": 250, "Porgy": 250, "Muskellunge": 250,
+  "Red Snapper": 100, "Moray Eel": 220, "Olive Flounder": 180,
+  "Napoleanfish": 180, "Surgeonfish": 210, "Angelfish": 250,
+  "Zebra Turkeyfish": 220, "Ray": 430, "Hammerhead Shark": 750,
+  "Barred Knifejaw": 580, "Walleye": 210, "Rock Blackfish": 320,
+  "Tilapia": 190, "Tuna": 200, "Mahi Mahi": 200, "Blue Marlin": 200,
+  "Oarfish": 220, "Football Fish": 200, "Sunfish": 200,
+  "Coelacanth": 410, "Parrotfish": 440, "Whale Shark": 1370,
+  "Saw Shark": 1920, "White Shark": 2000, "Cobia": 310,
+  "Trout": 330, "Weakfish": 210,
   // Cakes/foods not in COOKING_RECIPES_DATA
   "Pirate Cake": 3000,
 };

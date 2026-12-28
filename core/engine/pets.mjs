@@ -9,6 +9,7 @@
       "Twizzle":"Owl","Flicker":"Owl","Pippin":"Owl",
       "Burro":"Horse","Pinto":"Horse","Roan":"Horse","Stallion":"Horse",
       "Mudhorn":"Bull","Bison":"Bull","Oxen":"Bull",
+      "Ramsey":"Ram",
       "Nibbles":"Hamster","Peanuts":"Hamster",
       "Waddles":"Penguin","Pip":"Penguin","Skipper":"Penguin",
     };
@@ -29,7 +30,7 @@
 
 export { PET_NAME_SPECIES, petCumulativeXp, petXpForLevel, petLevel };
 
-import { PET_FETCH_DATA, PET_REQUESTS, PET_REQUEST_XP } from "../data/pets.mjs";
+import { PET_FETCH_DATA, PET_REQUESTS, PET_FOOD_XP } from "../data/pets.mjs";
 
     // ── Feeding: ports of feedPet.ts (getPetFoodRequests / getPetEnergy /
     // getPetExperience) so the feeding table matches the game rather than the
@@ -122,7 +123,7 @@ import { PET_FETCH_DATA, PET_REQUESTS, PET_REQUEST_XP } from "../data/pets.mjs";
       const fed = new Set(pet.foodFed || []);
       const rows = foods.map((food) => {
         const difficulty = petFoodDifficulty(food);
-        const base = PET_REQUEST_XP[difficulty] || 0;
+        const base = PET_FOOD_XP[food] || 0;
         const energy = petFeedEnergy(base, { level: pet.level, isNft: pet.isNft, aura: pet.aura, walrusOnesie: boosts.walrusOnesie });
         const xp = petFeedXp(base, difficulty, {
           level: pet.level, isNft: pet.isNft, bib: pet.bib,

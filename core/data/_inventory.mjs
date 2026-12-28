@@ -178,14 +178,6 @@ export const TABLE_INVENTORY = [
     "lines": 5
   },
   {
-    "name": "DASH_WEATHER_ITEMS",
-    "lines": 7
-  },
-  {
-    "name": "DASH_WEATHER_PREVENTS",
-    "lines": 6
-  },
-  {
     "name": "DEFAULT_FLOWER_POINTS",
     "lines": 13
   },

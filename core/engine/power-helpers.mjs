@@ -145,14 +145,14 @@ import { detectCookingBoosts, computeFoodXP } from "./cooking.mjs";
       "Sunflower Seed": 800, "Potato Seed": 400, "Rhubarb Seed": 400,
       "Pumpkin Seed": 300, "Zucchini Seed": 400,
       "Carrot Seed": 200, "Yam Seed": 180, "Cabbage Seed": 180,
-      "Broccoli Seed": 180, "Soybean Seed": 200, "Beetroot Seed": 120,
-      "Pepper Seed": 150, "Cauliflower Seed": 100, "Parsnip Seed": 80,
-      "Eggplant Seed": 100, "Corn Seed": 100, "Onion Seed": 80,
-      "Radish Seed": 60, "Wheat Seed": 80, "Turnip Seed": 80,
+      "Broccoli Seed": 180, "Soybean Seed": 180, "Beetroot Seed": 160,
+      "Pepper Seed": 160, "Cauliflower Seed": 160, "Parsnip Seed": 120,
+      "Eggplant Seed": 100, "Corn Seed": 100, "Onion Seed": 100,
+      "Radish Seed": 80, "Wheat Seed": 80, "Turnip Seed": 80,
       "Kale Seed": 60, "Artichoke Seed": 60, "Barley Seed": 60,
       // Fruits
-      "Tomato Seed": 40, "Blueberry Seed": 20, "Orange Seed": 15,
-      "Apple Seed": 15, "Banana Seed": 15, "Lemon Seed": 20,
+      "Tomato Seed": 20, "Blueberry Seed": 20, "Orange Seed": 20,
+      "Apple Seed": 20, "Banana Seed": 20, "Lemon Seed": 20,
       // Greenhouse
       "Grape Seed": 10, "Rice Seed": 10, "Olive Seed": 10,
       // Tools
@@ -176,15 +176,15 @@ import { detectCookingBoosts, computeFoodXP } from "./cooking.mjs";
       "Crops":          { 2: 3, 3: 7 },
       "Trees":          { 2: 2, 3: 5 },
       "Fishing":        { 2: 2, 3: 5 },
-      "Mining":         { 2: 3, 3: 7 },
+      "Mining":         { 2: 3, 3: 6 },
       "Cooking":        { 2: 2, 3: 5 },
       "Compost":        { 2: 3, 3: 7 },
-      "Fruit Patch":    { 2: 2, 3: 5 },
+      "Fruit Patch":    { 2: 3, 3: 6 },
       "Animals":        { 2: 4, 3: 8 },
       "Bees & Flowers": { 2: 2, 3: 5 },
       "Greenhouse":     { 2: 2, 3: 5 },
-      "Machinery":      { 2: 2, 3: 5 },
-      "Aging":          { 2: 3, 3: 7 },
+      "Machinery":      { 2: 3, 3: 6 },
+      "Aging":          { 2: 3, 3: 6 },
       "Cave":           { 2: 3, 3: 6 },
     };
 
@@ -254,7 +254,7 @@ import { detectCookingBoosts, computeFoodXP } from "./cooking.mjs";
       "Fishy Fortune":      { tree: "Fishing", points: 2, tier: 2, buff: "+100% coins from Corale deliveries", debuff: null },
       "Fishy Gamble":       { tree: "Fishing", points: 2, tier: 2, buff: "20% chance +1 expert fish", debuff: null },
       "Frenzied Fish":      { tree: "Fishing", points: 3, tier: 3, buff: "Fish frenzy: +1 fish, 50% chance +1", debuff: null },
-      "More With Less":     { tree: "Fishing", points: 3, tier: 3, buff: "+10 daily fishing limit", debuff: "-1 worm from composters" },
+      "More With Less":     { tree: "Fishing", points: 3, tier: 3, buff: "+10 daily fishing limit", debuff: null },
       "Fishy Feast":        { tree: "Fishing", points: 3, tier: 3, buff: "+20% Fish XP", debuff: null },
       // ── Animals ──
       "Efficient Feeding":  { tree: "Animals", points: 1, tier: 1, buff: "-5% feed for all animals", debuff: null },
@@ -342,7 +342,7 @@ import { detectCookingBoosts, computeFoodXP } from "./cooking.mjs";
       "Swift Decomposer":   { tree: "Compost", points: 2, tier: 2, buff: "-10% compost time", debuff: null },
       "Composting Bonanza":  { tree: "Compost", points: 2, tier: 2, buff: "+1h compost speed when boosting", debuff: "2x resources to boost" },
       "Root Rocket":        { tree: "Compost", points: 2, tier: 2, buff: "Rapid Root on all plots", debuff: null, power: true },
-      "Composting Overhaul":{ tree: "Compost", points: 3, tier: 3, buff: "+2 Worms", debuff: "-5 fertilisers" },
+      "Composting Overhaul":{ tree: "Compost", points: 3, tier: 3, buff: "+2 Worms", debuff: null },
       "Composting Revamp":  { tree: "Compost", points: 3, tier: 3, buff: "+5 fertilisers", debuff: "-2 Worms" },
       // -- Aging (Salt) -- from sunflower-land bumpkinSkills.ts (tree "Aging"). Wide/Cheap Rakes buffs verified
       // from the live farm; others are concise (exact strings live behind i18n keys; salt income is minor).
@@ -350,7 +350,7 @@ import { detectCookingBoosts, computeFoodXP } from "./cooking.mjs";
       "Cheap Rakes":        { tree: "Aging", points: 1, tier: 1, buff: "-20% Salt Rake cost", debuff: null },
       "Salty Seas":         { tree: "Aging", points: 1, tier: 1, buff: "Faster Salt recovery", debuff: null },
       "Speedy Aging":       { tree: "Aging", points: 1, tier: 1, buff: "Faster aging in the Aging Shed", debuff: null },
-      "Bacalhau":           { tree: "Aging", points: 1, tier: 1, buff: "Unlocks the Bacalhau dish", debuff: null },
+      "Bacalhau":           { tree: "Aging", points: 1, tier: 1, buff: "+1 Bait from fermentation rack", debuff: null },
       "Fish Smoking":       { tree: "Aging", points: 2, tier: 2, buff: "Smoke fish for a preservation bonus", debuff: null },
       "Refiner":            { tree: "Aging", points: 2, tier: 2, buff: "Salt refining bonus", debuff: null },
       "Sea Blessed":        { tree: "Aging", points: 2, tier: 2, buff: "Bonus Salt", debuff: null },
@@ -911,9 +911,9 @@ import { detectCookingBoosts, computeFoodXP } from "./cooking.mjs";
       let base = BASE_STOCK[seedOrTool] || 0;
       if (base === 0) return 0;
       // Warehouse: +20% seeds
-      if (seedOrTool.includes("Seed") && stockMods.hasWarehouse) base = Math.floor(base * 1.2);
+      if (seedOrTool.includes("Seed") && stockMods.hasWarehouse) base = Math.ceil(+(base * 1.2).toFixed(6));
       // Toolshed: +50% tools
-      if (TOOL_COSTS[seedOrTool] && stockMods.hasToolshed) base = Math.floor(base * 1.5);
+      if (TOOL_COSTS[seedOrTool] && stockMods.hasToolshed) base = Math.ceil(base * 1.5);
       // Skill bonuses
       for (const [table, r] of [[MORE_AXES, stockMods.moreAxes], [MORE_PICKS, stockMods.morePicks]])
         if (r && table[seedOrTool]) base += table[seedOrTool][Math.min(Number(r) || 1, 3) - 1];

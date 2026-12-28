@@ -42,10 +42,30 @@ export const PET_REQUESTS = {
     "Cabbage Cake", "Wheat Cake", "Cauliflower Cake", "Radish Cake", "Beetroot Cake",
     "Parsnip Cake", "Eggplant Cake", "Honey Cake", "Lemon Cheesecake", "Blue Cheese",
     "Honey Cheddar", "Banana Blast", "Grape Juice", "Slow Juice", "The Lot",
+    "Ember-Roasted Truffle Potatoes", "Truffle Cake", "Creamy Truffle Risotto",
   ],
 };
 
-// Base XP per fulfilled request (game: PET_REQUEST_XP). feedPet.ts passes this same
-// number in as basePetEnergy, so base energy == base XP — energy is a property of the
-// request's difficulty, never of the dish.
+// Base XP of each request food (types/pets.ts, :533). feedPet.ts passes the same number in as
+// basePetEnergy, so base energy == base XP.
+export const PET_FOOD_XP = {
+  "Mashed Potato": 10, "Rhubarb Tart": 10, "Pumpkin Soup": 10, "Reindeer Carrot": 15, "Bumpkin Broth": 20,
+  "Popcorn": 30, "Sunflower Crunch": 15, "Roast Veggies": 25, "Club Sandwich": 25, "Fruit Salad": 30,
+  "Cheese": 10, "Quick Juice": 20, "Carrot Juice": 30, "Purple Smoothie": 30, "Apple Juice": 95,
+  "Apple Pie": 110, "Blueberry Jam": 95, "Boiled Eggs": 50, "Bumpkin Detox": 130, "Bumpkin Salad": 70,
+  "Bumpkin ganoush": 135, "Cabbers n Mash": 65, "Carrot Cake": 115, "Cauliflower Burger": 65,
+  "Cornbread": 105, "Fancy Fries": 130, "Fermented Carrots": 65, "Fried Tofu": 85, "Goblin's Treat": 95,
+  "Kale Stew": 85, "Orange Cake": 115, "Orange Juice": 80, "Pancakes": 135, "Potato Cake": 105,
+  "Power Smoothie": 115, "Pumpkin Cake": 105, "Sauerkraut": 95, "Sour Shake": 130, "Sunflower Cake": 95,
+  "Tofu Scramble": 130, "Antipasto": 275, "Banana Blast": 175, "Beetroot Cake": 175, "Blue Cheese": 385,
+  "Bumpkin Roast": 250, "Cabbage Cake": 150, "Caprese Salad": 385, "Cauliflower Cake": 170,
+  "Creamy Truffle Risotto": 515, "Eggplant Cake": 185, "Ember-Roasted Truffle Potatoes": 160,
+  "Goblin Brunch": 250, "Grape Juice": 285, "Honey Cake": 315, "Honey Cheddar": 515, "Kale Omelette": 175,
+  "Lemon Cheesecake": 515, "Parsnip Cake": 180, "Pizza Margherita": 515, "Radish Cake": 175,
+  "Rice Bun": 255, "Slow Juice": 430, "Spaghetti al Limone": 515, "Steamed Red Rice": 275, "The Lot": 195,
+  "Truffle Cake": 515, "Wheat Cake": 165,
+};
+
+// The average of each difficulty's pool — for the "what a day brings" estimates, where the
+// actual request is not known.
 export const PET_REQUEST_XP = { easy: 20, medium: 100, hard: 300 };

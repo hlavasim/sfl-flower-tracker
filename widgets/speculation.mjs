@@ -34,7 +34,7 @@ export const resourceTax = (farm, now) => { const f = feeInfo(farm, now); return
 const SHRINE_RECIPE = { Acorn: 15, Moonfur: 5, Obsidian: 3 };
 // Acorn does not trade: a pet fetches it for 100 energy where these tradable pet resources take 200
 // (sunflower-land PET_RESOURCES), so one Acorn is worth half of one of them — their median price.
-const PET_200 = ["Ruffroot", "Chewed Bone", "Heart leaf", "Frost Pebble", "Wild Grass", "Ribbon", "Dewberry"];
+const PET_200 = ["Ruffroot", "Chewed Bone", "Heart Leaf", "Frost Pebble", "Wild Grass", "Ribbon", "Dewberry"];
 export function shrinePayoff(p2p) {
   const priceOf = (item) => { const r = (p2p || []).find((x) => x.item_name === item); return r && Number(r.price) > 0 ? Number(r.price) : null; };
   const pet = PET_200.map(priceOf).filter((v) => v != null).sort((a, b) => a - b);

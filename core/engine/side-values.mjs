@@ -769,7 +769,7 @@ const NO_VALUE = [
   [["Oaken", "Squirrel Onesie", "Mushroom House", "Mushroom Hat"], "acorns / wild mushrooms — the tracker does not measure collecting them"],
   [["Turd Topper", "Soil Krabby", "Knowledge Crab", "Feathery Business", "Composting Bonanza", "Composting Revamp", "Composting Overhaul"],
     "compost — only some compost skills have a daily value (the rest depend on how often you boost)"],
-  [["Kale Mix", "Alternate Medicine", "Barn Blueprint", "Oil Rig"], "changes a recipe or the animal capacity — not valued yet"],
+  [["Kale Mix", "Alternate Medicine", "Oil Rig"], "changes a recipe — not valued yet"],
   [["Straw House"], "compost — only some compost skills have a daily value (the rest depend on how often you boost)"],
   [["Tool Hoarder"], "only a bigger shovel and drill stock — does not change the yield, saves restocks"],
   [["Cyclops Bloom", "Pot of Luck"], "a faster Fish Market / desert treasures — the tracker does not value these activities yet"],

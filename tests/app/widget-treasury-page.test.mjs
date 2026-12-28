@@ -29,10 +29,10 @@ test("registered on the treasury page; all read the treasury resource", () => {
 
 test("farm value: the page's formats, the rate line and the page's warnings", () => {
   const { html } = treasuryValue.view({ treasury: T }, ctx);
-  assert.match(html, /6644\.0 <img/);             // formatSFL(6643.98) like the old header
+  assert.match(html, /6657\.0 <img/);             // formatSFL(6656.98) like the old header
   assert.match(html, /\$0\.00 · 0\.00000000 BTC/);  // no SFL/USD rate in the fixture
   assert.match(html, /1 BTC = \$97,000\.00/);
-  assert.match(html, /conic-gradient\(#2ECC71 0% 26\.47%/);
+  assert.match(html, /conic-gradient\(#2ECC71 0% 26\.42%/);
   const warned = treasuryValue.view({ treasury: { ...T, warnings: ["BTC/USD unavailable — no BTC figures"] } }, ctx).html;
   assert.match(warned, /Incomplete valuation: BTC\/USD unavailable/);
 });
@@ -44,7 +44,7 @@ test("categories: page order, value, share bar in the category colour, top items
   assert.deepStrictEqual(keys(html), ["resources", "treasures", "collectibles", "produced", "wearables", "liquid"]);
   const res = out.rows.find((r) => r.key === "resources");
   assert.strictEqual(res.total, value.totals.resources);
-  assert.strictEqual(res.pct.toFixed(1), "26.5");
+  assert.strictEqual(res.pct.toFixed(1), "26.4");
   assert.match(html, /background:#2ECC71/);
   assert.match(html, /<img data-i="Obsidian">Obsidian <span class="v-treasury-num">1286\.4<\/span>/);
   assert.match(html, /balance 510\.4 · .*coins 284,549 \(≈ 268\.2\)/);
