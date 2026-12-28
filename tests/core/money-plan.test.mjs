@@ -35,20 +35,25 @@ test("planByWealth: half the income taken out = twice the wait", () => {
   assert.ok(Math.abs(at(0.5) - 20) < 1e-6);
 });
 
-test("projectPlan: the share until the list is bought, then everything", () => {
+test("projectPlan: only the share is ever taken out; once the list is bought the rest is left over", () => {
   const p = projectPlan({ startIncome: 100, share: 0.5, steps: [{ atDay: 10, rateAfter: 120 }, { atDay: 20, rateAfter: 200 }] });
   assert.equal(p.takenBy(10), 500);
   assert.equal(p.takenBy(20), 500 + 600);
-  assert.equal(p.takenBy(30), 1100 + 2000);
+  assert.equal(p.takenBy(30), 1100 + 1000);
+  assert.equal(p.spareBy(20), 0);
+  assert.equal(p.spareBy(30), 1000);
   assert.equal(p.rateAt(15), 120);
-  assert.equal(p.dayOf(1100 + 400), 22);
+  assert.equal(p.dayOf(1100 + 400), 24);
+  assert.equal(p.dayOf(1100 + 400, true), 22, "with the left-over money too");
   assert.equal(p.doneDay, 20);
   assert.equal(projectPlan({ startIncome: 0, share: 0.5, steps: [] }).dayOf(1), null, "no income never earns it back");
 });
 
-test("projectPlan: money the next step does not need is taken out while waiting", () => {
+test("projectPlan: money the next step does not need is left over, so the share alone moves the date", () => {
   const p = projectPlan({ startIncome: 100, share: 0.5, steps: [{ atDay: 10, rateAfter: 100, swept: 300 }] });
-  assert.equal(p.takenBy(10), 800);
+  assert.deepEqual([p.takenBy(10), p.spareBy(10)], [500, 300]);
+  const day = (share) => projectPlan({ startIncome: 100, share, steps: [{ atDay: 10, rateAfter: 100, swept: 300 }] }).dayOf(10000);
+  assert.deepEqual([day(1), day(0.5), day(0)], [100, 200, null]);
 });
 
 test("the lava pits' bill follows how often they are lit", () => {

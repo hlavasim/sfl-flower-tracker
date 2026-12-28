@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert";
-import { createHost } from "../../app/widget-host.mjs";
+import { flowerIcons, createHost } from "../../app/widget-host.mjs";
 import { PANELS_KEY, parsePanels } from "../../app/panel-settings.mjs";
 import { WIDGETS } from "../../widgets/registry.mjs";
 
@@ -162,4 +162,13 @@ test("the data asked for follows the panel's options; a saved value of a dropped
   h.handle("page:t", "opt:cat", "b");
   assert.strictEqual(h.needsOf("t", 7, h.pageOpts("t"))[0].q.cat, "b");
   assert.strictEqual(h.needsOf("t", 7, h.pageOpts("t", "", { cat: "a" }))[0].q.cat, "a");
+});
+
+test("🌸 behind an amount is drawn as the FLOWER token, a label, an attribute and an option keep it", () => {
+  const f = (s) => flowerIcons(s, "[T]");
+  assert.equal(f("<b>1.5</b> 🌸/day"), "<b>1.5</b> [T]/day");
+  assert.equal(f("12k 🌸 · 5 sats/🌸"), "12k [T] · 5 sats/[T]");
+  assert.equal(f("<td>5</td><td>🌸 Flowers</td>"), "<td>5</td><td>🌸 Flowers</td>");
+  assert.equal(f('<i title="a > 5 🌸">x</i><option>5 🌸</option><p>5 🌸</p>'), '<i title="a > 5 🌸">x</i><option>5 🌸</option><p>5 [T]</p>');
+  assert.equal(flowerIcons("5 🌸", ""), "5 🌸");
 });

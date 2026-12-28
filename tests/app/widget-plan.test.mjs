@@ -85,7 +85,7 @@ test("small helpers", () => {
   assert.deepEqual([300, 900, 1500, 1826, null].map((d) => payTone(d)), ["ok", "mid", "slow", "bad", "bad"]);
   assert.deepEqual([20, 300, 2920, null].map(fmtPay), ["20 days", "10 months", "8.0 years", "never"]);
   assert.equal(groupRows(plan.plan)[1].lastPay, 900);
-  assert.match(homeMoney.view({ plan }, {}).html, /50\.0\/day[\s\S]*Idol/);
+  assert.match(homeMoney.view({ plan }, {}).html, /50\.0 🌸\/day[\s\S]*Idol/);
   for (const w of [planMoney, planCards, planTable, planSkills, homeMoney]) assert.ok(w.view({}, {}).empty);
 });
 
@@ -156,4 +156,14 @@ test("a picked resource filters the skills too: to take and owned, other resourc
   assert.ok(iron.indexOf("Ferrous Favor") > 0 && iron.indexOf("Ferrous Favor") < iron.indexOf("What I have") && iron.indexOf("What I have") < iron.indexOf("Iron Hustle"));
   assert.doesNotMatch(iron, /Gold Rush|Midas/);
   assert.match(planSkills.view({ plan: p }, { cat: "oil" }).empty, /No skill changes oil/);
+});
+
+test("the BTC date follows the share; the left-over money has its own date; amounts carry the token", () => {
+  const at = (share) => planMoney.view({ plan: { ...plan, share } }, { now: Date.parse("2027-01-01T00:00:00Z"), btc: () => ({ btc: 0.5, flower: 80000 }), icon: (n) => `[${n}]` }).html;
+  const date = (h) => /<b>([^<]*)<\/b><span>BTC investment back/.exec(h)[1];
+  assert.equal(date(at(0)), "never");
+  assert.notEqual(date(at(0.5)), date(at(1)));
+  assert.match(at(0.5), /if you also take out what there is nothing to buy with/);
+  assert.doesNotMatch(at(1), /if you also take out/);
+  assert.match(at(0.5), /<b>\[Flower Token\]100</);
 });

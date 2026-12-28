@@ -12,9 +12,9 @@ export const homeMoney = {
   // data: { plan }; ctx: { icon(name) → HTML }
   view({ plan: d } = {}, ctx = {}) {
     if (!d) return { empty: "Working out the plan…" };
-    return { html: kpis([{ v: `${fmtF(d.earned ?? d.income)}/day`, l: "income now" }, { v: `${fmtF(d.income * d.share)}/day`, l: "to take out" }]) +
+    return { html: kpis([{ v: `${fmtF(d.earned ?? d.income)} 🌸/day`, l: "income now" }, { v: `${fmtF(d.income * d.share)} 🌸/day`, l: "to take out" }]) +
       `<table class="w-table"><tbody>` + d.plan.slice(0, 5).map((r) => `<tr><td>${itemIcon(ctx, r)} <b>${esc(r.name)}</b></td>` +
-        `<td style="text-align:right">${fmtF(r.price)} 🌸</td><td style="text-align:right">+${fmtF(r.gain)}/day</td><td style="text-align:right">${fmtPay(r.payback)}</td></tr>`).join("") + `</tbody></table>` +
+        `<td style="text-align:right">${fmtF(r.price)} 🌸</td><td style="text-align:right">+${fmtF(r.gain)} 🌸/day</td><td style="text-align:right">${fmtPay(r.payback)}</td></tr>`).join("") + `</tbody></table>` +
       `<button type="button" class="w-link" onclick="navigateTo('plan')">the whole plan →</button>` };
   },
 };

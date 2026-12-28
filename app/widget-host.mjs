@@ -9,7 +9,28 @@ import { loadPanels, savePanels } from "./panel-settings.mjs";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-export function createHost({ registry, storage, onChange = () => {}, onRefresh = () => {} }) {
+/**
+ * A 🌸 behind an amount ("1.5 🌸", "<b>5</b> 🌸", "sats/🌸") becomes the game's FLOWER token. A 🌸 that
+ * stands for flowers (a label), an attribute and text that holds no image (option, SVG text) stay.
+ */
+export function flowerIcons(html, token) {
+  if (!token || !html || !html.includes("🌸")) return html;
+  let last = "", skip = 0;
+  return html.replace(/<\/?([a-zA-Z][\w-]*)(?:"[^"]*"|'[^']*'|[^>"'])*>|[^<]+|</g, (m, tag) => {
+    if (tag) {
+      const close = m[1] === "/";
+      if (/^(option|text|title|textarea)$/i.test(tag) && !m.endsWith("/>")) skip = Math.max(0, skip + (close ? -1 : 1));
+      if (!close) last = "";
+      return m;
+    }
+    const out = skip ? m : m.replace(/🌸/g, (s, i) => (/(\d[kM]?|\/)$/.test((last + m.slice(0, i)).trimEnd()) ? token : s));
+    if (m.trim()) last = m;
+    return out;
+  });
+}
+
+// flower() → the FLOWER token's HTML ("" keeps the emoji)
+export function createHost({ registry, storage, onChange = () => {}, onRefresh = () => {}, flower = () => "" }) {
   let doc = loadPanels(storage);
   // options a page fixes for a variant (force): not offered as controls
   const forced = new Map();   // frame id → forced opts
@@ -63,7 +84,7 @@ export function createHost({ registry, storage, onChange = () => {}, onRefresh =
     if (force) forced.set(id, force); else forced.delete(id);
     const settings = withForce(effective(widget, saved(key)), force);
     const b = body(widget, settings, data, ctx, force);
-    return renderFrame({ id, title: titleOf(widget, settings), body: b.html, controls: b.controls, fresh });
+    return renderFrame({ id, title: titleOf(widget, settings), body: flowerIcons(b.html, flower()), controls: b.controls, fresh });
   }
 
   function handle(frameId, action, value) {

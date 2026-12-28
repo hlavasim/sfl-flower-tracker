@@ -2989,6 +2989,7 @@
     .v-plan-step small, .v-plan-table small, .v-plan-card small { display: block; color: var(--c-muted); font-size: 11.5px; font-weight: 400; }
     .v-plan-step .v-plan-pay { justify-self: start; }
     .v-plan-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .v-plan-years td, .v-plan-years th { white-space: nowrap; padding-left: 4px; padding-right: 6px; text-transform: none; }
     .v-plan-years td:not(:first-child), .v-plan-years th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
     .v-plan-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
     .v-plan-card { display: flex; flex-direction: column; gap: 8px; text-align: left; background: var(--c-card2); border: 1px solid var(--c-line); border-radius: 12px; padding: 11px 12px;
@@ -3640,6 +3641,7 @@
     const _widgetsReady = Promise.all([import("/app/widget-host.mjs"), import("/widgets/registry.mjs"), import("/ui/frame.mjs")])
       .then(([host, reg, frame]) => {
         window.__widgets = host.createHost({ registry: reg.WIDGETS, storage: localStorage, onChange: () => window._wRerender && window._wRerender(),
+          flower: () => (typeof _wIcon === "function" ? _wIcon("Flower Token") : ""),
           // ↻ on a panel: drop what the store holds for its needs, then the page loads them again
           onRefresh: (id, type, opts) => {
             const qs = window.__store && typeof FARM_ID !== "undefined" ? window.__widgets.needsOf(type, FARM_ID, opts) : [];
@@ -6425,7 +6427,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v8.02</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v8.03</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6453,6 +6455,10 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v8.03", items: [
+          { t: "fix", text: "<b>PLAN: the BTC date follows the slider.</b> Money kept for buying that finds nothing to buy (the list is bought, or it waits for Obsidian) was silently counted as taken out, so the date stayed the same at any share. Now only your share counts; the rest is its own <b>left over</b> column, and the BTC tile also says when it would be back if you took that out too." },
+          { t: "new", text: "<b>The game's FLOWER token next to amounts</b> on PLAN, HOME and every panel, instead of the 🌸 emoji or a bare number." },
+        ]},
         { ver: "v8.02", items: [
           { t: "new", text: "<b>🍽️ PLAN: FLOWER for leveling</b> - a second slider sets how much a day goes into XP. It comes off the income first, the rest is split between taking out and buying. The new Leveling panel shows how much XP it buys, when that reaches the end of ascension 5, the cheapest food first (aged sharks, Crimstone Infused Fish Oil, then the dishes) and every item and skill that would give more XP per FLOWER, with its payback." },
           { t: "fix", text: "<b>PLAN: a click on a resource filters the skills too</b> - the ones to take and the ones you have." },
