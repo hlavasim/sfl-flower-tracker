@@ -154,12 +154,11 @@ export function buildAscensionSection(farm, powerData, cookingTotalXp, eff, sett
   const experience = farm.bumpkin?.experience || 0;
 
   // ── banked food XP: everything already COOKED and sitting in the inventory is XP
-  // waiting to be eaten — and the user eats with the ×1.5 pet-streak boost active, so
-  // it is valued with petSimulate boosts (the same computeFoodXP the Bumpkin page
-  // uses). Level gates and ETAs below run on experience + this bank.
+  // waiting to be eaten, at the boosts the farm has now (the pet streak only while it
+  // is active) — the same computeFoodXP the Bumpkin page uses. Level gates and ETAs below run on experience + this bank.
   // Prime Aged fish included, and banked fish without the expected-prime uplift — one
   // implementation with the Bumpkin page (computeBankedFoodXp).
-  const bankedFoodXp = computeBankedFoodXp(farm, detectCookingBoosts(farm, { petSimulate: true })).totalXp;
+  const bankedFoodXp = computeBankedFoodXp(farm, detectCookingBoosts(farm, {})).totalXp;
   const experienceEff = experience + bankedFoodXp;
 
   /*
@@ -230,7 +229,9 @@ export function buildAscensionSection(farm, powerData, cookingTotalXp, eff, sett
   for (const r of SIM_RES) {
     const cat = CAT_OF[r];
     const theo = (cats[cat] && cats[cat].boostedUnitsPerDay) || 0;
-    const ratio = (effBy[cat] && effBy[cat].measured) ? effBy[cat].ratio : 0;
+    // Not harvested in the window: the farm's mean pace, not a stop (a wait of forever).
+    const mean = eff && eff.meta && typeof eff.meanRatio === "number" ? eff.meanRatio : 0;
+    const ratio = (effBy[cat] && effBy[cat].measured && effBy[cat].ratio > 0) ? effBy[cat].ratio : mean;
     rates[r] = { theo, eff: theo * ratio, ratio };
   }
 
@@ -461,6 +462,24 @@ export function buildAscensionSection(farm, powerData, cookingTotalXp, eff, sett
   }
   rates.farmSflPerDay = (powerData && powerData.categories && powerData.categories.totalBoostedSfl) || 0;
   rates.costPerXp = costPerXp;
+  /*
+   * Valuation rule: anything you can BUY is worth its purchase price; anything you can
+   * only PRODUCE is worth what producing it costs. Obsidian and oil are the two that
+   * cannot be bought, and pricing obsidian at its marketplace quote is what made the old
+   * table nonsense — the quote (~20 FLOWER) is ~12x its production cost (~1.7), so the
+   * buy-with-sunstones path looked absurdly expensive.
+   *
+   * Both production models already exist in power.mjs and are reused, not rebuilt:
+   *   obsidian — calcLavaPitCostPerDay: lava pit recipe inputs per ignition
+   *   oil      — calcToolCostPerDay: Oil Drill inputs (coins + wood/iron/leather)
+   * Each arrives here as its category's costPerDay / boostedUnitsPerDay.
+   */
+  const PRODUCED_CAT = { Obsidian: "obsidian", Oil: "oil" };
+  const prodCost = {};
+  for (const [res, cat] of Object.entries(PRODUCED_CAT)) {
+    const cs = cats[cat];
+    if (cs && cs.costPerDay > 0 && cs.boostedUnitsPerDay > 0) prodCost[res] = cs.costPerDay / cs.boostedUnitsPerDay;
+  }
   let maxXpReq = experienceEff;
   for (const s of pending) {
     let gain = 0;
@@ -474,6 +493,7 @@ export function buildAscensionSection(farm, powerData, cookingTotalXp, eff, sett
       if (!q) continue;
       if (r === "Coins") cost += xr.coinsPerSFL > 0 ? q / xr.coinsPerSFL : 0;
       else if (r === "Gem") { if (xr.gemsPerSFL > 0) cost += q / xr.gemsPerSFL; else unpriced = true; }
+      else if (prodCost[r] > 0) cost += q * prodCost[r];
       else if (p2pP[r] > 0) cost += q * p2pP[r];
       else unpriced = true;
     }
@@ -544,25 +564,7 @@ export function buildAscensionSection(farm, powerData, cookingTotalXp, eff, sett
   const obsidianPrice = p2pP["Obsidian"] || 0;
   const obsidianPerDay = (rates.Obsidian && rates.Obsidian.eff) || 0;
 
-  /*
-   * Valuation rule: anything you can BUY is worth its purchase price; anything you can
-   * only PRODUCE is worth what producing it costs. Obsidian and oil are the two that
-   * cannot be bought, and pricing obsidian at its marketplace quote is what made the old
-   * table nonsense — the quote (~20 FLOWER) is ~12x its production cost (~1.7), so the
-   * buy-with-sunstones path looked absurdly expensive.
-   *
-   * Both production models already exist in power.mjs and are reused, not rebuilt:
-   *   obsidian — calcLavaPitCostPerDay: lava pit recipe inputs per ignition
-   *   oil      — calcToolCostPerDay: Oil Drill inputs (coins + wood/iron/leather)
-   * Each arrives here as its category's costPerDay / boostedUnitsPerDay.
-   */
-  const PRODUCED_CAT = { Obsidian: "obsidian", Oil: "oil" };
-  const prodCost = {};
-  for (const [res, cat] of Object.entries(PRODUCED_CAT)) {
-    const cs = cats[cat];
-    if (cs && cs.costPerDay > 0 && cs.boostedUnitsPerDay > 0) prodCost[res] = cs.costPerDay / cs.boostedUnitsPerDay;
-  }
-  /** Price a resource bag in FLOWER under the rule above. */
+  /** Price a resource bag in FLOWER by the valuation rule at prodCost. */
   const priceRes = (res) => {
     let sfl = 0, unpriced = false;
     for (const [r, q] of Object.entries(res || {})) {

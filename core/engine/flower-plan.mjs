@@ -21,7 +21,7 @@ function bedsOf(farm) {
       const bonus = Object.values(f.criticalHit || {}).reduce((s, c) => s + c, 0);
       const plantedAt = toMs(f.plantedAt);
       beds.push({ id, name: f.name, seed, seedLabel: seed ? SEED_DATA[seed].label : "?", bonus, totalYield: 1 + bonus,
-        plantedAt, readyAt: plantedAt + (seed ? SEED_DATA[seed].baseSeconds : 86400) * 1000 });
+        plantedAt, readyAt: plantedAt + (f.baseDurationMs != null ? Number(f.baseDurationMs) : (seed ? SEED_DATA[seed].baseSeconds : 86400) * 1000) });
     } else beds.push({ id, name: null, empty: true });
   }
   return beds.sort((a, b) => (a.empty === b.empty ? (a.empty ? 0 : a.readyAt - b.readyAt) : a.empty ? 1 : -1));

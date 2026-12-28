@@ -172,34 +172,33 @@ export function marksShopping(st, budget) {
   return rows;
 }
 
-// Greedy: deliver the kitchen resource with the cheapest SFL/mark next, day by day, until the gap
-// to #1 is closed or the week ends.
+// The cheapest way to close the gap to #1: every delivery left this week (each request on each day;
+// one pays 2 marks less than the one before it that day) taken from the cheapest mark up.
 export function marksCostToFirst(st, gap, weekStartDay) {
   const dayNum = weekStartDay;
   const sim = st.kitchenReqs.map((r) => {
     const price = (st.priceMap[r.item] || 0) * r.amount;
     const stock = parseFloat(st.inv[r.item] || 0) || 0;
-    return { item: r.item, price, amount: r.amount, fulfilled: (r.dailyFulfilled || {})[String(dayNum)] || 0, day: dayNum,
-      totalDeliveries: 0, totalMarks: 0, totalCost: 0, haveDeliveries: r.amount > 0 ? Math.floor(stock / r.amount) : 0, needToBuy: 0 };
+    return { item: r.item, price, amount: r.amount, totalDeliveries: 0, totalMarks: 0, totalCost: 0,
+      done: Array.from({ length: Math.max(0, 8 - dayNum) }, (_, d) => (r.dailyFulfilled || {})[String(dayNum + d)] || 0),
+      haveDeliveries: r.amount > 0 ? Math.floor(stock / r.amount) : 0, needToBuy: 0 };
   });
+  const marksOf = (n) => Math.max(20 - n * 2, 1) * st.mult;
   let gained = 0, totalCost = 0, steps = 0;
   while (gained < gap && steps < 50000) {
-    let best = -1, bestCpm = Infinity;
-    for (let i = 0; i < sim.length; i++) {
-      const s = sim[i], m = Math.max(20 - s.fulfilled * 2, 1) * st.mult;
-      if (m <= 0 || s.price <= 0) continue;
-      if (s.price / m < bestCpm) { bestCpm = s.price / m; best = i; }
+    let best = null, day = -1, bestCpm = Infinity;
+    for (const s of sim) {
+      if (!(s.price > 0)) continue;
+      for (let d = 0; d < s.done.length; d++) {
+        const cpm = s.price / marksOf(s.done[d]);
+        if (cpm < bestCpm) { bestCpm = cpm; best = s; day = d; }
+      }
     }
-    if (best < 0) break;
-    const s = sim[best], m = Math.max(20 - s.fulfilled * 2, 1) * st.mult;
-    s.fulfilled++; s.totalDeliveries++; s.totalMarks += m; s.totalCost += s.price;
-    gained += m; totalCost += s.price; steps++;
-    if (s.totalDeliveries > s.haveDeliveries) s.needToBuy++;
-    if (sim.every((r) => r.fulfilled >= 10)) {
-      const next = sim[0].day + 1;
-      if (next > 7) break;
-      for (const r of sim) { r.day = next; r.fulfilled = 0; }
-    }
+    if (!best || !(marksOf(best.done[day]) > 0)) break;
+    const m = marksOf(best.done[day]++);
+    best.totalDeliveries++; best.totalMarks += m; best.totalCost += best.price;
+    gained += m; totalCost += best.price; steps++;
+    if (best.totalDeliveries > best.haveDeliveries) best.needToBuy++;
   }
   const buyCost = sim.reduce((a, s) => a + s.needToBuy * s.price, 0);
   return { sim, gained, totalCost, steps, buyCost, success: gained >= gap, daysRemaining: Math.max(0, 7 - dayNum + 1) };

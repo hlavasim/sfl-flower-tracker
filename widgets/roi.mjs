@@ -40,8 +40,8 @@ const settingsOf = (opts) => ({
 });
 const fmtOf = (roi, currency, ctx) => (sfl) => roiFormatValue(sfl, currency, roi.sflUsd, roi.btcUsd, typeof ctx.sfl === "function" ? ctx.sfl() : "FLOWER");
 
-const VERDICT_RANK = { "sell-now": 0, sell: 1, marginal: 2, keep: 3, "no-nodes": 4, "no-nfts": 5 };
-const VERDICT = { "sell-now": ["SELL NOW", "bad"], sell: ["SELL", "bad"], marginal: ["MARGINAL", "run"], keep: ["KEEP", "ok"], "no-nfts": ["—", "idle"], "no-nodes": ["NO NODES", "idle"] };
+const VERDICT_RANK = { "sell-now": 0, sell: 1, marginal: 2, keep: 3, unpriced: 4, "no-nodes": 5, "no-nfts": 6 };
+const VERDICT = { "sell-now": ["SELL NOW", "bad"], sell: ["SELL", "bad"], marginal: ["MARGINAL", "run"], keep: ["KEEP", "ok"], "no-nfts": ["—", "idle"], "no-nodes": ["NO NODES", "idle"], unpriced: ["NOT PRICED", "idle"] };
 const roiColor = (v) => (v === "sell-now" ? "var(--c-red)" : v === "sell" ? "#ff8c42" : v === "marginal" ? "var(--c-yellow)" : v === "keep" ? "var(--c-green)" : "var(--c-dim)");
 
 // The categories to show at L logins a day, sell-first, then the longest payback first.
@@ -150,7 +150,7 @@ export const roiSellOrFarm = {
     const cycleH = (s) => (s < 7200 ? (s / 60).toFixed(0) + "m" : (s / 3600).toFixed(s < 36000 ? 1 : 0) + "h");
     const rows = roiRows(roi, L).map((r) => {
       const d = catDef(r.catId);
-      const roiText = r.verdict === "sell-now" ? "INSTANT" : r.verdict === "no-nfts" ? "—" : r.verdict === "no-nodes" ? "n/a"
+      const roiText = r.verdict === "sell-now" ? "INSTANT" : r.verdict === "no-nfts" || r.verdict === "unpriced" ? "—" : r.verdict === "no-nodes" ? "n/a"
         : !isFinite(r.roiYears) ? "∞" : r.roiYears.toFixed(r.roiYears < 10 ? 1 : 0) + "y";
       const wasted = r.wastedTimeBoost ? ` <span style="color:var(--c-yellow)" title="The boosted cycle is shorter than the ${(24 / L).toFixed(1)}h login interval — the time-reduction part is wasted">⏰</span>` : "";
       return { ...r, label: d.label, emoji: d.emoji, nfts: r.sellableInCat.length, fmt, roiText, selected: sel.has(r.catId),

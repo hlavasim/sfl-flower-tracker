@@ -143,6 +143,13 @@ import { PET_FETCH_DATA, PET_REQUESTS, PET_FOOD_XP } from "../data/pets.mjs";
       return rows;
     }
 
+    // What feeding a pet leaves a day: each asked food whose energy fetches more than it costs, less
+    // that cost (the others are not worth giving; a food without a cost makes no claim). `free` = Paw Aura.
+    function petNetPerDay(calc, feeding, free = false) {
+      const perEnergy = calc && calc.dailyEnergy > 0 ? calc.dailySfl / calc.dailyEnergy : 0;
+      return (feeding || []).reduce((t, r) => (r.price == null ? t : t + Math.max(0, r.energy * perEnergy - (free ? 0 : r.price))), 0);
+    }
+
     // ── flowers.html 22047: PET_REQUEST_VALUES ──
     const PET_REQUEST_VALUES = { easy:{xp:20,energy:20}, medium:{xp:100,energy:100}, hard:{xp:300,energy:300} };
 
@@ -255,7 +262,7 @@ import { PET_FETCH_DATA, PET_REQUESTS, PET_FOOD_XP } from "../data/pets.mjs";
     }
 
 export {
-  PET_REQUEST_VALUES, petRequestsAtLevel, petEnergyFromRequests,
+  petNetPerDay, PET_REQUEST_VALUES, petRequestsAtLevel, petEnergyFromRequests,
   petFetchEnergyBonus, petExtraResourceChance, petXpBonusMultiplier, petDailyCalc, petFetchYield,
   PET_AURA_ENERGY_MULT, PET_BIB_XP,
   petFoodDifficulty, petFoodRequests, petFeedEnergy, petFeedXp, buildPetFeedingTable,

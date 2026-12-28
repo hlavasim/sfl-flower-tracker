@@ -63,10 +63,10 @@ test("E4: the sellable figure is marketplace items less 10 % plus the FLOWER bal
   const { value } = treasury();
   const t = value.totals, s = value.sellable;
   assert.ok(s, "computeFarmValue returns a sellable breakdown");
-  const market = t.resources + t.collectibles + t.wearables + t.pets + t.listings;
+  const market = t.resources + t.collectibles + t.wearables + t.pets + t.listings - s.excluded.obsidian - s.excluded.overpriced;
   assert.ok(Math.abs(s.marketplace - market) < 1e-9);
   assert.ok(Math.abs(s.total - (market * 0.9 + value.liquid.sflBalance)) < 1e-9, "no fee on FLOWER");
-  assert.deepEqual(Object.keys(s.excluded).sort(), ["coins", "gems", "produced", "treasures"]);
+  assert.deepEqual(Object.keys(s.excluded).sort(), ["coins", "gems", "obsidian", "overpriced", "produced", "treasures"]);
   assert.ok(s.total < t.grand * 0.9, "strictly less than the old grand × 0.9 on this farm");
 });
 

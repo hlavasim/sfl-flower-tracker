@@ -28,6 +28,7 @@ import {
 import { FEED_RECIPES, FEED_XP_TABLE, FEED_QTY, getFeedCostPerUnit } from "../engine/power-costs.mjs";
 import { ANIMAL_LEVELS, marksToSfl } from "../engine/power-helpers.mjs";
 import { buildPricesSection } from "./prices.mjs";
+import { petNetPerDay } from "../engine/pets.mjs";
 import { buildPetsSection } from "./pets.mjs";
 
 const _nf = (v) => (typeof v === "number" && !isFinite(v) ? null : v);
@@ -57,7 +58,8 @@ export function buildRoadmapSection(snapshots, settings = {}) {
    * `quantifiable` (yield is fetch-energy driven, not node × cycle), so roadmapCurrentProduction
    * skips it — and startIncome prices every ETA and reinvestment date on the page, so all of them
    * ran low by whatever the pets actually fetch. The farm HAS pets; this is not a scenario.
-   * Same daily model the PETS page ships (buildPetsSection → petDailyCalc). The eff factor is the
+   * Same daily model the PETS page ships (buildPetsSection → petDailyCalc), less what the food
+   * costs. The eff factor is the
    * one any category without its own harvest signal gets: pet feeds do not stockpile — a missed
    * login is a lost feed — so overall measured activity is the honest scale, not 1.
    * No try/catch: a throw here is a bug in this file, and swallowing it is how a number ships
@@ -66,7 +68,7 @@ export function buildRoadmapSection(snapshots, settings = {}) {
   {
     const ps = _getPowerContext();
     const petsSfl = buildPetsSection(ps.farm, ps.p2pPrices).pets
-      .reduce((s, p) => s + ((p.calc && p.calc.dailySfl) || 0), 0) * roadmapEffFactor("pets", rs);
+      .reduce((s, p) => s + petNetPerDay(p.calc, p.feeding), 0) * roadmapEffFactor("pets", rs);
     if (petsSfl > 0) {
       currentProd.total += petsSfl;
       currentProd.gross += petsSfl;

@@ -306,7 +306,7 @@ export function buildTicketsSection(farm, prices, opts = {}) {
       remaining = c.completedAt ? 0 : Math.max(0, required - progress);
       perDay = Math.ceil(remaining / daysLeft);
     }
-    add({ group: "chore", label: c.name, npc, tickets: t + bonus.chore, per: "week", cost: cc.cost, kind: cc.kind,
+    add({ group: "chore", label: c.name, npc, tickets: t + bonus.chore, per: "week", cost: remaining === 0 ? 0 : cc.cost != null && required > 0 ? cc.cost * (remaining / required) : cc.cost, kind: cc.kind,
       item: cc.item || null, done: !!c.completedAt, required, progress, remaining, perDay, daysLeft });
   }
 

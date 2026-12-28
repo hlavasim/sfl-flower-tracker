@@ -100,6 +100,9 @@ import { TOOL_COSTS } from "../data/economy.mjs";
         unitsPerDay = nodeCount * outputPerCycle * (86400 / realisticCycle);
       }
 
+      // Obsidian sells one a week; pits beyond that are not lit for sale.
+      let obsShare = 1;
+      if (catId === "obsidian" && unitsPerDay > 1 / 7) { obsShare = 1 / 7 / unitsPerDay; unitsPerDay = 1 / 7; }
       let yieldSfl = unitsPerDay * price;
       // Animals produce TWO products (Wool+Merino, Egg+Feather, Milk+Leather) with
       // level-based drops. The single-product applyBoosts path above (product = "Wool"
@@ -137,7 +140,7 @@ import { TOOL_COSTS } from "../data/economy.mjs";
         const lavaBase = calcLavaPitCostPerDay(capacity, p2pPrices, season, 1);
         if (lavaBase.costPerIgnition > 0) {
           const ignitionsPerDay = realisticCycle > 0 ? (86400 / realisticCycle) * nodeCount : 0;
-          lavaCostSfl = lavaBase.costPerIgnition * lavaRedMult * ignitionsPerDay;
+          lavaCostSfl = lavaBase.costPerIgnition * lavaRedMult * ignitionsPerDay * obsShare;
         }
       }
 
@@ -168,8 +171,16 @@ import { TOOL_COSTS } from "../data/economy.mjs";
       return { unitsPerDay, yieldSfl, toolCostSfl, lavaCostSfl, seedCostSfl, feedCostSfl, sicknessCostSfl, netSfl, cycle, realisticCycle, toolInfo, seedInfo, feedInfo, sicknessInfo };
     }
 
-    function roiComputeCategory(catId, boostItems, capacity, p2pPrices, L, multicat, exchangeRates, stockMods, season, farmSkills, pets) {
-      const product = roiPickProduct(catId);
+    // Boosts on a product the category does not default to (Rice, Olive…) are worth something only when
+    // it is grown: when the default says "sell now", the boosted products are tried too.
+    function roiComputeCategory(catId, ...args) {
+      const r = roiComputeProduct(roiPickProduct(catId), catId, ...args);
+      if (r.verdict !== "sell-now" || ["crops", "fruits", "greenhouse"].indexOf(catId) < 0) return r;
+      const products = new Set(args[0].filter((b) => b.has && !b.isDisabled).flatMap((b) => b.effects.filter((e) => e.cat === catId && e.product).map((e) => e.product)));
+      return [...products].map((p) => roiComputeProduct(p, catId, ...args))
+        .filter((x) => x.verdict !== "sell-now" && x.verdict !== "unpriced").reduce((a, x) => (!a || x.marginalSflPerDay > a.marginalSflPerDay ? x : a), null) || r;
+    }
+    function roiComputeProduct(product, catId, boostItems, capacity, p2pPrices, L, multicat, exchangeRates, stockMods, season, farmSkills, pets) {
       const priceProd = (typeof getPriceProduct === "function") ? getPriceProduct(catId, product) : product;
       const price = p2pPrices[priceProd] || p2pPrices[product] || 0;
 
@@ -183,7 +194,7 @@ import { TOOL_COSTS } from "../data/economy.mjs";
       const externallyAssigned = itemsInCat.filter(b =>
         b.isSellable && b.isMultiCat && (multicat[b.name] || b.quantCats[0]) !== catId
       );
-      const saleSfl = sellableInCat.reduce((sum, b) => sum + b.floor, 0);
+      const saleSfl = sellableInCat.reduce((sum, b) => sum + b.floor, 0) * 0.9; // less the marketplace fee
 
       const soldNames = new Set(sellableInCat.map(b => b.name));
       const allEffects = itemsInCat.flatMap(b => b.effects.filter(e => e.cat === catId));
@@ -219,7 +230,7 @@ import { TOOL_COSTS } from "../data/economy.mjs";
       const sicknessCostSold = soldScen.sicknessCostSfl;
       const netKeepSfl = keepScen.netSfl;
       const netSoldSfl = soldScen.netSfl;
-      const marginalSflPerDay = netKeepSfl - netSoldSfl;
+      const marginalSflPerDay = Math.max(0, netKeepSfl) - Math.max(0, netSoldSfl); // a loss is not farmed
       const loginInterval = 86400 / L;
       const wastedTimeBoost = !isDailyOutput && !isAnimalCat(catId) && nodeCount > 0 && cycleKeep > 0 && cycleKeep < loginInterval;
 
@@ -228,6 +239,8 @@ import { TOOL_COSTS } from "../data/economy.mjs";
         roiYears = NaN; verdict = "no-nfts";
       } else if (nodeCount === 0 && catId !== "fishing") {
         roiYears = Infinity; verdict = "no-nodes";
+      } else if (!(price > 0) && !isAnimalCat(catId) && catId !== "pets") {
+        roiYears = NaN; verdict = "unpriced";
       } else if (marginalSflPerDay <= 0) {
         roiYears = -1; verdict = "sell-now";
       } else {

@@ -84,17 +84,17 @@ test("current state: pre-swamp farm is ready to ascend, standings served", () =>
   assert.equal(out.current.readyToAscend, true);
   assert.equal(out.current.bandStandings[1], 50);
   // raw XP alone gives A2 L28 (pinned above); the cooked food sitting in the
-  // fixture inventory banks ~8.17M more XP (valued WITH the ×1.5 pet-streak
-  // boost, since that's how it will be eaten) and lifts the standing to L33.
-  assert.equal(out.current.bandStandings[2], 33);
+  // fixture inventory banks ~5.6M more XP (at the farm's real boosts: no pet streak
+  // is active on it) and lifts the standing to L32.
+  assert.equal(out.current.bandStandings[2], 32);
 });
 
-test("banked food XP: cooked inventory counts toward levels, valued with pet boost", () => {
+test("banked food XP: cooked inventory counts toward levels, at the boosts active now", () => {
   // The same bank the Bumpkin page reports (one computeBankedFoodXp): 36 Prime Aged fish now
   // counted, banked Aged fish without the expected-prime uplift, Grain Grinder only on cakes and
   // the fish XP boosts on fish dishes — cooking-section.test.mjs derives the total rule by rule.
-  assert.equal(Math.round(out.current.bankedFoodXp), 8442413);
-  // the pin would fail if the pet ×1.5 were dropped: without it the bank is ~⅔ of this
+  assert.equal(Math.round(out.current.bankedFoodXp), 5628275);
+  // the pet streak is not active on this farm: with a made-up ×1.5 this would be 8,442,413
   assert.ok(out.current.bankedFoodXp > 0);
 });
 

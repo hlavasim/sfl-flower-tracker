@@ -8381,7 +8381,7 @@
           const crits = bed.flower.criticalHit || {};
           const bonus = Object.values(crits).reduce((s, c) => s + c, 0);
           const totalYield = 1 + bonus;
-          const readyAt = plantedAt + baseSeconds * 1000;
+          const readyAt = plantedAt + _nodeMs(bed.flower, baseSeconds * 1000);
           beds.push({ id, name, plantedAt, seedType, bonus, totalYield, readyAt });
         } else {
           beds.push({ id, name: null, empty: true });
@@ -8938,6 +8938,8 @@
       return val < 0.01 ? "<0.01 SFL" : val.toFixed(2) + " SFL";
     }
 
+    // The game stores the boosted time with what grows (baseDurationMs); the table's base only without one.
+    function _nodeMs(n, baseMs) { return n && n.baseDurationMs != null ? Number(n.baseDurationMs) : baseMs; }
     function dashParseCrops(farm) {
       const actions = [];
       const now = Date.now();
@@ -8951,7 +8953,7 @@
         const name = c.name || "Crop";
         const harvestSec = CROP_GROW_DATA[name] || 86400;
         const plantedAt = toMs(c.plantedAt || 0);
-        const readyAt = plantedAt + harvestSec * 1000;
+        const readyAt = plantedAt + _nodeMs(c, harvestSec * 1000);
         if (readyAt <= now) {
           const ago = now - readyAt;
           actions.push({ category:"Crops", icon:"🌾", label:name, detail:dashAgoText(ago), status:"ready", readyAt, priority:10 });
@@ -8972,7 +8974,7 @@
         const name = f.name || "Fruit";
         const harvestSec = FRUIT_GROW_DATA[name] || CROP_GROW_DATA[name] || 43200;
         const harvestedAt = toMs(f.harvestedAt || f.plantedAt || 0);
-        const readyAt = harvestedAt + harvestSec * 1000;
+        const readyAt = harvestedAt + _nodeMs(f, harvestSec * 1000);
         if (readyAt <= now) {
           actions.push({ category:"Fruits", icon:"🍎", label:name, detail:dashAgoText(now - readyAt), status:"ready", readyAt, priority:10 });
         } else {
@@ -9002,7 +9004,7 @@
           if (!inner) continue;
           const ts = toMs(inner[t.field] || 0);
           if (ts === 0) continue;
-          const readyAt = ts + t.ms;
+          const readyAt = ts + _nodeMs(inner, t.ms);
           if (readyAt <= now) {
             items.push({ category:t.name, icon:t.icon, label:t.name, detail:dashAgoText(now - readyAt), status:"ready", readyAt, priority:10 });
           } else {
@@ -9071,7 +9073,7 @@
           const sd = SEED_DATA[recipe.seed];
           if (sd) growMs = sd.baseSeconds * 1000;
         }
-        const readyAt = plantedAt + growMs;
+        const readyAt = plantedAt + _nodeMs(fl, growMs);
         if (readyAt <= now) {
           readyCount++;
           actions.push({ category:"Flowers", icon:"🌸", label:name, detail:dashAgoText(now - readyAt), status:"ready", readyAt, priority:10 });
@@ -9202,7 +9204,7 @@
         const name = p.name || "Greenhouse crop";
         const plantedAt = toMs(p.plantedAt || 0);
         const harvestSec = GREENHOUSE_HARVEST_SECONDS[name] || CROP_GROW_DATA[name] || 86400;
-        const readyAt = plantedAt + harvestSec * 1000;
+        const readyAt = plantedAt + _nodeMs(p, harvestSec * 1000);
         if (readyAt <= now) {
           actions.push({ category:"Greenhouse", icon:"🏠", label:name, detail:dashAgoText(now - readyAt), status:"ready", readyAt, priority:10 });
         } else {
@@ -20451,7 +20453,7 @@
       } else {
         const s = fv.sellable, ex = s.excluded;
         rows.push({ label: "SFL farm", btc: ratesOk ? x.liquidValueBtc : NaN, liquid: true,
-          info: `${fmtFlower(s.total)} = marketplace ${fmtFlower(s.marketplace)} (resources, NFT collectibles / wearables / pets, listings) −10 % fee ${fmtFlower(s.fee)} + FLOWER balance ${fmtFlower(s.flowerBalance)} (no fee) · NOT COUNTED (the marketplace does not trade them): coins ≈ ${fmtFlower(ex.coins)}, gems ≈ ${fmtFlower(ex.gems)}, treasures ≈ ${fmtFlower(ex.treasures)}, cooked / crafted ≈ ${fmtFlower(ex.produced)} · treasury total ${fmtFlower(x.treasuryTotalSfl)} · coin rate: ${treasuryCoinMode}` });
+          info: `${fmtFlower(s.total)} = marketplace ${fmtFlower(s.marketplace)} (resources, NFT collectibles / wearables / pets, listings) −10 % fee ${fmtFlower(s.fee)} + FLOWER balance ${fmtFlower(s.flowerBalance)} (no fee) · NOT COUNTED (the marketplace does not trade them): coins ≈ ${fmtFlower(ex.coins)}, gems ≈ ${fmtFlower(ex.gems)}, treasures ≈ ${fmtFlower(ex.treasures)}, cooked / crafted ≈ ${fmtFlower(ex.produced)}, NFTs asked above 10k ≈ ${fmtFlower(ex.overpriced || 0)}, Obsidian beyond one a week ≈ ${fmtFlower(ex.obsidian || 0)} · treasury total ${fmtFlower(x.treasuryTotalSfl)} · coin rate: ${treasuryCoinMode}` });
       }
       if (_invHoldingsErr) {
         problems.push("on-chain read: " + _invHoldingsErr);

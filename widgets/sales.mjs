@@ -8,6 +8,7 @@ import { getCount } from "../core/engine/power-helpers.mjs";
 import { toMs } from "../core/engine/power-costs.mjs";
 import { nftUnitPrice } from "../core/engine/prices.mjs";
 import { esc, icon, sflIcon, itemList } from "./market-common.mjs";
+import { sellOf } from "./roadmap-extras.mjs";
 import { kpis, bar, pill } from "../ui/viz.mjs";
 
 const need = (farmId) => ({ farm: { res: "farm", farm: farmId }, prices: { res: "compute", farm: farmId, section: "treasury" } });
@@ -85,22 +86,24 @@ export function salesData(farm, td, ctx = {}) {
 }
 
 // Unlisted inventory / wardrobe worth something: resources at p2p, collectibles at the floor,
-// wearables at the last sale (else the floor); what already sits in a listing is left out.
+// wearables at the floor (else the last sale), less the pieces already listed.
 export function sellableRows(farm, market, active, ctx = {}) {
-  const listed = new Set(active.map((x) => x.itemName));
+  const listed = {};
+  for (const x of active) listed[x.itemName] = (listed[x.itemName] || 0) + (Number(x.qty) || 0);
   const inv = farm.inventory || {}, ward = farm.wardrobe || {};
   const rows = [];
   for (const [name, price] of Object.entries(market.p2p)) {
-    const p = parseFloat(price) || 0, qty = getCount(inv, name);
-    if (qty <= 0 || p <= 0 || listed.has(name)) continue;
+    const p = parseFloat(price) || 0, have = getCount(inv, name) - (listed[name] || 0);
+    // Obsidian sells one a week (ROADMAP's limit)
+    const qty = name === "Obsidian" ? sellOf(name, farm, market.p2p, 10, ctx.now || Date.now()).parts.reduce((t, x) => t + x.q, 0) : have;
+    if (qty <= 0 || p <= 0) continue;
     rows.push({ name, qty, unitPrice: p, total: qty * p, collection: "resources",
       nftId: typeof ctx.nftIdOf === "function" ? ctx.nftIdOf(name, "resources") || null : null });
   }
   for (const [name, nft] of Object.entries(market.nfts)) {
-    if (listed.has(name)) continue;
     const isWear = nft.collection === "wearables";
-    const qty = isWear ? (parseFloat(ward[name]) || 0) : getCount(inv, name);
-    const p = isWear ? (nft.lastSale || nft.floor) : nft.floor;
+    const qty = (isWear ? (parseFloat(ward[name]) || 0) : getCount(inv, name)) - (listed[name] || 0);
+    const p = nft.floor || (isWear ? nft.lastSale : 0);
     if (qty <= 0 || !p || p <= 0) continue;
     rows.push({ name, qty, unitPrice: p, total: qty * p, collection: nft.collection, nftId: nft.id || null, boost: nft.boost || "" });
   }

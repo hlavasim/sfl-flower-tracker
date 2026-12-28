@@ -149,10 +149,10 @@ import { SEED_COSTS, FLOWER_SEED_COIN_COSTS, TOOL_COSTS } from "../data/economy.
     }
 
     /*
-     * Resources the game does not let you sell, so producing them is not income.
+     * Resources whose sales do not count as income: Obsidian sells one a week, the others never.
      *
      * Authority: TradeResource in src/features/game/actions/tradeLimits.ts excludes these
-     * from the P2P marketplace (and TRADE_LIMITS has no entry for them), while SELLABLE in
+     * from the P2P marketplace (Obsidian later got a limit of one a week), while SELLABLE in
      * events/landExpansion/sellCrop.ts is crops + fruit only — so there is no coin sale
      * either. sfl.world nevertheless publishes a p2p price for Obsidian (~20 FLOWER), and
      * taking it at face value was reporting 103 FLOWER/day of unrealisable income on a real

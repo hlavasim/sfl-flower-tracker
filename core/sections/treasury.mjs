@@ -214,7 +214,11 @@ export function buildTreasuryData(p2p, nftData, exchange, btcUsd, opts = {}) {
        * NPC-only treasures and off-feed produced goods cannot be sold there, so they are listed
        * as excluded rather than counted (the grand total above still shows them).
        */
-      const marketplaceTotal = resourcesTotal + collectiblesTotal + wearablesTotal + petsTotal + listingsTotal;
+      // Not sellable today either: Obsidian beyond the one a week, and NFTs asked above 10k, where nothing sells.
+      const obsidian = resources.find((r) => r.name === "Obsidian");
+      const obsidianExtra = obsidian ? Math.max(0, obsidian.qty - 1) * obsidian.unitPrice : 0;
+      const overpriced = [...collectibles, ...wearables].reduce((s, x) => s + (x.unitPrice > 10000 ? x.total : 0), 0);
+      const marketplaceTotal = resourcesTotal - obsidianExtra + collectiblesTotal + wearablesTotal - overpriced + petsTotal + listingsTotal;
       const marketFee = 0.1;
       const sellable = {
         marketplace: marketplaceTotal,
@@ -222,7 +226,7 @@ export function buildTreasuryData(p2p, nftData, exchange, btcUsd, opts = {}) {
         afterFee: marketplaceTotal * (1 - marketFee),
         flowerBalance: sflBalance,
         total: marketplaceTotal * (1 - marketFee) + sflBalance,
-        excluded: { coins: coinsAsSFL, gems: gemsAsSFL, treasures: treasuresTotal, produced: producedTotal },
+        excluded: { coins: coinsAsSFL, gems: gemsAsSFL, treasures: treasuresTotal, produced: producedTotal, obsidian: obsidianExtra, overpriced },
       };
 
       return {

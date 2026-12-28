@@ -302,7 +302,7 @@ function buyPathFooter(sim, d, all, picks, ctx) {
   h += `<details class="v-rm-more"><summary>How this is calculated</summary><div class="v-rm-how">
     • <b>Order</b> = the most FLOWER in hand after your horizon (default 5 years). Each step buys the item that adds the most FLOWER-at-the-horizon per FLOWER spent, given what you already own, as soon as it is saved up; the plan stops when nothing still pays for itself in time. Income the repay plan takes to BTC is not reinvested. NFT resale at the end is measured on the market by price bucket (listing price after the 10 % fee, value change per year from the last six months; nothing above 10k, where nothing sells).<br>
     • <b>Coins are free</b> (when you hold &gt;10k) — coin-priced costs like axes and seeds aren’t charged, since coins don’t convert to FLOWER.<br>
-    • <b>Obsidian</b> sells only ~1/week, so its income is capped at one obsidian (minus a lava ignition) per week.<br>
+    • <b>Obsidian</b> sells only one a week, so its income counts as 0 here (one a week is ~2 FLOWER a day at most); it pays for nodes and merges instead.<br>
     • <b>Net, not gross</b> — every category subtracts its running costs (animal feed and sickness, seeds, mining tools, lava-pit fuel) before counting.<br>
     • <b>Boost value</b> = the floored net FLOWER/day the boost adds, vs what you already own (stacking synergy included) × your real harvest efficiency.<br>
     • <b>Efficiency</b> = your harvest sessions/day ÷ theoretical, per category from the last 7 days of history; bees/fishing (no session signal) use your average activity.<br>

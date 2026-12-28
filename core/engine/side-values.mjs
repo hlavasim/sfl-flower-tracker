@@ -18,7 +18,7 @@
 
 import { FISH_BASE_XP, GAME_FISH_SPELLING, getAgingSaltCost, getAgingMaxXP, COOKING_RECIPES_DATA, COOKING_INGREDIENTS, PRIME_AGED_FISH_XP, FISH_COOKABLE_NAMES, COOKABLE_CAKES } from "../data/cooking.mjs";
 import { COMPOST_RECIPES, TREASURE_SELL_PRICES } from "../data/crafting.mjs";
-import { PET_NAME_SPECIES, petLevel, petDailyCalc, buildPetFeedingTable } from "./pets.mjs";
+import { PET_NAME_SPECIES, petLevel, petDailyCalc, petNetPerDay, buildPetFeedingTable } from "./pets.mjs";
 import { fertiliserValue } from "./compost.mjs";
 import { oilRigMaterials } from "./power-helpers.mjs";
 import { dashHasVipAccess } from "./gifts-deliveries.mjs";
@@ -436,12 +436,7 @@ function petCareNet(ctx, st) {
   const add = (raw, base) => {
     const pet = { ...base, level: petLevel(raw.experience || 0), foods: (raw.requests && raw.requests.food) || [] };
     const day = petDailyCalc(pet, prices, 1, false, { walrusOnesie });
-    const perEnergy = day.dailyEnergy > 0 ? day.dailySfl / day.dailyEnergy : 0;
-    for (const r of buildPetFeedingTable(pet, cost, { walrusOnesie })) {
-      if (!free && r.price == null) continue;      // cost unknown: no claim about it
-      if (free && cost(r.food) == null) continue;
-      net += Math.max(0, r.energy * perEnergy - (free ? 0 : r.price));
-    }
+    net += petNetPerDay(day, buildPetFeedingTable(pet, cost, { walrusOnesie }), free);
   };
   for (const [name, p] of Object.entries(pets.common || {})) add(p, { petType: PET_NAME_SPECIES[name], isNft: false });
   for (const p of Object.values(pets.nfts || {})) add(p, { petType: p.traits && p.traits.type, aura: p.traits && p.traits.aura, isNft: true });
