@@ -31,7 +31,7 @@ import { ykSell } from "./yakkamon.mjs";
 import { specCalendar, specTrades, specSkim, specEggs } from "./speculation.mjs";
 import { decSummary, decColours, decGrow } from "./decorations.mjs";
 import { digSite } from "./digging.mjs";
-import { planMoney, planCards, planTable, planSkills, planLevelingTable } from "./plan.mjs";
+import { planMoney, planCards, planTable, planLevelingTable } from "./plan.mjs";
 // ROADMAP, BUDS, PETS
 import { roadmapIncome, roadmapBuyPath, roadmapOffers } from "./roadmap.mjs";
 import { invRepay, invEarning, diffDays } from "./diff.mjs";
@@ -94,7 +94,6 @@ export const WIDGETS = {
   [planMoney.type]: planMoney,
   [planCards.type]: planCards,
   [planTable.type]: planTable,
-  [planSkills.type]: planSkills,
   [planLevelingTable.type]: planLevelingTable,
   // ROADMAP, BUDS, PETS
   [roadmapIncome.type]: roadmapIncome,

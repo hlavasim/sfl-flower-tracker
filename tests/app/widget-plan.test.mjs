@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { WIDGETS } from "../../widgets/registry.mjs";
-import { planMoney, planCards, planTable, planSkills, planLevelingTable, planLeveling, levelingAt, levelingPos, planShare, planQuery, groupRows, skillPicks, tierMissing, payTone, fmtPay } from "../../widgets/plan.mjs";
+import { planMoney, planCards, planTable, planLevelingTable, planLeveling, levelingAt, levelingPos, planShare, planQuery, groupRows, skillPicks, tierMissing, payTone, fmtPay } from "../../widgets/plan.mjs";
 import { homeMoney } from "../../widgets/home.mjs";
 
 const ls = (v) => ({ getItem: () => v });
@@ -17,7 +17,7 @@ const plan = { income: 100, share: 0.5, redYears: 5, balance: 40,
 test("the share comes from the page's key, 50 % when unset or broken", () => {
   assert.deepEqual([null, "", "x", "0", "75", "180"].map((v) => planShare(ls(v))), [50, 50, 50, 0, 75, 100]);
   assert.deepEqual(planQuery(7), { res: "plan", farm: 7, share: 50 });
-  for (const w of [planMoney, planCards, planTable, planSkills, planLevelingTable]) assert.strictEqual(WIDGETS[w.type], w);
+  for (const w of [planMoney, planCards, planTable, planLevelingTable]) assert.strictEqual(WIDGETS[w.type], w);
 });
 
 test("money: what to take out, buy now against later, the date BTC is back", () => {
@@ -78,7 +78,7 @@ test("skills: best per point first, next levels of owned ones among them, a clos
   assert.deepEqual([p.drop.map((r) => r.name), p.zero.map((r) => r.name)], [["D"], ["E"]]);
   assert.equal(tierMissing(rows, rows[2]), 0, "tier 3 = all of tier 1 + 1 = 3, spent 1 + 2");
   assert.equal(tierMissing(rows.map((r) => ({ ...r, has: r.name === "A" })), rows[2]), 2);
-  assert.match(planSkills.view({ plan: { ...plan, skills: { ...plan.skills, rows: rows.map((r) => ({ ...r, has: false })), ranks } } }, {}).html, /opens after 3 more points in Crops/);
+  assert.match(planTable.view({ plan: { ...plan, skills: { ...plan.skills, rows: rows.map((r) => ({ ...r, has: false })), ranks } } }, {}).html, /opens after 3 more points in Crops/);
 });
 
 test("small helpers", () => {
@@ -86,7 +86,7 @@ test("small helpers", () => {
   assert.deepEqual([20, 300, 2920, null].map(fmtPay), ["20 days", "10 months", "8.0 years", "never"]);
   assert.equal(groupRows(plan.plan)[1].lastPay, 900);
   assert.match(homeMoney.view({ plan }, {}).html, /50\.0 🌸\/day[\s\S]*Idol/);
-  for (const w of [planMoney, planCards, planTable, planSkills, homeMoney]) assert.ok(w.view({}, {}).empty);
+  for (const w of [planMoney, planCards, planTable, homeMoney]) assert.ok(w.view({}, {}).empty);
 });
 
 test("the slider keeps the chosen share while its plan is worked out, and says so when it fails", () => {
@@ -150,12 +150,27 @@ test("leveling table: the food bought, what makes XP cheaper with its payback, p
 test("a picked resource filters the skills too: to take and owned, other resources gone", () => {
   const sk = (name, cats, has, net) => ({ name, cats, has, net, tree: "Mining", tier: 1, points: 1, boost: name });
   const p = { ...plan, skills: { ...plan.skills, rows: [sk("Ferrous Favor", ["iron"], false, 2), sk("Iron Hustle", ["iron"], true, 3), sk("Gold Rush", ["gold"], false, 4), sk("Midas", ["gold"], true, 1)] } };
-  const all = planSkills.view({ plan: p }, {}).html, iron = planSkills.view({ plan: p }, { cat: "iron" }).html;
+  const all = planTable.view({ plan: p }, { kind: "skills" }).html, iron = planTable.view({ plan: p }, { kind: "skills", cat: "iron" }).html;
   assert.match(all, /Gold Rush/);
-  assert.doesNotMatch(all, /What I have/);
-  assert.ok(iron.indexOf("Ferrous Favor") > 0 && iron.indexOf("Ferrous Favor") < iron.indexOf("What I have") && iron.indexOf("What I have") < iron.indexOf("Iron Hustle"));
+  assert.doesNotMatch(all, /✓ What I have/);
+  const at = ["✓ What I have", "Iron Hustle", "Skills to take", "Ferrous Favor"].map((s) => iron.indexOf(s));
+  assert.ok(at.every((v, i) => v > 0 && (!i || v > at[i - 1])), `${at}`);
   assert.doesNotMatch(iron, /Gold Rush|Midas/);
-  assert.match(planSkills.view({ plan: p }, { cat: "oil" }).empty, /No skill changes oil/);
+  assert.match(planTable.view({ plan: p }, { kind: "skills", cat: "oil" }).html, /No skill to take adds FLOWER here/);
+});
+
+test("items and skills share the table, a filter shows one or the other", () => {
+  const sk = (name, has, net) => ({ name, cats: ["iron"], has, net, tree: "Mining", tier: 1, points: 2, boost: name });
+  const p = { ...plan, skills: { ...plan.skills, rows: [sk("Ferrous Favor", false, 3), sk("Iron Hustle", true, 8), sk("Iron Curse", true, -1), sk("Dud", false, 0)] } };
+  const has = (ctx) => { const { html } = planTable.view({ plan: p }, ctx); return ["Idol", "Turtle", "Beetle", "Ferrous Favor", "Iron Hustle", "Iron Curse", "Dud"].filter((n) => html.includes(n)); };
+  assert.deepEqual(has({ show: "buy" }), ["Idol", "Turtle", "Ferrous Favor", "Iron Curse", "Dud"]);
+  assert.deepEqual(has({ show: "buy", kind: "items" }), ["Idol", "Turtle"]);
+  assert.deepEqual(has({ show: "buy", kind: "skills" }), ["Ferrous Favor", "Iron Curse", "Dud"]);
+  assert.deepEqual(has({ show: "have", kind: "items" }), ["Beetle"]);
+  const { html } = planTable.view({ plan: p }, { show: "have" });
+  assert.ok(html.indexOf("Iron Hustle") < html.indexOf("Beetle"), "owned ones are mixed, the most FLOWER a day first (8 against 5)");
+  assert.match(planTable.view({ plan: p }, { show: "buy" }).html, /Ferrous Favor[\s\S]*?2 points<\/td>[\s\S]*?\+3\.00[\s\S]*?\+1\.50<\/b><small>per point/);
+  assert.match(html, /dash-toggle-btn on" onclick="_planKind\(''\)">Everything/);
 });
 
 test("the BTC date follows the share; the left-over money has its own date; amounts carry the token", () => {

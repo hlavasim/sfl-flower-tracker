@@ -1,6 +1,6 @@
 // The PLAN page (section=plan): the money (what to buy next, what to take out, when the investment is
-// back), a card per resource, one table of everything owned and buyable with a red line at 5 years,
-// and the skills. ROADMAP and POWER in one place; the numbers are theirs.
+// back), a card per resource and one table of everything owned and buyable, items (with a red line at
+// 5 years) and skills. ROADMAP and POWER in one place; the numbers are theirs.
 import { projectPlan } from "../core/engine/money-plan.mjs";
 import { POWER_CATEGORIES } from "../core/engine/power-helpers.mjs";
 
@@ -141,45 +141,6 @@ export const planCards = {
   },
 };
 
-// ── 📋 one table: what I have and what I could have ──
-export const planTable = {
-  type: "plan-table", title: "📋 What I have and what I could buy", page: "plan", needs,
-  // ctx: { icon, cat: a category id or "", show: "buy" | "have", all: every row }
-  view({ plan: d } = {}, ctx = {}) {
-    if (!d) return { empty: "Working out the plan…" };
-    const cat = ctx.cat || "", mine = (r) => !cat || r.cats.includes(cat), have = cat || ctx.show === "have", buy = cat || ctx.show !== "have";
-    const byPay = (a, b) => (a.payback ?? Infinity) - (b.payback ?? Infinity);
-    // an item the plan has no money for (all income taken out) still belongs by its payback, not under the line
-    const quick = (r) => r.payback != null && r.payback <= d.redYears * YEAR, inPlan = new Set(d.plan.map((r) => r.name));
-    const up = groupRows([...d.plan, ...d.below.filter((r) => quick(r) && !inPlan.has(r.name))].filter(mine)).sort(byPay), upNames = new Set(up.map((r) => r.name));
-    const down = groupRows(d.below.filter((r) => mine(r) && !quick(r))).filter((r) => !upNames.has(r.name)).sort(byPay);
-    const got = (r) => (cat ? r.by[cat] || 0 : r.gain);   // on a resource: what the item adds there
-    const own = d.owned.filter(mine).sort((a, b) => got(b) - got(a)), idle = d.idle.filter(mine), all = cat || ctx.all;
-    const cut = (list, n) => (all ? list : list.slice(0, n));
-    const name = (r, sub) => `<td><div class="v-name"><span class="v-plan-ic">${itemIcon(ctx, r)}</span><div><b>${esc(nameOf(r))}</b>${r.times > 1 ? ` <span class="v-dim">×${r.times}</span>` : ""}<small title="${esc(clean(sub))}">${esc(clean(sub))}</small></div></div></td>`;
-    const buyRow = (cls) => (r) => `<tr class="${cls}">${name(r, r.boost)}<td>${amt(ctx, r.price)}${r.times > 1 ? `<small>the next one</small>` : ""}</td><td class="v-plan-g">${gain(ctx, r.gain)}</td>` +
-      `<td>${pay(r.payback, d.redYears)}${r.times > 1 && r.lastPay > r.payback * 1.05 ? `<small>the last: ${fmtPay(r.lastPay)}</small>` : ""}</td><td class="v-plan-when">${r.atDay != null ? when(r.atDay) : quick(r) ? `<span class="v-dim">no money left for it</span>` : ""}</td></tr>`;
-    const head = (t, n, cls = "") => `<tr class="v-plan-sec ${cls}"><td colspan="5">${t}${n != null ? ` <span class="v-dim">${n}</span>` : ""}</td></tr>`;
-    let h = "";
-    const more = (n, what) => (n > 0 ? `<tr><td colspan="5"><button type="button" class="dash-toggle-btn" onclick="_planAll()">show ${n} more ${what}</button></td></tr>` : "");
-    if (have) {
-      const list = cut(own, 40);
-      h += head("✓ What I have", own.length) + list.map((r) => `<tr class="v-plan-have">${name(r, r.boost)}<td class="v-dim">${r.price ? amt(ctx, r.price) : "–"}</td><td>${got(r) ? gain(ctx, got(r)) : `<span class="v-dim">0</span>`}</td>` +
-        `<td colspan="2" class="v-dim">${got(r) ? "owned" : esc(r.reason || "adds nothing to what you farm now")}</td></tr>`).join("") + more(own.length - list.length, "you have");
-    }
-    if (buy) {
-      const a = cut(up, 25), b = cut(down, 12);
-      h += head("Worth buying", up.length) + (a.length ? a.map(buyRow("")).join("") : `<tr><td colspan="5" class="v-dim">Nothing here pays back within ${d.redYears} years.</td></tr>`) + more(up.length - a.length, `that pay back within ${d.redYears} years`);
-      if (b.length) h += `<tr class="v-plan-line"><td colspan="5"><span>${d.redYears} years — below this line only for fun</span></td></tr>` + b.map(buyRow("v-plan-below")).join("") + more(down.length - b.length, "below the line");
-      if (cat && idle.length) h += head("Only if you farm something else", idle.length) + idle.map((r) => `<tr class="v-plan-below">${name(r, r.boost)}<td>${amt(ctx, r.price)}</td><td>${gain(ctx, r.gain)}</td><td colspan="2" class="v-dim">${esc(r.reason)}</td></tr>`).join("");
-    }
-    const chip = (on, call, label) => `<button type="button" class="dash-toggle-btn${on ? " on" : ""}" onclick="${call}">${label}</button>`;
-    const bar = cat ? `<span class="v-plan-sel">${catIcon(ctx, cat)}<b>${esc(catLabel(cat))}</b></span>${chip(false, "_planPick('')", "✕ show everything")}`
-      : chip(ctx.show !== "have", "_planShow('buy')", "What to buy") + chip(ctx.show === "have", "_planShow('have')", "What I have") + `<span class="v-dim">or click a resource above</span>`;
-    return { html: `<div class="v-plan-chips">${bar}</div><div class="v-plan-scroll"><table class="w-table v-plan-table v-plan-2l v-plan-buys"><thead><tr><th>item</th><th>price</th><th>FLOWER/day</th><th>pays back in</th><th class="v-plan-when">when</th></tr></thead><tbody>${h}</tbody></table></div>` };
-  },
-};
-
 // ── ⭐ skills: what a point adds ──
 // The points a tier needs spent on the tree's tier 1 + 2 skills (the game's choseSkill.ts): tier 2 half of
 // the tier 1 skills, tier 3 one more than all of them. → how many are missing for this skill
@@ -205,26 +166,62 @@ export function skillPicks(sk) {
   take.sort((a, b) => b.per - a.per); drop.sort((a, b) => a.net - b.net);
   return { take, drop, zero };
 }
-export const planSkills = {
-  type: "plan-skills", title: "⭐ Skills", page: "plan", needs,
-  // ctx: { icon, cat: the resource picked above or "", allSkills: every row }
+
+// ── 📋 one table: what I have and what I could have, items and skills ──
+export const planTable = {
+  type: "plan-table", title: "📋 What I have and what I could buy", page: "plan", needs,
+  // ctx: { icon, cat: a category id or "", show: "buy" | "have", kind: "" | "items" | "skills", all: every item, allSkills: every skill }
   view({ plan: d } = {}, ctx = {}) {
     if (!d) return { empty: "Working out the plan…" };
+    const cat = ctx.cat || "", mine = (r) => !cat || r.cats.includes(cat), have = cat || ctx.show === "have", buy = cat || ctx.show !== "have";
+    const items = ctx.kind !== "skills", skills = ctx.kind !== "items";
+    const byPay = (a, b) => (a.payback ?? Infinity) - (b.payback ?? Infinity);
+    // an item the plan has no money for (all income taken out) still belongs by its payback, not under the line
+    const quick = (r) => r.payback != null && r.payback <= d.redYears * YEAR, inPlan = new Set(d.plan.map((r) => r.name));
+    const up = groupRows([...d.plan, ...d.below.filter((r) => quick(r) && !inPlan.has(r.name))].filter(mine)).sort(byPay), upNames = new Set(up.map((r) => r.name));
+    const down = groupRows(d.below.filter((r) => mine(r) && !quick(r))).filter((r) => !upNames.has(r.name)).sort(byPay);
+    const got = (r) => (cat ? r.by[cat] || 0 : r.gain);   // on a resource: what the item adds there
     // a picked resource filters after the picks: a tier opens by all the points in its tree
-    const cat = ctx.cat || "", catsOf = new Map((d.skills.rows || []).map((r) => [r.name, r.cats || []])), mine = (r) => !cat || (catsOf.get(r.name) || []).includes(cat);
-    const picks = skillPicks(d.skills), take = picks.take.filter(mine), drop = picks.drop.filter(mine), zero = picks.zero.filter(mine);
-    const have = cat ? (d.skills.rows || []).filter((r) => r.has && r.net > 1e-6 && mine(r)).sort((a, b) => b.net - a.net).map((r) => ({ ...r, what: r.boost })) : [];
-    const max = Math.max(1e-9, ...take.map((r) => r.per));
-    if (!take.length && !drop.length && !zero.length && !have.length) return { empty: cat ? `No skill changes ${catLabel(cat).toLowerCase()}.` : "No skill data." };
-    const row = (r) => `<tr><td><div class="v-name"><span class="v-plan-ic">${icon(ctx, r.name)}</span><div><b>${esc(r.name)}${r.level ? ` · level ${r.level}` : ""}</b><small>${esc(r.what.replace(/^Level \d+: /, ""))}</small></div></div></td>` +
-      `<td>${esc(r.tree)} <span class="v-dim">T${r.tier}</span>${r.locked ? `<small>opens after ${r.locked} more point${r.locked > 1 ? "s" : ""} in ${esc(r.tree)}</small>` : ""}</td><td>${r.points}<span class="v-plan-pt"> pt</span>${r.shards ? `<small>+ ${r.shards} shard${r.shards > 1 ? "s" : ""}</small>` : ""}</td><td class="${r.net >= 0 ? "v-plan-g" : "v-plan-r"}">${gain(ctx, r.net)}</td>` +
-      `<td>${r.per ? `<b>${gain(ctx, r.per)}</b><div class="v-bar"><i class="v-ok" style="width:${Math.round(r.per / max * 100)}%"></i></div>` : ""}</td></tr>`;
-    const list = ctx.allSkills || cat ? take : take.slice(0, 12);
-    return { html: `<div class="v-plan-chips">${cat ? `<span class="v-plan-sel">${catIcon(ctx, cat)}<b>${esc(catLabel(cat))}</b></span><button type="button" class="dash-toggle-btn" onclick="_planPick('')">✕ show everything</button>` : ""}<b>${d.skills.freePts} free point${d.skills.freePts === 1 ? "" : "s"}</b><span class="v-dim">level ${esc(d.skills.level)} · the best use of a point first</span></div>` +
-      `<div class="v-plan-scroll"><table class="w-table v-plan-table v-plan-2l v-plan-skl"><thead><tr><th>skill</th><th>tree</th><th>points</th><th>FLOWER/day</th><th>per point</th></tr></thead><tbody>${list.map(row).join("")}` +
-      (have.length ? `<tr class="v-plan-sec"><td colspan="5">✓ What I have <span class="v-dim">${have.length}</span></td></tr>${have.map(row).join("")}` : "") +
-      (drop.length ? `<tr class="v-plan-line"><td colspan="5"><span>you have these and they cost you FLOWER</span></td></tr>${drop.map(row).join("")}` : "") + `</tbody></table></div>` +
-      (take.length > list.length ? `<button type="button" class="dash-toggle-btn" onclick="_planAllSkills()">show ${take.length - list.length} more</button>` : "") +
+    const catsOf = new Map((d.skills.rows || []).map((r) => [r.name, r.cats || []])), mineSk = (r) => !cat || (catsOf.get(r.name) || []).includes(cat);
+    const picks = skillPicks(d.skills), take = picks.take.filter(mineSk), drop = skills ? picks.drop.filter(mineSk) : [], zero = skills ? picks.zero.filter(mineSk) : [];
+    const ownSk = (d.skills.rows || []).filter((r) => r.has && r.net > 1e-6 && mineSk(r)).map((r) => ({ ...r, skill: true }));
+    const worth = (r) => (r.skill ? r.net : got(r));
+    const own = [...(items ? d.owned.filter(mine) : []), ...(skills ? ownSk : [])].sort((a, b) => worth(b) - worth(a)), idle = d.idle.filter(mine), all = cat || ctx.all;
+    const cut = (list, n) => (all ? list : list.slice(0, n));
+    const name = (r, sub) => `<td><div class="v-name"><span class="v-plan-ic">${itemIcon(ctx, r)}</span><div><b>${esc(nameOf(r))}</b>${r.times > 1 ? ` <span class="v-dim">×${r.times}</span>` : ""}<small title="${esc(clean(sub))}">${esc(clean(sub))}</small></div></div></td>`;
+    // a skill is paid in points: its price is points, and what a point adds stands where an item has its payback
+    const skName = (r) => `<td><div class="v-name"><span class="v-plan-ic">${icon(ctx, r.name)}</span><div><b>${esc(r.name)}${r.level ? ` · level ${r.level}` : ""}</b> <span class="v-dim">${esc(r.tree)} T${r.tier}</span>` +
+      `<small>${esc(clean(r.what ?? r.boost).replace(/^Level \d+: /, ""))}</small>${r.locked ? `<small class="v-plan-lock">opens after ${r.locked} more point${r.locked > 1 ? "s" : ""} in ${esc(r.tree)}</small>` : ""}</div></div></td>`;
+    const points = (r) => `${r.points} point${r.points === 1 ? "" : "s"}${r.shards ? `<small>+ ${r.shards} shard${r.shards > 1 ? "s" : ""}</small>` : ""}`;
+    const skRow = (r) => `<tr>${skName(r)}<td>${points(r)}</td><td class="${r.net >= 0 ? "v-plan-g" : "v-plan-r"}">${gain(ctx, r.net)}</td><td>${r.per ? `<b>${gain(ctx, r.per)}</b><small>per point</small>` : ""}</td><td class="v-plan-when"></td></tr>`;
+    const buyRow = (cls) => (r) => `<tr class="${cls}">${name(r, r.boost)}<td>${amt(ctx, r.price)}${r.times > 1 ? `<small class="v-plan-once">the next one</small>` : ""}</td><td class="v-plan-g">${gain(ctx, r.gain)}</td>` +
+      `<td>${pay(r.payback, d.redYears)}${r.times > 1 && r.lastPay > r.payback * 1.05 ? `<small>the last: ${fmtPay(r.lastPay)}</small>` : ""}</td><td class="v-plan-when">${r.atDay != null ? when(r.atDay) : quick(r) ? `<span class="v-dim">no money left for it</span>` : ""}</td></tr>`;
+    const head = (t, n, cls = "") => `<tr class="v-plan-sec ${cls}"><td colspan="5">${t}${n != null ? ` <span class="v-dim">${n}</span>` : ""}</td></tr>`;
+    let h = "";
+    const more = (n, what) => (n > 0 ? `<tr><td colspan="5"><button type="button" class="dash-toggle-btn" onclick="_planAll()">show ${n} more ${what}</button></td></tr>` : "");
+    if (have) {
+      const list = cut(own, 40);
+      h += head("✓ What I have", own.length) + list.map((r) => r.skill ? `<tr class="v-plan-have">${skName(r)}<td class="v-dim">${points(r)}</td><td>${gain(ctx, r.net)}</td><td colspan="2" class="v-dim">skill</td></tr>` : `<tr class="v-plan-have">${name(r, r.boost)}<td class="v-dim">${r.price ? amt(ctx, r.price) : "–"}</td><td>${got(r) ? gain(ctx, got(r)) : `<span class="v-dim">0</span>`}</td>` +
+        `<td colspan="2" class="v-dim">${got(r) ? "owned" : esc(r.reason || "adds nothing to what you farm now")}</td></tr>`).join("") + more(own.length - list.length, "you have");
+    }
+    if (drop.length) h += `<tr class="v-plan-line"><td colspan="5"><span>you have these skills and they cost you FLOWER</span></td></tr>` + drop.map(skRow).join("");
+    if (buy && skills) {
+      const list = ctx.allSkills || cat ? take : take.slice(0, ctx.kind === "skills" ? 12 : 5), left = take.length - list.length;
+      h += head("Skills to take", `${d.skills.freePts} free point${d.skills.freePts === 1 ? "" : "s"} · level ${esc(d.skills.level)} · the best use of a point first`) +
+        (list.length ? list.map(skRow).join("") : `<tr><td colspan="5" class="v-dim">No skill to take adds FLOWER here.</td></tr>`) +
+        (left > 0 ? `<tr><td colspan="5"><button type="button" class="dash-toggle-btn" onclick="_planAllSkills()">show ${left} more skill${left > 1 ? "s" : ""}</button></td></tr>` : "");
+    }
+    if (buy && items) {
+      const a = cut(up, 25), b = cut(down, 12);
+      h += head("Items worth buying", up.length) + (a.length ? a.map(buyRow("")).join("") : `<tr><td colspan="5" class="v-dim">Nothing here pays back within ${d.redYears} years.</td></tr>`) + more(up.length - a.length, `that pay back within ${d.redYears} years`);
+      if (b.length) h += `<tr class="v-plan-line"><td colspan="5"><span>${d.redYears} years — below this line only for fun</span></td></tr>` + b.map(buyRow("v-plan-below")).join("") + more(down.length - b.length, "below the line");
+      if (cat && idle.length) h += head("Only if you farm something else", idle.length) + idle.map((r) => `<tr class="v-plan-below">${name(r, r.boost)}<td>${amt(ctx, r.price)}</td><td>${gain(ctx, r.gain)}</td><td colspan="2" class="v-dim">${esc(r.reason)}</td></tr>`).join("");
+    }
+    const chip = (on, call, label) => `<button type="button" class="dash-toggle-btn${on ? " on" : ""}" onclick="${call}">${label}</button>`;
+    const bar = cat ? `<span class="v-plan-sel">${catIcon(ctx, cat)}<b>${esc(catLabel(cat))}</b></span>${chip(false, "_planPick('')", "✕ every resource")}`
+      : chip(ctx.show !== "have", "_planShow('buy')", "What to buy") + chip(ctx.show === "have", "_planShow('have')", "What I have") + `<span class="v-dim">or click a resource above</span>`;
+    const kinds = [["", "Everything"], ["items", "Items"], ["skills", "Skills"]].map(([k, l]) => chip((ctx.kind || "") === k, `_planKind('${k}')`, l)).join("");
+    return { html: `<div class="v-plan-chips">${bar}</div><div class="v-plan-chips">${kinds}</div><div class="v-plan-scroll"><table class="w-table v-plan-table v-plan-2l v-plan-buys"><thead><tr><th>item</th><th>price</th><th>FLOWER/day</th><th>pays back in</th><th class="v-plan-when">when</th></tr></thead><tbody>${h}</tbody></table></div>` +
       (zero.length ? `<details><summary>${zero.length} skills add no FLOWER on your farm</summary><div class="v-dim">${zero.map((r) => `${esc(r.name)}${r.has ? " ✓" : ""}`).join(" · ")}</div></details>` : "") };
   },
 };
