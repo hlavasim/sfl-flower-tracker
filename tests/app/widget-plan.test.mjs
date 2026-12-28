@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { WIDGETS } from "../../widgets/registry.mjs";
 import { planMoney, planCards, planTable, planSkills, planShare, planQuery, groupRows, skillPicks, tierMissing, payTone, fmtPay } from "../../widgets/plan.mjs";
 import { homeMoney } from "../../widgets/home.mjs";
@@ -38,6 +39,13 @@ test("table: sorted by payback, one row for a repeated purchase, slower items un
   assert.match(html, /8\.0 years/);
   assert.doesNotMatch(html, /Beetle/);
   assert.match(planTable.view({ plan }, { show: "have" }).html, /Beetle/);
+});
+
+test("an item that pays back fast but gets no money stands above the red line, with why", () => {
+  const { html } = planTable.view({ plan: { ...plan, below: [...plan.below, item("Astrolabe", 640)] } }, { show: "buy" });
+  const at = html.indexOf("Astrolabe");
+  assert.ok(at > 0 && at < html.indexOf("v-plan-line") && html.indexOf("v-plan-line") < html.indexOf("Turtle"));
+  assert.match(html.slice(at, html.indexOf("v-plan-line")), /no money left for it/);
 });
 
 test("table on one resource: owned (its own share) and missing together", () => {
@@ -79,4 +87,22 @@ test("small helpers", () => {
   assert.equal(groupRows(plan.plan)[1].lastPay, 900);
   assert.match(homeMoney.view({ plan }, {}).html, /50\.0\/day[\s\S]*Idol/);
   for (const w of [planMoney, planCards, planTable, planSkills, homeMoney]) assert.ok(w.view({}, {}).empty);
+});
+
+test("the slider keeps the chosen share while its plan is worked out, and says so when it fails", () => {
+  const d = { income: 200, share: 0.5, redYears: 5, balance: 0, plan: [] };
+  const html = (ctx) => planMoney.view({ plan: d }, ctx).html;
+  const same = html({ share: 50 }), waiting = html({ share: 100 }), failed = html({ share: 100, failed: "502 <x>" });
+  assert.match(same, /value="50"/);
+  assert.doesNotMatch(same, /v-plan-wait|v-plan-note/);
+  assert.match(waiting, /<b>100 %<\/b><input[^>]*value="100"/);
+  assert.match(waiting, /<b>200<\/b><span>a day to take out/, "the daily amount follows the slider at once");
+  assert.match(waiting, /Working out the plan for 100 %.*still for 50 %/);
+  assert.match(waiting, /v-plan-two v-plan-wait/);
+  assert.match(failed, /Could not work out the plan for 100 %: 502 &lt;x&gt;.*_wRefresh\(\)/);
+  assert.doesNotMatch(failed, /Working out/);
+});
+
+test("the PLAN page hands the slider's share and a failed load to the widget", () => {
+  assert.match(readFileSync(new URL("../../flowers.html", import.meta.url), "utf8"), /share: q\.share, failed: entry && !entry\.data \?/);
 });

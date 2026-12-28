@@ -55,11 +55,14 @@ export function groupRows(rows) {
 // ── 💰 the money ──
 export const planMoney = {
   type: "plan-money", title: "💰 Money", page: "plan", needs,
-  // ctx: { icon, btc() → { btc, flower } | { loading } | { error } | null, now? }
+  // ctx: { icon, btc() → { btc, flower } | { loading } | { error } | null, now?,
+  //        share: the % the slider is set to, failed: why its plan could not be worked out }
   view({ plan: d } = {}, ctx = {}) {
     if (!d) return { empty: "Working out the plan…" };
     const now = ctx.now || Date.now(), p = projectPlan({ startIncome: d.income, share: d.share, steps: d.plan });
-    const out = d.income * d.share, F = icon(ctx, "Flower Token");
+    // the slider's share; the plan on screen is still the last one's until the server has worked out the new one
+    const pct = ctx.share ?? Math.round(d.share * 100), wait = pct !== Math.round(d.share * 100), dim = wait ? " v-plan-wait" : "";
+    const out = d.income * pct / 100, F = icon(ctx, "Flower Token");
     const buyNow = d.plan.filter((r) => r.atDay < 1), later = d.plan.filter((r) => r.atDay >= 1).slice(0, buyNow.length ? 4 : 6);
     const step = (r) => `<div class="v-plan-step"><span class="v-plan-ic">${itemIcon(ctx, r)}</span><div><b>${esc(r.name)}</b><small>${esc(r.boost)}</small></div>` +
       `<span class="v-plan-num">${F}${fmtF(r.price)}</span><span class="v-plan-num v-plan-g">${signed(r.gain)}/day</span>${pay(r.payback, d.redYears)}<span class="v-dim">${when(r.atDay)}</span></div>`;
@@ -67,17 +70,19 @@ export const planMoney = {
     let btc = "";
     if (b && b.flower != null) {
       const day = b.flower > 0 ? p.dayOf(b.flower) : 0;
-      btc = `<div class="v-kpi"><b>${day === 0 ? "done" : day == null ? "never" : dateOf(day, now)}</b><span>${b.flower > 0 ? `BTC investment back (₿ ${b.btc.toFixed(3)} = ${fmtF(b.flower)} FLOWER left)` : "BTC investment is back"}</span></div>`;
+      btc = `<div class="v-kpi${dim}"><b>${day === 0 ? "done" : day == null ? "never" : dateOf(day, now)}</b><span>${b.flower > 0 ? `BTC investment back (₿ ${b.btc.toFixed(3)} = ${fmtF(b.flower)} FLOWER left)` : "BTC investment is back"}</span></div>`;
     } else if (b) btc = `<div class="v-kpi"><b>…</b><span>BTC investment back: ${esc(b.error || b.loading || "")}</span></div>`;
     const years = [1, 2, 5, 10, 100].map((y) => { const t = p.takenBy(y * YEAR), flat = d.income * y * YEAR;
       return `<tr><td>${y} year${y > 1 ? "s" : ""}</td><td>${fmtF(p.rateAt(y * YEAR))}</td><td><b>${fmtF(t)}</b></td><td class="${t >= flat ? "v-plan-g" : "v-plan-r"}">${signed(t - flat)}</td></tr>`; }).join("");
     return { html: `<div class="v-kpis">` +
         `<div class="v-kpi"><b>${fmtF(d.income)}</b><span>FLOWER a day now</span></div>` +
         `<div class="v-kpi"><b>${fmtF(out)}</b><span>a day to take out (${fmtF(out * 7)} a week)</span></div>` +
-        `<div class="v-kpi"><b>${fmtF(p.finalRate)}</b><span>a day once all is bought (${dateOf(p.doneDay, now)})</span></div>${btc}</div>` +
-      `<label class="v-plan-share">Take out <b>${Math.round(d.share * 100)} %</b><input type="range" min="0" max="100" step="5" value="${Math.round(d.share * 100)}" ` +
+        `<div class="v-kpi${dim}"><b>${fmtF(p.finalRate)}</b><span>a day once all is bought (${dateOf(p.doneDay, now)})</span></div>${btc}</div>` +
+      `<label class="v-plan-share">Take out <b>${pct} %</b><input type="range" min="0" max="100" step="5" value="${pct}" ` +
         `oninput="this.previousElementSibling.textContent=this.value+' %'" onchange="_planSetShare(this.value)"> reinvest the rest</label>` +
-      `<div class="v-plan-two"><div><h4>${buyNow.length ? `Buy now <span class="v-dim">· you hold ${fmtF(d.balance)} FLOWER</span>` : "Buy next"}</h4>${buyNow.map(step).join("")}` +
+      (!wait ? "" : ctx.failed ? `<div class="v-plan-note v-plan-r">Could not work out the plan for ${pct} %: ${esc(ctx.failed)}. The numbers below are for ${Math.round(d.share * 100)} %. <button type="button" class="w-link" onclick="_wRefresh()">try again</button></div>`
+        : `<div class="v-plan-note">⏳ Working out the plan for ${pct} %… up to 20 seconds. The dimmed numbers are still for ${Math.round(d.share * 100)} %.</div>`) +
+      `<div class="v-plan-two${dim}"><div><h4>${buyNow.length ? `Buy now <span class="v-dim">· you hold ${fmtF(d.balance)} FLOWER</span>` : "Buy next"}</h4>${buyNow.map(step).join("")}` +
         (buyNow.length && later.length ? `<h4>Then</h4>` : "") + later.map(step).join("") + `</div>` +
       `<div><h4>What comes out</h4><table class="w-table v-plan-years"><thead><tr><th>after</th><th>FLOWER/day</th><th>taken out</th><th>vs buying nothing</th></tr></thead><tbody>${years}</tbody></table>` +
         `<div class="v-dim">At today's prices, selling costs included. "Buying nothing" = taking out all of today's income.</div></div></div>` };
@@ -111,14 +116,16 @@ export const planTable = {
     if (!d) return { empty: "Working out the plan…" };
     const cat = ctx.cat || "", mine = (r) => !cat || r.cats.includes(cat), have = cat || ctx.show === "have", buy = cat || ctx.show !== "have";
     const byPay = (a, b) => (a.payback ?? Infinity) - (b.payback ?? Infinity);
-    const up = groupRows(d.plan.filter(mine)).sort(byPay), upNames = new Set(up.map((r) => r.name));
-    const down = groupRows(d.below.filter(mine)).filter((r) => !upNames.has(r.name)).sort(byPay);
+    // an item the plan has no money for (all income taken out) still belongs by its payback, not under the line
+    const quick = (r) => r.payback != null && r.payback <= d.redYears * YEAR, inPlan = new Set(d.plan.map((r) => r.name));
+    const up = groupRows([...d.plan, ...d.below.filter((r) => quick(r) && !inPlan.has(r.name))].filter(mine)).sort(byPay), upNames = new Set(up.map((r) => r.name));
+    const down = groupRows(d.below.filter((r) => mine(r) && !quick(r))).filter((r) => !upNames.has(r.name)).sort(byPay);
     const got = (r) => (cat ? r.by[cat] || 0 : r.gain);   // on a resource: what the item adds there
     const own = d.owned.filter(mine).sort((a, b) => got(b) - got(a)), idle = d.idle.filter(mine), all = cat || ctx.all;
     const cut = (list, n) => (all ? list : list.slice(0, n));
     const name = (r, sub) => `<td><div class="v-name"><span class="v-plan-ic">${itemIcon(ctx, r)}</span><div><b>${esc(nameOf(r))}</b>${r.times > 1 ? ` <span class="v-dim">×${r.times}</span>` : ""}<small title="${esc(clean(sub))}">${esc(clean(sub))}</small></div></div></td>`;
     const buyRow = (cls) => (r) => `<tr class="${cls}">${name(r, r.boost)}<td>${fmtF(r.price)}${r.times > 1 ? `<small>the next one</small>` : ""}</td><td class="v-plan-g">${signed(r.gain)}</td>` +
-      `<td>${pay(r.payback, d.redYears)}${r.times > 1 && r.lastPay > r.payback * 1.05 ? `<small>the last: ${fmtPay(r.lastPay)}</small>` : ""}</td><td class="v-plan-when">${r.atDay == null ? "" : when(r.atDay)}</td></tr>`;
+      `<td>${pay(r.payback, d.redYears)}${r.times > 1 && r.lastPay > r.payback * 1.05 ? `<small>the last: ${fmtPay(r.lastPay)}</small>` : ""}</td><td class="v-plan-when">${r.atDay != null ? when(r.atDay) : quick(r) ? `<span class="v-dim">no money left for it</span>` : ""}</td></tr>`;
     const head = (t, n, cls = "") => `<tr class="v-plan-sec ${cls}"><td colspan="5">${t}${n != null ? ` <span class="v-dim">${n}</span>` : ""}</td></tr>`;
     let h = "";
     const more = (n, what) => (n > 0 ? `<tr><td colspan="5"><button type="button" class="dash-toggle-btn" onclick="_planAll()">show ${n} more ${what}</button></td></tr>` : "");

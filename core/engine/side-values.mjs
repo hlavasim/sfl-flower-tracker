@@ -839,7 +839,8 @@ export function caveDay(ctx, st, bins) {
   }
   return { net, bins: out, batchesPerDay: per };
 }
-function caveNet(ctx, st) { return caveDay(ctx, st).net; }
+// A boost's worth: a bin that loses FLOWER is better left idle, so making its loss smaller earns nothing.
+function caveNet(ctx, st) { return caveDay(ctx, st).bins.reduce((t, b) => t + Math.max(0, b.dayNet), 0); }
 
 /** Pigs and cave as the farm stands — YOUR INCOME rows. */
 export function sideCavePigsNow(ctx) {

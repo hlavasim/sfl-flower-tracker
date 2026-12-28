@@ -606,6 +606,7 @@ export function buildPowerSection(farm, p2p, nftData, exchange, settings = {}) {
     if (effs.some((e) => /^feed_reduction$|^free_feed$/.test(e.type)) && (capacity.goldenAnimals || {})[ANIMAL_CAT_MAP[catId]]) return `your ${what} already eat for free`;
     if (coinsFreeNow && (effs.some((e) => /^(cost_reduction|seed_cost_pct)$/.test(e.type)) || ["Cheap Rakes", "Alchemist Apron"].includes(b.name))) return "saves coins only, and you have enough of them (coins count as free)";
     if (def.side && !settings.activity && ["aging", "xp", "compost"].includes(catId)) return "needs the farm history (tracked farms only)";
+    if (catId === "cave") return "the cave costs more than it gives at today's prices — a boost only makes the loss smaller";
     if (effs.length && effs.every((e) => e.type === "qualitative")) return noValueReason(b.name, [catId]);
     return "adds nothing with your current setup and prices";
   };

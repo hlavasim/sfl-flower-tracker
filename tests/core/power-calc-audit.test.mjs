@@ -185,6 +185,13 @@ test("a cave that loses FLOWER is not run faster", () => {
   near(sideValue("Rapid Mycelium", { ...ctx, prices: { ...ctx.prices, Wood: 0.001, Stone: 0.001 } }, 3).perDay > 0, true);
 });
 
+test("a cave that loses FLOWER is left idle, so a boost that only makes the loss smaller is worth 0", () => {
+  const ctx = { farm: { bumpkin: { skills: {} }, cave: { tier: 1, machines: { a: {} } } }, prices: { Wood: 1, Stone: 1, Leather: 1, Potato: 0.0005, Egg: 0.01, Wheat: 0.0135 }, coinsPerSFL: 0, coinsFree: true, isActive: () => false };
+  assert.ok(sideCavePigsNow(ctx).cave.net < 0, "this cave loses");
+  near(sideValue("Mushroom House", ctx).perDay, 0);
+  assert.ok(sideValue("Mushroom House", { ...ctx, prices: { ...ctx.prices, Wood: 0.001, Stone: 0.001 } }).perDay > 0, "a cave that earns gains from more mushrooms");
+});
+
 test("Lava Swimwear is worn all year: fuel is the average of the four seasons", () => {
   const f = { ...base, season: { ...(base.season || {}), season: "summer" } };
   const v = (season) => buildPowerSection({ ...f, season: { ...f.season, season } }, p2p, { collectibles: [], wearables: [{ name: "Lava Swimwear", boost_text: "-50% Lava Pit resources", have_boost: 1, floor: 10, supply: 9 }] }, null, {}).boostValues.obsidian["Lava Swimwear"].solo;

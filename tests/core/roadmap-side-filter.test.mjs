@@ -12,7 +12,7 @@ import { roadmapItemValue, getRoadmapSettings } from "../../core/engine/roadmap.
 import { SIDE_MODELS } from "../../core/engine/side-values.mjs";
 
 const J = (f) => JSON.parse(readFileSync(new URL(`../fixtures/${f}`, import.meta.url)));
-const wrap = J("farm-155498.json"), p2p = { ...J("p2p-prices.json"), Truffle: 0.5 }, nfts = J("nfts-sample.json");
+const wrap = J("farm-155498.json"), p2p = { ...J("p2p-prices.json"), Truffle: 0.5, "Green Beetle": 0.35 /* the cave earns */ }, nfts = J("nfts-sample.json");
 const farm = { ...(wrap.farm || wrap), pigpen: { level: 1, animals: { 0: { type: "Pig", experience: 5000 } } }, cave: { tier: 1, machines: { 1: {} } } };
 const activity = { days: 7, saltHarvests: 50 };
 const SIDE = ["salt", "cave", "pigs"];

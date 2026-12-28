@@ -2982,6 +2982,7 @@
     .v-plan-pay.v-plan-bad { background: rgba(224,108,95,0.16); color: var(--c-red); }
     .v-plan-share { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; color: var(--c-muted); }
     .v-plan-share b { color: var(--c-text); min-width: 3em; } .v-plan-share input { flex: 0 1 240px; accent-color: var(--c-accent); }
+    .v-plan-wait { opacity: .4; } .v-plan-note { margin: 0 0 12px; color: var(--c-accent); }
     .v-plan-two { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; }
     .w-frame h4 { margin: 14px 0 6px; font-size: 13px; font-weight: 600; }
     .v-plan-step { display: grid; grid-template-columns: 30px minmax(0, 1fr) 84px 84px 92px 92px; gap: 8px; align-items: center; padding: 7px 0; border-top: 1px solid var(--c-row); }
@@ -6423,7 +6424,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from <a href="https://sfl.world" target="_blank">sfl.world</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v8.00</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v8.01</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6451,6 +6452,11 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v8.01", items: [
+          { t: "fix", text: "PLAN: the take-out slider keeps your choice and says that the plan is being worked out (up to 20 seconds); before, it jumped back to the old share meanwhile. A failed calculation now says so." },
+          { t: "fix", text: "PLAN: items that pay back fast but get no money at your share stand above the red line." },
+          { t: "fix", text: "Mushroom House, Mushroom Hat and the Cave skills are worth 0 while the cave costs more than it gives; the plan no longer tells you to buy them." },
+        ]},
         { ver: "v8.00", items: [
           { t: "new", text: "PLAN page: how much to take out and how much to reinvest (slider, 50 % by default), what to buy now and next, one card per resource with the nearest boost, one table of what you own and what you could buy, and skills by gain per point. Items that take over 5 years to pay back stand under a red line. ROADMAP and POWER stay." },
           { t: "new", text: "Back to one clean design: fixed pages and a HOME page. Boards, the widget gallery, pinning, look options and the iPhone pictures are gone." },
@@ -17364,7 +17370,7 @@
       if (!entry) __store.get(q).then(() => { if (getPage() === "plan") renderPlan(); });
       if (entry && entry.data) _planLast = entry.data;   // a new share keeps the old plan on screen until it is worked out
       if (entry && !entry.data && !_planLast) { app.innerHTML = head + `<div class="w-frame pixel-panel w-error">The plan could not be worked out: ${escHTML(entry.error || "no data")}</div>`; return; }
-      const ctx = { icon: _wIcon, btc: _planBtc, ..._planView };
+      const ctx = { icon: _wIcon, btc: _planBtc, share: q.share, failed: entry && !entry.data ? entry.error || "no data" : "", ..._planView };
       const W = (type) => __widgets.renderPage(type, { data: { plan: _planLast }, ctx, fresh: entry ? __widgets.freshOf([entry]) : undefined });
       app.innerHTML = head + W("plan-money") + (_planLast ? W("plan-cards") + `<div id="plan-table">${W("plan-table")}</div>` + W("plan-skills") +
         `<details class="w-frame pixel-panel"><summary>How it is counted</summary><div class="v-dim"><p>Your measured activity, the seasons averaged over the year, today's prices, selling fee off. ` +
