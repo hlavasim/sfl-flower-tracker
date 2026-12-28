@@ -17,7 +17,6 @@ const NO_DATA = "No roadmap data.";
 // +1.20 / −0.40 / 0, green / red / dim (the page's fmtNet)
 const sgn = (n) => (n > 0.001 ? "+" : n < -0.001 ? "−" : "") + fmtFlower(Math.abs(n));
 const netHtml = (n) => `<span class="${n > 0.001 ? "v-rms-pos" : n < -0.001 ? "v-rms-neg" : "v-dim"}">${sgn(n)}</span>`;
-const tone = (n) => (n > 0.001 ? "ok" : n < -0.001 ? "bad" : "");
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const plural = (t, n) => (t === "Sheep" ? t : `${t}${n === 1 ? "" : "s"}`);
 
@@ -54,20 +53,6 @@ export const roadmapGifts = {
         `Treasure ~${fmtFlower(k["Treasure Key"] || 0)} · Rare ~${fmtFlower(k["Rare Key"] || 0)} · Luxury ~${fmtFlower(k["Luxury Key"] || 0)} ${fl(ctx)}. ` +
         `Best flower = most friendship points per grow-day.</div>` };
   },
-};
-roadmapGifts.look = "number-list-t";
-roadmapGifts.glanceModel = (data = {}, ctx = {}) => {
-  const out = roadmapGifts.build(data, ctx);
-  if (!out.rows.length) return { empty: out.empty };
-  const top = out.rows.filter((r) => r.bed), day = top.reduce((a, r) => a + r.perDay, 0);
-  return {
-    head: { value: `+${fmtFlower(day)}`, unit: "/day", tone: day > 0.02 ? "ok" : "", cap: `gifting the top ${top.length} NPC${top.length === 1 ? "" : "s"} daily` },
-    items: out.rows.map((r) => ({ icon: r.npcHtml, name: cap(r.npc), sub: `${r.flower} · ${r.repLabel}`,
-      value: r.perDay > 0.0001 ? `+${fmtFlower(r.perDay)}` : "0", tone: r.bed ? (r.perDay > 0.02 ? "ok" : "") : "",
-      ...(r.daysToReward != null ? { chip: { text: `${Math.ceil(r.daysToReward)}d`, tone: r.bed ? "info" : "" } } : {}) })),
-    tiles: [{ label: "beds", value: out.rows.filter((r) => r.bed).length }, { label: "FL/day", value: `+${fmtFlower(day)}` },
-      { label: "best", value: cap(out.rows[0].npc) }],
-  };
 };
 
 // ── 🚚 Deliveries and bounties ──
@@ -107,21 +92,8 @@ export const roadmapDeliveries = {
     const worth = all.filter((r) => r.net > 0.001).length;
     return { rows, empty: all.length ? "Nothing to show with this filter." : "No open deliveries or bounties.",
       footer: `<div class="v-dim">${x.deliveries.length} deliveries · ${x.bounties.length} bounties · ${worth} worth doing. Net = reward (SFL + coins + marks/keys + tickets × ${x.ticketValue} ${fl(ctx)}) − what you give. ` +
-        `Tickets cannot be sold, so they count at the ticket value set in ⚙ Settings.</div>` };
+        `Tickets cannot be sold, so they count at the ticket value set in Settings.</div>` };
   },
-};
-roadmapDeliveries.look = "number-list-t";
-roadmapDeliveries.glanceModel = (data = {}, ctx = {}, opts = {}) => {
-  const out = roadmapDeliveries.build(data, ctx, opts);
-  if (!out.rows.length) return { empty: out.empty };
-  const worth = out.rows.filter((r) => r.net > 0.001), gain = worth.reduce((a, r) => a + r.net, 0);
-  return {
-    head: { value: worth.length, unit: `/${out.rows.length}`, cap: `worth doing · +${fmtFlower(gain)} 🌸`,   // glance text is escaped: the flower as text, not the page's <img> tone: worth.length ? "ok" : "",
-      ring: (worth.length / out.rows.length) * 100, ringTone: "ok" },
-    items: out.rows.map((r) => ({ icon: r.iconHtml, name: r.name, sub: r.give, value: sgn(r.net), tone: tone(r.net) })),
-    tiles: [{ label: "deliveries", value: out.rows.filter((r) => r.kind === "delivery").length }, { label: "bounties", value: out.rows.filter((r) => r.kind === "bounty").length },
-      { label: "worth it", value: worth.length }, { label: "net", value: `+${fmtFlower(gain)}` }],
-  };
 };
 
 // ── 🐔 Animal feeding ──
@@ -157,20 +129,6 @@ export const roadmapAnimalFeed = {
       footer: `<div class="v-dim">Produce sold at p2p − feed − sickness, a day. Food changes only the feed cost, so the cheapest food for your animals' levels wins (★). Red even at ★ = feeding that pen loses FLOWER.</div>` };
   },
 };
-roadmapAnimalFeed.look = "list-1";
-roadmapAnimalFeed.glanceModel = (data = {}, ctx = {}) => {
-  const x = extrasOf(data.roadmap);
-  if (!x) return { empty: NO_DATA };
-  if (!x.animalFeed.length) return { empty: "No animals." };
-  const pens = x.animalFeed.map((b) => ({ b, best: b.rows[0] })), total = pens.reduce((a, p) => a + Math.max(0, p.best.net), 0);
-  const losing = pens.filter((p) => !(p.best.net > 0.001));
-  return {
-    head: { value: sgn(total), unit: "/day", tone: tone(total), cap: losing.length ? `${losing.length} pen${losing.length === 1 ? "" : "s"} lose FLOWER` : "every pen pays" },
-    items: pens.map(({ b, best }) => ({ icon: icon(ctx, b.animalType), name: `${plural(b.animalType, b.count)} ×${b.count}`,
-      sub: best.net > 0.001 ? `feed ${best.food}` : "don't feed", value: sgn(best.net), tone: tone(best.net) })),
-    tiles: pens.map(({ b, best }) => ({ label: plural(b.animalType, b.count).toLowerCase(), value: sgn(best.net) })),
-  };
-};
 
 // ── 📈 Animal lifecycle ──
 export const roadmapAnimalLife = {
@@ -199,20 +157,6 @@ export const roadmapAnimalLife = {
       footer: `<div class="v-dim">One animal's net FLOWER a day at each level (produce − feed − sickness, your boosts); ★ = the peak, the outlined level = your average. Multiply by the pen size.</div>` };
   },
 };
-roadmapAnimalLife.look = "list-1";
-roadmapAnimalLife.glanceModel = (data = {}, ctx = {}) => {
-  const out = roadmapAnimalLife.build(data, ctx);
-  if (!out.rows.length) return { empty: out.empty };
-  const top = Math.max(0.001, ...out.rows.map((r) => Math.abs(r.peakNet)));
-  const past = out.rows.filter((r) => r.lastPos > 0 && r.avgL > r.lastPos);
-  return {
-    head: { value: past.length, unit: `/${out.rows.length}`, tone: past.length ? "warn" : "ok",
-      cap: past.length ? `past break-even: ${past.map((r) => r.animalType).join(", ")}` : "no pen past its break-even level" },
-    items: out.rows.map((r) => ({ icon: r.animalHtml, name: r.animalType, sub: r.lastPos > 0 ? `pays to L${r.lastPos} · you L${r.avgL}` : `never pays · you L${r.avgL}`,
-      value: `L${r.peak} ${sgn(r.peakNet)}`, tone: tone(r.peakNet), pct: (Math.abs(r.peakNet) / top) * 100 })),
-    tiles: out.rows.map((r) => ({ label: r.animalType.toLowerCase(), value: r.lastPos > 0 ? `≤ L${r.lastPos}` : "never" })),
-  };
-};
 
 // ── ⏳ Expired — renew: weather protection used up or missing, shrines that lapsed and pay back ──
 // The rows are the page's roadmapExpiredRows (it shares the SHRINES page's shrine helpers), reached
@@ -240,17 +184,6 @@ export const roadmapExpired = {
     return { rows, empty: "Nothing has lapsed — weather protection and shrines are all up.",
       footer: `<div class="v-dim">Only what runs out by itself and stops working: shrines (7 days, listed when they pay back) and protection against weather events.</div>` };
   },
-};
-roadmapExpired.look = "number-list-2";
-roadmapExpired.glanceModel = (data = {}, ctx = {}) => {
-  const out = roadmapExpired.build(data, ctx);
-  if (!out.rows.length) return { empty: out.empty };
-  const urgent = out.rows.filter((r) => r.warn).length, gain = out.rows.reduce((a, r) => a + (r.gain > 0 ? r.gain : 0), 0);
-  return {
-    head: { value: out.rows.length, cap: `to renew${urgent ? ` · ${urgent} uncovered` : ""}${gain > 0 ? ` · +${fmtFlower(gain)}/d` : ""}`, tone: urgent ? "warn" : "" },
-    items: out.rows.map((r) => ({ icon: r.iconHtml, name: plain(r.what), sub: plain(r.note),
-      ...(r.gain != null ? { value: `${r.gain > 0 ? "+" : ""}${fmtFlower(r.gain)}`, tone: r.gain > 0 ? "ok" : "bad" } : { chip: { text: r.warn ? "now" : "renew", tone: r.warn ? "warn" : "" } }) })),
-  };
 };
 
 // ── ⭐ Skills: every skill's FLOWER a day on this farm (section=roadmap's extras.skills, the same
@@ -304,22 +237,6 @@ export const roadmapSkills = {
       footer: `<div class="v-dim">Level ${k.level} · ≈${k.freePts} free point${k.freePts === 1 ? "" : "s"}${k.sflPerPt > 0 ? ` · ${fmtFlower(k.sflPerPt)} SFL of XP a point` : ""} · ${take} worth taking · ${reset} owned but losing FLOWER. ` +
         `FLOWER a day on your farm at ${k.effMode === "real" ? "your last-7-days activity" : "100 % (theoretical)"} efficiency.</div>` };
   },
-};
-roadmapSkills.look = "number-list-t";
-roadmapSkills.glanceModel = (data = {}, ctx = {}) => {
-  const out = roadmapSkills.build(data, ctx, { show: "all" });
-  if (!out.rows.length) return { empty: out.empty };
-  const k = data.roadmap.extras.skills;
-  const take = out.rows.filter((r) => r.verdict === "take").sort((a, b) => b.net - a.net);
-  const reset = out.rows.filter((r) => r.verdict === "reset").sort((a, b) => a.net - b.net);
-  const best = take[0];
-  return {
-    head: best ? { value: `+${fmtFlower(best.net)}`, unit: "/day", tone: "ok", cap: `best to take: ${best.name} (${best.points} pt)` }
-      : { value: "✓", tone: "ok", cap: "no unowned skill adds FLOWER" },
-    items: [...take.slice(0, 8).map((r) => ({ icon: r.iconHtml, name: r.name, sub: `${r.tree} T${r.tier} · ${r.points} pt`, value: `+${fmtFlower(r.net)}`, tone: "ok" })),
-      ...reset.map((r) => ({ icon: r.iconHtml, name: r.name, sub: "owned, loses FLOWER", value: `−${fmtFlower(-r.net)}`, tone: "bad", chip: { text: "reset?", tone: "bad" } }))],
-    tiles: [{ label: "level", value: k.level }, { label: "free pts", value: k.freePts }, { label: "to take", value: take.length }, { label: "to reset", value: reset.length }],
-  };
 };
 
 // ── 🌾 What to farm / mine now: every activity's FLOWER a day — gives − costs = net, from
@@ -410,17 +327,4 @@ export const roadmapProfit = {
       footer: `<div class="v-dim">${paying} pay · ${losing} lose FLOWER${sellTotal > 0 ? ` · for sale now in total ~${fmtFlower(sellTotal)} ${fl(ctx)} (each resource once)` : ""}. ` +
         (notes.length ? notes.join(" ") + " " : "") + `gives = a day's production at its sale value; costs = tools, seeds, feed and sickness; net at your harvest efficiency${pf.coinsFree ? ` · coins count as free (you hold ${Number(pf.coins || 0).toLocaleString("en-US")})` : ""}.</div>` };
   },
-};
-roadmapProfit.look = "number-list-t";
-roadmapProfit.glanceModel = (data = {}, ctx = {}, opts = {}) => {
-  const out = roadmapProfit.build(data, ctx, opts);
-  if (!out.rows.length) return { empty: out.empty };
-  const list = out.rows.filter((r) => !r.unvalued).slice().sort((a, b) => b.net - a.net), best = list[0];
-  const paying = list.filter((r) => r.net > 0.001).length;
-  return {
-    head: best ? { value: sgn(best.net), unit: "/day", tone: tone(best.net), hero: best.iconHtml, cap: `best: ${best.label}${best.verdict ? ` (${best.verdict})` : ""}` } : { value: "—", cap: "nothing priced" },
-    items: list.map((r) => ({ icon: r.iconHtml, name: r.label, sub: groupName(r.group) + (r.verdict ? ` · ${r.verdict}` : ""), value: sgn(r.net), tone: tone(r.net) })),
-    tiles: [{ label: "pay", value: paying }, { label: "lose", value: list.filter((r) => r.net < -0.001).length },
-      ...(out.sellTotal > 0 ? [{ label: "for sale", value: fmtFlower(out.sellTotal) }] : [])],
-  };
 };

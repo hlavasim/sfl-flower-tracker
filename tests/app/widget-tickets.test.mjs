@@ -3,7 +3,6 @@ import assert from "node:assert";
 import { buildTicketsSection, buildTicketHistory, ticketGoal, AUCTION_REFERENCE } from "../../core/sections/tickets.mjs";
 import * as W from "../../widgets/tickets.mjs";
 import { renderTable } from "../../ui/table.mjs";
-import { renderLook, looksFor, TEMPLATE_IDS } from "../../ui/glance-templates.mjs";
 
 // TICKETS as widgets, over a real compute?section=tickets answer built by the same model the server
 // runs (core/sections/tickets.mjs) on a small farm, with a two-week history.
@@ -183,126 +182,11 @@ test("reference: last auction's lots at today's prices, with the current items l
   assert.match(out.summary, /This chapter's auction: <img data-icon="/);
 });
 
-// ── 📱 glance models ──
-const G = (w, c = ctx(), d = D) => w.glanceModel({ tickets: d }, c, {});
 const GOAL = { goal: () => ({ item: "Salt Rug", est: 100, unit: "flower", tickets: 5000 }) };
 const rowsIn = (html) => (html.match(/class="gx-row[" ]/g) || []).length;
-
-test("📱 glance: every widget has a model and a natural look from the catalogue, no hand-written face; nothing loaded → the message", () => {
-  for (const w of W.TICKETS_WIDGETS) {
-    assert.strictEqual(w.glance, undefined, `${w.type}: the hand-written face is gone`);
-    assert.strictEqual(w.sizes, undefined, w.type);
-    assert.ok(TEMPLATE_IDS.includes(w.look), `${w.type} ${w.look}`);
-    assert.match(G(w, ctx(GOAL), null).empty, /did not load/, w.type);
-    assert.ok(looksFor(G(w, ctx(GOAL))).length >= 3, w.type);
-  }
-});
-
-test("📱 glance summary: tickets by the auction under the ticket icon; the auction counts down live", () => {
-  const m = G(W.ticketsSummary);
-  assert.deepStrictEqual(m.head, { value: "4.4k", hero: ICON("Shiny Feather"), cap: "by the auction · now 4k" });
-  assert.strictEqual(m.items.length, 3);
-  assert.deepStrictEqual(m.items[1], { icon: "🔨", name: "auction", sub: "Oct 5", at: D.timeline.ticketAuction });
-  assert.match(renderLook(m, "number").html, /<div class="gx-num(?: gx-num-long)?">4\.4k<\/div><div class="gx-cap">by the auction · now 4k<\/div>/);
-  assert.match(G(W.ticketsSummary, ctx(), { ...D, thisAuction: null }).head.cap, /collected · the auction is over/);
-});
 
 test("📱 glance goal: the verdict word with the reachable share as a ring; the costs as items; no goal → empty", () => {
   const P = W.ticketPlan(D, GOAL.goal()).goal;
   assert.strictEqual(P.verdict, "unreachable");
-  const m = G(W.ticketsGoal, ctx(GOAL));
-  assert.deepStrictEqual([m.head.value, m.head.tone, m.head.ringTone, Math.round(m.head.ring)], ["Short", "warn", "warn", Math.round(P.maxTickets / 50)]);
-  assert.deepStrictEqual(m.items.map((i) => i.name), ["need / week", "reachable", "gem round", "wait and buy"]);
-  assert.match(renderLook(m, "number").html, /class="gx-ring g-warn"/);
-  assert.match(G(W.ticketsGoal, ctx({ goal: () => ({}) })).empty, /Set a chapter goal/);
 });
 
-test("📱 glance today: steps left with a ring (1 of 5 done); open steps by tickets, then the done ones", () => {
-  const m = G(W.ticketsToday);
-  assert.deepStrictEqual(m.head, { value: 4, unit: "left", tone: "", ring: 20, ringTone: "accent", cap: "+18 tickets to collect" });
-  assert.strictEqual(m.items.length, 5);
-  assert.deepStrictEqual(m.items[0], { icon: ICON("Potato"), name: "Tywin", sub: "📦 Delivery", pct: 0, value: "+12", tone: "ok" });
-  assert.deepStrictEqual(m.items[4].chip, { text: "done", tone: "ok" });
-  assert.strictEqual(rowsIn(renderLook(m, "list-1").html), 3);
-  const done = { ...D, sources: D.sources.map((x) => ({ ...x, done: true })) };
-  assert.deepStrictEqual([G(W.ticketsToday, ctx(), done).head.value, G(W.ticketsToday, ctx(), done).head.cap], ["✓", "all done"]);
-});
-
-test("📱 glance items: the top earner first (its natural look: next up); every item by FLOWER; none → empty", () => {
-  const m = G(W.ticketsItems);
-  assert.strictEqual(W.ticketsItems.look, "next");
-  assert.deepStrictEqual(m.head, { value: "1.67", unit: "/day", hero: ICON("Duende Hat"), cap: "FLOWER · Duende Hat" });
-  assert.deepStrictEqual(m.items.slice(0, 3).map((i) => i.name), ["Duende Hat", "Harvest Hourglass", "Ore Hourglass"]);
-  assert.strictEqual(m.items[1].value, "0.83/use");
-  assert.match(renderLook(m, "next").html, /<div class="gx-next-name">Duende Hat<\/div>/);
-  assert.match(G(W.ticketsItems, ctx(), { ...D, items: [] }).empty, /No auction or shop items/);
-});
-
-test("📱 glance schedule: the next round counts down live (at), soonest first; every round over → empty", () => {
-  const m = G(W.ticketsSchedule);
-  assert.strictEqual(m.head.value, "6d");
-  assert.deepStrictEqual(m.items[0], { icon: ICON("Salt Rug"), name: "Salt Rug", sub: "5 of 5 rounds left", at: m.items[0].at, pct: 100 });
-  assert.ok(m.items[0].at > NOW && m.items[0].at <= m.items[1].at);
-  assert.match(renderLook(m, "next", { now: NOW }).html, /<span class="g-at" data-at="\d+">6d \d+h<\/span>/);
-  const ended = { ...D, schedule: { ...D.schedule, items: D.schedule.items.map((i) => ({ ...i, next: null })) } };
-  assert.match(G(W.ticketsSchedule, ctx(), ended).empty, /Every auction round has ended/);
-});
-
-test("📱 glance calculator: the cheapest path's cost; it first, then the others; no estimate → empty", () => {
-  const V = 30000;
-  const m = G(W.ticketsDecide);
-  assert.deepStrictEqual(m.head, { value: `${(V * D.rounds.flower.median / 1000).toFixed(1)}k`, unit: "FLOWER", tone: "ok", cap: "cheapest: FLOWER round" });
-  assert.deepStrictEqual(m.items.map((i) => i.name), ["FLOWER round", "Collect tickets", "Gem round", "Wait and buy"]);
-  assert.deepStrictEqual([m.items[1].value, m.items[1].tone], ["out of reach", "bad"]);
-  assert.match(G(W.ticketsDecide, ctx({ decide: () => ({ est: 0 }) })).empty, /Enter an estimate/);
-});
-
-test("📱 glance this auction: tickets by then with the next lot's gap as a ring; lots just above, then the ones in reach", () => {
-  const m = G(W.ticketsThisAuction);
-  assert.deepStrictEqual([m.head.value, m.head.cap, m.head.ringTone], ["4.4k", "by the auction · Vibraphone is 22 away", "accent"]);
-  assert.deepStrictEqual([m.items[0].name, m.items[0].value, m.items[0].tone], ["Vibraphone", "+22", "warn"]);
-  assert.deepStrictEqual(m.items[1].chip, { text: "in reach", tone: "ok" });
-  assert.match(renderLook(m, "number").html, /gx-ring g-accent/);
-  assert.match(G(W.ticketsThisAuction, ctx(), { ...D, thisAuction: { ...D.thisAuction, weeksUntil: 0 } }).empty, /behind you/);
-});
-
-test("📱 glance next chapter: the best plan's net; reachable lots by net, then those out of reach", () => {
-  const m = G(W.ticketsNextChapter);
-  assert.deepStrictEqual(m.head, { value: "+3.7k", unit: "FLOWER", tone: "ok", hero: ICON("Salt Rug"), cap: "Salt Rug · 12 tickets / week" });
-  assert.deepStrictEqual(m.items.slice(0, 2).map((i) => i.name), ["Salt Rug", "Coat Rack"]);
-  assert.deepStrictEqual(m.items.find((i) => i.name === "Vibraphone").chip, { text: "out of reach", tone: "bad" });
-  assert.match(renderLook(m, "overview-4").html, /class="gx-tiles"/);
-  assert.match(G(W.ticketsNextChapter, ctx(), { ...D, perLot: [] }).empty, /No lot of last chapter/);
-});
-
-test("📱 glance history: FLOWER a ticket for doing everything, week by week as a chart; no weeks → empty", () => {
-  const m = G(W.ticketsHistory);
-  assert.deepStrictEqual(m.head, { value: "0.295", unit: "/ticket", cap: "FLOWER when you do everything · 2 weeks" });
-  assert.strictEqual(m.series.length, 2);
-  assert.deepStrictEqual(m.tiles.slice(0, 2).map((t) => [t.label, t.value]), [["max/week", "211"], ["cost/week", "62.3"]]);
-  assert.match(renderLook(m, "chart-2").html, /class="gx-spark/);
-  assert.match(G(W.ticketsHistory, ctx(), { ...D, history: null }).empty, /No recorded weeks/);
-});
-
-test("📱 glance sources: the cheapest open source; open ones cheapest first, the over-priced in red; all done → empty", () => {
-  const m = G(W.ticketsSources);
-  assert.deepStrictEqual([m.head.value, m.head.tone, m.head.cap], ["free", "ok", "cheapest: Daily reward · +1"]);
-  assert.strictEqual(m.items.length, 6);
-  assert.deepStrictEqual(m.items.find((i) => i.name === "Deliver Sunfish"), { icon: ICON("Sunfish"), name: "Deliver Sunfish", sub: "+2 a week", value: "1.000", tone: "bad", pct: (1 / 12) * 100 });
-  assert.ok(!m.items.some((i) => /Red Cosmos/.test(i.name)), "done sources are left out");
-  // the tickets tile is a week's worth: a daily source counts 7 times
-  const week = m.items.reduce((a, i) => { const [, n, per] = i.sub.match(/^\+(\d+) a (day|week)$/); return a + Number(n) * (per === "day" ? 7 : 1); }, 0);
-  assert.ok(m.items.some((i) => / a day$/.test(i.sub)), "the fixture has a daily source");
-  assert.deepStrictEqual(m.tiles[1], { label: "tickets/week", value: `+${week}` });
-  assert.strictEqual(rowsIn(renderLook(m, "number-list-2").html), 3);
-  const allDone = { ...D, sources: D.sources.map((x) => ({ ...x, done: true })) };
-  assert.match(G(W.ticketsSources, ctx(), allDone).empty, /No open priced source/);
-});
-
-test("📱 glance reference: the lot paying most FLOWER a ticket first; every lot", () => {
-  const m = G(W.ticketsReference);
-  assert.deepStrictEqual([m.head.value, m.head.unit, m.head.cap], ["44.458", "/ticket", "FLOWER · best: Salt Rug"]);
-  assert.strictEqual(m.items.length, D.auction.lots.length);
-  assert.deepStrictEqual([m.items[0].name, m.items[0].pct], ["Salt Rug", 100]);
-  assert.strictEqual(rowsIn(renderLook(m, "list-4").html), 8);
-});

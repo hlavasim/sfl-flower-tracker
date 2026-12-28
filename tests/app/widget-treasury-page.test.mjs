@@ -1,6 +1,5 @@
 import { test } from "node:test";
 import assert from "node:assert";
-import { looksFor, renderLook } from "../../ui/glance-templates.mjs";
 import { readFileSync } from "node:fs";
 import { buildTreasurySection } from "../../core/sections/treasury.mjs";
 import { treasuryValue } from "../../widgets/treasury-value.mjs";
@@ -52,19 +51,19 @@ test("categories: page order, value, share bar in the category colour, top items
   assert.match(html, /<b>1758\.7<\/b>/);
 });
 
-test("items: one category per copy, sorted by total, top 10 with the rest counted; share of the category", () => {
+test("items: one category at a time, sorted by total, top 10 with the rest counted; share of the category", () => {
   const out = treasuryItems.build({ treasury: T }, ctx, { cat: "resources" });
   assert.strictEqual(out.rows.length, 50);
   const html = table(treasuryItems, out);
   assert.strictEqual(keys(html)[0], "Obsidian");
-  assert.match(html, /… and 40 more/);
+  assert.match(html, /show 40 more/);
   assert.match(html, /×67/);
   assert.match(html, /19\.20/);
   assert.match(html, /<img data-i="Obsidian">/);
   const obs = out.rows.find((r) => r.name === "Obsidian");
   assert.strictEqual(obs.share.toFixed(1), (1286.4 / value.totals.resources * 100).toFixed(1));
   assert.match(out.summary, /<b>50<\/b><span>items<\/span>/);
-  const all = applyTableAction(treasuryItems.columns, treasuryItems.defaults, "rows-mode", "all");
+  const all = applyTableAction(treasuryItems.columns, treasuryItems.defaults, "all", "");
   assert.strictEqual(keys(table(treasuryItems, out, all)).length, 50);
 });
 
@@ -73,35 +72,6 @@ test("items: treasures show the treasure boost; produced says it is not sellable
   assert.match(treasuryItems.build({ treasury: T }, ctx, { cat: "produced" }).summary, /not marketplace-sellable/);
   assert.strictEqual(treasuryItems.titleFor({ cat: "wearables" }), "👕 Wearables");
   assert.match(treasuryItems.build({ treasury: null }, ctx, {}).empty, /did not load/);
-});
-
-test("📱 glance model, categories: the biggest share; the categories by value with their share bar; no valuation → empty", () => {
-  // produced food (at production cost) outweighs resources on this farm
-  const m = treasuryCategories.glanceModel({ treasury: T }, ctx);
-  assert.strictEqual(treasuryCategories.look, "list-2");
-  assert.deepStrictEqual(m.head, { value: "41", unit: " %", cap: "Produced · 2.7k 🌸", hero: "🍲" });
-  assert.strictEqual(m.items.length, 6);
-  assert.deepStrictEqual({ ...m.items[1], pct: m.items[1].pct.toFixed(1) }, { icon: "⛏️", name: "Resources", sub: "26.5 % · 50 items", value: "1.8k", pct: "26.5" });
-  assert.deepStrictEqual(m.tiles[0], { label: "🍲 41 %", value: "2.7k" });
-  assert.match(renderLook(m, "list-2").html, /<span class="gx-ic">🍲<\/span><div class="gx-n">Produced<div class="gx-sub-tag">2\.7k<\/div><\/div>/);
-  assert.ok(looksFor(m).length >= 3);
-  assert.match(treasuryCategories.glanceModel({ treasury: null }, ctx).empty, /did not load/);
-  assert.strictEqual(treasuryCategories.glance, undefined, "the hand-written face is gone");
-});
-
-test("📱 glance model, items: the category's value; its items by value (the bar against the biggest); empty category → empty", () => {
-  const m = treasuryItems.glanceModel({ treasury: T }, ctx, { cat: "resources" });
-  assert.strictEqual(treasuryItems.look, "number-list-2");
-  assert.deepStrictEqual([m.head.value, m.head.unit, m.head.cap], ["1.8k", " 🌸", "50 items"]);
-  assert.strictEqual(m.items.length, 50);
-  assert.deepStrictEqual(m.items[0], { icon: '<img data-i="Obsidian">', name: "Obsidian", sub: "×67 · 19.20", value: "1.3k", pct: 100 });
-  assert.deepStrictEqual(m.tiles.map((t) => t.label), ["items", "🌸", "of farm"]);
-  assert.match(renderLook(m, "number").html, /<div class="gx-num(?: gx-num-long)?">1\.8k<small> 🌸<\/small><\/div><div class="gx-cap">50 items<\/div>/);
-  assert.ok(looksFor(m).length >= 3);
-  assert.ok(treasuryItems.glanceModel({ treasury: T }, ctx, { cat: "treasures" }).tiles.some((t) => t.label === "boost"));
-  assert.deepStrictEqual(treasuryItems.glanceModel({ treasury: T }, ctx, { cat: "pets" }), { empty: "No items found." });
-  assert.match(treasuryItems.glanceModel({ treasury: null }, ctx, {}).empty, /did not load/);
-  assert.strictEqual(treasuryItems.glance, undefined);
 });
 
 test("page wiring: the TREASURY page renders its widgets through renderPage", () => {

@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert";
-import { applyOption, tableSettingsPanel } from "../../ui/table.mjs";
+import { applyOption, controlsHtml } from "../../ui/table.mjs";
 import { createHost } from "../../app/widget-host.mjs";
-import { BOARDS_KEY, cleanSettings } from "../../app/boards.mjs";
+import { PANELS_KEY, cleanSettings } from "../../app/panel-settings.mjs";
 
 // A widget's own options (limit, category, a checklist…): declared by the widget, stored per frame
-// under settings.opts, shown on their own first tab of the cog, handed to build() as its third argument.
+// under settings.opts, shown under the panel's title, handed to build() as its third argument.
 
 const OPTIONS = [
   { key: "cat", label: "Kategorie", kind: "select", choices: [["a", "Áčka"], ["b", "Béčka"]] },
@@ -32,19 +32,15 @@ test("applyOption: number clamps and blank clears; bool; select only from its ch
   assert.deepStrictEqual(applyOption(OPTIONS, s, "nope", "1"), s, "unknown key: unchanged");
 });
 
-test("the panel: the options tab comes first and is active by default; each control carries opt:<key>", () => {
-  const html = tableSettingsPanel([{ key: "n", label: "N" }], { opts: { cat: "b", limit: 7, hide: true, pick: ["y"] } }, { options: OPTIONS, optionsLabel: "Cíl" });
-  const tabs = [...html.matchAll(/data-action="settings-tab" data-value="(\w+)" aria-selected="(\w+)"/g)].map((m) => `${m[1]}:${m[2]}`);
-  assert.deepStrictEqual(tabs, ["opts:true", "cols:false", "rows:false", "look:false"]);
-  assert.match(html, />Cíl</);
+test("the controls: a select, a number with its limits, a pressed chip, a checklist that follows the other options", () => {
+  const html = controlsHtml([], [], { opts: { cat: "b", limit: 7, hide: true, pick: ["y"] } }, { options: OPTIONS });
   assert.match(html, /<select data-action="opt:cat">[^]*<option value="b" selected>Béčka<\/option>/);
   assert.match(html, /<input type="number" min="1" max="999" value="7" data-action="opt:limit">/);
-  assert.match(html, /<input type="checkbox" data-action="opt:hide" data-value="0" checked>/);
+  assert.match(html, /class="w-chip on" aria-pressed="true" data-action="opt:hide" data-value="0">Skrýt hotové/);
   assert.match(html, /data-action="opt:pick" data-value="y" checked/);
   assert.match(html, /data-action="opt:pick" data-value="x">/);
   assert.doesNotMatch(html, /data-value="q"/, "the checklist follows the current category");
-  // no options: no such tab, columns first as before
-  assert.doesNotMatch(tableSettingsPanel([{ key: "n", label: "N" }], {}), /data-value="opts"/);
+  assert.strictEqual(controlsHtml([{ key: "n", label: "N" }], []), "", "nothing to control");
 });
 
 test("cleanSettings keeps opts made of plain values and string lists, drops anything else", () => {
@@ -56,7 +52,7 @@ test("cleanSettings keeps opts made of plain values and string lists, drops anyt
 const W = {
   type: "o", title: "Plain", page: "x",
   titleFor: (o) => `Limit ${o.limit}`,
-  options: OPTIONS, optionsLabel: "Cíl",
+  options: OPTIONS,
   defaults: { opts: { cat: "a", limit: 3, hide: true } },
   rowKey: (r) => r.n, rowLabel: (r) => r.n,
   columns: [{ key: "n", label: "N" }],
@@ -76,19 +72,7 @@ test("host: build gets defaults merged with the saved opts; opt:<key> saves; the
   const html = h.renderPage("o", { data: {} });
   assert.deepStrictEqual(rowsIn(html), ["a-10-true"]);
   assert.match(html, /Limit 10/);
-  assert.deepStrictEqual(JSON.parse(storage.m.get(BOARDS_KEY)).page.o.opts, { cat: "a", limit: 10, hide: true });
+  assert.deepStrictEqual(JSON.parse(storage.m.get(PANELS_KEY)).page.o.opts, { cat: "a", limit: 10, hide: true });
   assert.strictEqual(h.handle("page:o", "opt:nope", "1"), true, "handled, nothing changes");
 });
 
-test("host: the cog opens on the options tab; pin with preset opts pins a board copy with them", () => {
-  const h = createHost({ registry: { o: W }, storage: mem() });
-  h.handle("page:o", "cog", "");
-  assert.match(h.renderPage("o", { data: {} }), /data-value="opts" aria-selected="true"/);
-  h.handle("page:o", "pin", JSON.stringify({ opts: { cat: "b", limit: 10 } }));
-  const item = h.doc().boards[0].items[0];
-  assert.deepStrictEqual(item.settings.opts, { cat: "b", limit: 10, hide: true });
-  assert.deepStrictEqual(rowsIn(h.renderItem(h.doc().boards[0].id, item, { data: {} })), ["b-10-true"]);
-  // a broken preset is ignored, the pin still happens
-  h.handle("page:o", "pin", "{not json");
-  assert.strictEqual(h.doc().boards[0].items.length, 2);
-});

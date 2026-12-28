@@ -5,7 +5,6 @@ import { roadmapIncome, roadmapBuyPath, roadmapOffers, fmtFlower, fmtDays, normR
 import { WIDGETS } from "../../widgets/registry.mjs";
 import { renderTable } from "../../ui/table.mjs";
 import { createStore } from "../../app/store.mjs";
-import { renderLook, looksFor } from "../../ui/glance-templates.mjs";
 import { buildPowerSection } from "../../core/sections/power.mjs";
 import { buildRoadmapSection } from "../../core/sections/roadmap.mjs";
 
@@ -192,53 +191,3 @@ test("🛒 buy path cells stay on one line: a short ETA, the horizon % under its
   assert.match(eta, /class="v-dim v-nowrap"/);
 });
 
-test("📱 glance models: income (now → after the plan, where it comes from, a chart), buy path (the next buys with icons)", () => {
-  for (const w of [roadmapIncome, roadmapBuyPath, roadmapOffers]) {
-    assert.strictEqual(w.glance, undefined, `${w.type}: the hand-written face is gone`);
-    assert.strictEqual(w.sizes, undefined, w.type);
-  }
-  assert.strictEqual(roadmapIncome.look, "chart-2");
-  const m = roadmapIncome.glanceModel({ roadmap: fresh() }, CTX, {});
-  assert.strictEqual(m.head.unit, "/day");
-  assert.match(m.head.cap, /^→ [\d.]+k?\/day after the plan$/);
-  assert.ok(m.head.meter >= 0 && m.head.meter <= 100);
-  assert.ok(m.items.length >= 1 && m.items.every((i) => i.icon.startsWith("<i data-c=") && i.name.startsWith("L:")), "the categories, labelled with icons");
-  assert.ok(m.series.length >= 2);
-  assert.match(renderLook(m, "chart-2").html, /<svg class="gx-spark/);
-  assert.ok(looksFor(m).length >= 3);
-  assert.deepStrictEqual(roadmapIncome.glanceModel({}, CTX, {}), { empty: "No roadmap data." });
-
-  const plan = RM.sim.ranked.filter((r) => r.status === "plan");
-  const b = roadmapBuyPath.glanceModel({ roadmap: fresh() }, CTX, {});
-  assert.strictEqual(b.items.length, plan.length);
-  assert.deepStrictEqual([b.items[0].name, b.items[0].icon], [plan[0].name, `<img data-i="${plan[0].name}">`], "the next buy first");
-  assert.strictEqual(b.head.hero, `<img data-i="${plan[0].name}">`);
-  assert.match(b.foot, new RegExp(`^${plan.length} in the plan · next `));
-  // a copy hiding the first buy's type lists the rest, but "in plan" still counts the whole plan
-  const t0 = roadmapBuyPath.build({ roadmap: fresh() }, CTX, { status: "plan" }).rows[0];
-  const hid = roadmapBuyPath.glanceModel({ roadmap: fresh() }, CTX, { hide: [t0.type || "Collectible"] });
-  if (hid.items && hid.items.length < plan.length) {
-    assert.strictEqual(hid.tiles[0].value, plan.length);
-    assert.match(hid.foot, new RegExp(`^${plan.length} in the plan \\(${plan.length - hid.items.length} hidden\\)`));
-  } else assert.fail("the hide option did not hide anything — fix the test's type lookup");
-  assert.strictEqual((renderLook(b, "list-4").html.match(/class="gx-row[" ]/g) || []).length, Math.min(8, plan.length));
-  assert.ok(looksFor(b).length >= 3);
-});
-
-test("📱 glance model: offers = my offers on top (a ring), outbid first with state chips; no data → empty", () => {
-  const BOOK2 = { items: { ...BOOK.items, "Test Other": { b: 10, f: 20, oc: 1, lc: 1, ls: 15, c: "collectibles", id: 9 } } };
-  const rm = fresh();
-  rm.sim.ranked = [...rm.sim.ranked, { ...rm.sim.ranked.find((r) => r.name === STATUE), name: "Test Other" }];
-  const top = roadmapOffers.glanceModel({ roadmap: rm, book: BOOK2, farm: withOffer(35) }, CTX, {});
-  assert.deepStrictEqual(top.head, { value: 1, unit: "/1", tone: "ok", ring: 100, ringTone: "ok", cap: "my offers on top" });
-  assert.match(renderLook(top, "number").html, /<div class="gx-num g-ok(?: gx-num-long)?">1<small>\/1<\/small><\/div><div class="gx-cap">my offers on top<\/div>/);
-  const m = roadmapOffers.glanceModel({ roadmap: rm, book: BOOK2, farm: withOffer(20) }, CTX, {});
-  assert.deepStrictEqual([m.head.value, m.head.tone, m.head.cap], [0, "warn", "my offers on top · 1 outbid"]);
-  assert.deepStrictEqual(m.items.map((i) => i.name), [STATUE, "Test Other"]);
-  assert.deepStrictEqual([m.items[0].icon, m.items[0].sub, m.items[0].chip], ['<img data-i="Test Unowned Statue">', "mine 20.00 · best 30.00", { text: "OUTBID", tone: "warn" }]);
-  assert.deepStrictEqual([m.items[1].sub, m.items[1].chip], ["best 10.00 · floor 20.00", { text: "NO OFFER", tone: "" }]);
-  assert.ok(looksFor(m).length >= 3);
-  assert.deepStrictEqual(roadmapOffers.glanceModel({ roadmap: rm, book: BOOK2, farm }, CTX, {}).head, { value: 2, cap: "buy-path items in the book · no offers of mine" });
-  assert.deepStrictEqual(roadmapOffers.glanceModel({}, CTX, {}), { empty: "No roadmap data." });
-  assert.deepStrictEqual(roadmapOffers.glanceModel({ roadmap: fresh(), book: null, farm }, CTX, {}), { empty: "The marketplace book is loading." });
-});

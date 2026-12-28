@@ -7,7 +7,6 @@ import { FISHING_WIDGETS, fishingToday, fishingBait, fishingSafeAge, fishingMarv
 import { WIDGETS } from "../../widgets/registry.mjs";
 import { renderTable } from "../../ui/table.mjs";
 import { evalPage } from "../helpers/page-eval.mjs";
-import { renderLook, looksFor, TEMPLATE_IDS } from "../../ui/glance-templates.mjs";
 
 // FISHING as widgets over the page's own model (_fishModelNow in flowers.html), on the fixture farm.
 const FARM = JSON.parse(readFileSync(new URL("../fixtures/farm-155498.json", import.meta.url), "utf8")).farm;
@@ -124,90 +123,3 @@ test("today: the worm to cast, a bar per worm, the seasons table; treasure with 
 
 const rowsIn = (html) => (html.match(/class="gx-row[" ]/g) || []).length;
 
-test("📱 glance models: every fishing widget has a model and a natural look, no hand-written face; no model → loading, an error → said", () => {
-  for (const w of FISHING_WIDGETS) {
-    assert.strictEqual(typeof w.glanceModel, "function", w.type);
-    assert.ok(TEMPLATE_IDS.includes(w.look), w.type);
-    assert.strictEqual(w.glance, undefined, w.type);
-    assert.strictEqual(w.sizes, undefined, w.type);
-    assert.match(w.glanceModel({}, { model: () => null }, {}).empty, /Reading your fishing history/, w.type);
-    assert.match(w.glanceModel({}, { model: () => ({ error: "503" }) }, {}).empty, /Could not load the fishing history \(503\)/, w.type);
-  }
-});
-
-test("📱 glance models: today = the worm to cast, the three worms; bait = the cheapest, every bait", () => {
-  const m = fishingToday.glanceModel({}, ctx(), {});
-  assert.deepStrictEqual([m.head.value, m.head.unit, m.head.cap], ["13.8k", " XP/🌸", "cast Grub · autumn"]);
-  assert.strictEqual(m.items.length, 3);
-  assert.deepStrictEqual([m.items[0].icon, m.items[0].name, m.items[0].value, m.items[0].tone], ["<i>Earthworm</i>", "Earthworm", m.items[0].value, ""]);
-  const grub = m.items.find((i) => i.name === "Grub");
-  assert.deepStrictEqual([grub.value, grub.tone, grub.pct], ["13.8k", "ok", 100]);
-  assert.match(renderLook(m, "number").html, /<div class="gx-num(?: gx-num-long)?">13.8k<small> XP\/🌸<\/small><\/div><div class="gx-cap">cast Grub · autumn<\/div>/);
-  assert.ok(looksFor(m).length >= 3);
-  const b = fishingBait.glanceModel({}, ctx(), {});
-  assert.deepStrictEqual([b.head.value, b.head.cap], ["0.11", "Crab Stick · can make 7"]);
-  assert.strictEqual(b.items.length, M.baits.filter((x) => x.complete).length);
-  assert.deepStrictEqual([b.items[0].name, b.items[0].sub, b.items[0].value, b.items[0].tone], ["Crab Stick", "can make 7 · 4h", "0.11 🌸", "ok"]);
-  assert.strictEqual(rowsIn(renderLook(b, "number-list-2").html), 3);
-  // 4-5 baits: the 2×1 "Number + list" would hide one or two, so the board uses the taller one
-  assert.ok(!looksFor(b).includes("number-list-2") && looksFor(b).includes("number-list-t"), "a look that shows every bait is offered");
-});
-
-test("📱 glance models: safe to age = the free fish with a salt ring, the held fish; Marvels = maps left, cheapest first, then the caught", () => {
-  const s = fishingSafeAge.glanceModel({}, ctx(), {});
-  assert.deepStrictEqual([s.head.value, s.head.unit, s.head.cap, s.head.ringTone], ["26", " fish", "free to age · 195k XP", "ok"]);
-  assert.deepStrictEqual([s.items[0].name, s.items[0].sub, s.items[0].value, s.items[0].pct], ["Saw Shark", "3 held · 7.3h", "57.6k", 100]);
-  assert.match(renderLook(s, "number").html, /<div class="gx-corner"><svg class="gx-ring g-ok"/);
-  assert.ok(looksFor(s).length >= 3);
-  const v = fishingMarvels.glanceModel({}, ctx(), {});
-  assert.deepStrictEqual([v.head.value, v.head.unit, v.head.cap], [8, "/8", "maps left · 1.3k 🌸 cheapest"]);
-  assert.deepStrictEqual(v.items.slice(0, 3).map((i) => i.name), ["Gilded Swordfish", "Twilight Anglerfish", "Starlight Tuna"]);
-  assert.deepStrictEqual([v.items[0].sub, v.items[0].value], ["via White Shark", "2.5 🌸"]);
-  // a map with no route at all: the total is a floor and says so
-  const partial = fishingMarvels.glanceModel({}, { model: () => ({ ...M, marvels: { ...M.marvels, planKnown: false } }) }, {});
-  assert.strictEqual(partial.head.cap, "maps left · ≥ 1.3k 🌸 cheapest");
-  assert.match(partial.foot, / · cheapest excludes maps with no route$/);
-  assert.ok(M.marvels.planKnown !== false && !/≥/.test(v.head.cap), "a known plan has no ≥");
-  const owned = { ...M, marvels: { ...M.marvels, cards: M.marvels.cards.map((c) => ({ ...c, owned: true })) } };
-  const all = fishingMarvels.glanceModel({}, { model: () => owned }, {});
-  assert.deepStrictEqual([all.head.value, all.head.cap], ["✓", "every Marine Marvel caught"]);
-  assert.deepStrictEqual(all.items[0].chip, { text: "caught", tone: "ok" });
-});
-
-test("📱 glance models: order = what the ticked routes cost and the shopping list, nothing ticked is empty; cost = per cast, the rods and bait", () => {
-  page.api.set("_fishPlan", {}); page.api.set("_fishMemo", null);
-  assert.match(fishingOrder.glanceModel({}, ctx(), {}).empty, /Nothing ticked yet/);
-  const card = page.api._fishModelNow({}).marvels.cards.find((c) => !c.owned && c.evaluated[0].routes.length);
-  page.api.set("_fishPlan", { [card.evaluated[0].routes[0].key]: true }); page.api.set("_fishMemo", null);
-  const o = page.api._fishModelNow({}).order;
-  const m = fishingOrder.glanceModel({}, ctx(), {});
-  assert.match(m.head.cap, /^1 marvel · [\d,]+ casts$/);
-  assert.strictEqual(m.items.length, o.rows.length);
-  assert.deepStrictEqual(m.tiles[0], { label: "marvels", value: 1 });
-  const c = fishingCost.glanceModel({}, ctx(), {});
-  assert.deepStrictEqual([c.head.value, c.head.cap], [M.costPerCast.toFixed(3), "a cast · over 1,515 rods"]);
-  assert.deepStrictEqual(c.items.map((i) => i.name), ["Rod", "Earthworm", "Grub", "Red Wiggler"]);
-  assert.deepStrictEqual([c.items[0].value, c.items[0].pct], ["1.5k", 100]);
-  assert.match(renderLook(c, "tiles-t").html, /<span>rods<\/span><b>1.5k<\/b>.*<span>per cast<\/span><b>1.67<\/b>/);
-  assert.ok(looksFor(c).length >= 3);
-});
-
-test("📱 glance models: per fish and guaranteed = the best XP per FLOWER and the list; treasure = the share of a cast back and what was found", () => {
-  const pf = fishingPerFish.glanceModel({}, ctx(), {});
-  assert.deepStrictEqual([pf.head.value, pf.head.cap], ["2.6k", "Moray Eel · aged"]);
-  assert.strictEqual(pf.items[0].name, "Moray Eel");
-  assert.ok(looksFor(pf).length >= 3);
-  assert.match(fishingPerFish.glanceModel({}, { model: () => ({ ...M, rows: [] }) }, {}).empty, /No species caught/);
-  const g = fishingGuaranteed.glanceModel({}, ctx(), {});
-  assert.deepStrictEqual([g.head.value, g.head.cap], ["23.2k", "White Shark · Red Wiggler + Rich Chicken"]);
-  const tuna = g.items.find((i) => i.name === "Tuna");
-  assert.match(tuna.sub, /^\d+× Orange$/);
-  assert.deepStrictEqual(tuna.chip, { text: "−85%", tone: "ok" });
-  assert.match(renderLook(g, "list-4").html, /<div class="gx-n">Tuna<div>\d+× Orange<\/div><\/div><span class="gx-chip g-ok">−85%<\/span>/);
-  const back = (46 * 0.4 + 40 * 0.1) / 516;
-  const t = fishingTreasure.glanceModel({}, ctx(), {});
-  assert.deepStrictEqual([t.head.value, t.head.unit, t.head.cap], [((back / M.costPerCast) * 100).toFixed(0), "%", `of a cast's cost comes back · ${back.toFixed(4)} 🌸`]);
-  assert.deepStrictEqual(t.items.map((i) => [i.name, i.value]), [["Clam Shell", "46"], ["Old Bottle", "40"]]);
-  const none = { ...M, treasure: { tr: { items: {}, rods: 0, diffs: 0, total: 0 }, trVal: 0 } };
-  assert.match(fishingTreasure.glanceModel({}, { model: () => none }, {}).empty, /No clean treasure sample/);
-});

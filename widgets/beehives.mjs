@@ -43,26 +43,3 @@ export const beehives = {
     return { rows, footer, empty: "No beehives on the farm." };
   },
 };
-
-// ── iPhone glance model: how many hives are full (a ring of the fullest one still filling); the
-// items are the hives, full first, then the soonest, each counting down live (at) with how full it is ──
-beehives.look = "number";
-beehives.glanceModel = (data = {}, ctx = {}) => {
-  const out = beehives.build(data, ctx);
-  if (!out.rows.length) return { empty: out.empty };
-  const full = out.rows.filter((r) => r.kind === "full").length, idle = out.rows.filter((r) => r.kind === "idle").length;
-  const filling = out.rows.filter((r) => r.kind === "filling").sort((a, b) => a.readyAt - b.readyAt);
-  const swarm = out.rows.some((r) => r.hasSwarm);
-  const top = filling.length ? Math.max(...filling.map((r) => r.progressPct || 0)) : full ? 100 : 0;
-  const order = { full: 0, filling: 1, idle: 2, empty: 3 };
-  const list = out.rows.slice().sort((a, b) => order[a.kind] - order[b.kind] || (a.readyAt || 0) - (b.readyAt || 0));
-  return {
-    head: { value: full, unit: `/${out.rows.length}`, tone: full ? "ok" : "", ring: top, ringTone: "warn",
-      cap: (full ? "hives full" : filling.length ? `next in ${filling[0].countdown}` : "no hive is filling") + (swarm ? " · swarm" : "") },
-    items: list.map((r) => ({ icon: r.iconHtml || "", name: `Hive #${String(r.id).slice(-3)}`, ...(r.hasSwarm ? { sub: "swarm" } : {}),
-      ...(r.kind === "full" || r.kind === "filling" ? { at: r.readyAt, pct: r.kind === "full" ? 100 : r.progressPct || 0 }
-        : { value: r.kind === "idle" ? "no flowers" : "empty" }) })),
-    tiles: [{ label: "full", value: full }, { label: "filling", value: filling.length }, { label: "idle", value: idle }],
-    foot: `${full} full · ${filling.length} filling${swarm ? " · swarm" : ""}`,
-  };
-};

@@ -7,7 +7,6 @@
 import { PET_FETCH_DATA } from "../core/data/pets.mjs";
 import { petFetchYield, petCumulativeXp, petLevel } from "../core/engine/pets.mjs";
 import { bar, kpis, bigBar, pill } from "../ui/viz.mjs";
-import { compact } from "../ui/glance.mjs";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const icon = (ctx, n) => (typeof ctx.icon === "function" ? ctx.icon(n) : "");
@@ -220,7 +219,7 @@ function petDetail(pet, d, ctx, opts) {
         const price = r.price != null ? (r.price < 0.01 ? r.price.toFixed(4) : r.price.toFixed(3)) : "—";
         const eff = r.energyPerSfl != null ? Math.round(r.energyPerSfl).toLocaleString() : "—";
         const pct = bestEff > 0 && r.energyPerSfl ? Math.max(4, Math.round((r.energyPerSfl / bestEff) * 100)) : 0;
-        return `<tr class="${r.fed ? "w-st-done" : r.best ? "w-st-ready" : ""}"><td>${pill(r.difficulty.toUpperCase(), tone[r.difficulty] || "idle")} ${r.fed ? "✅ " : r.best ? "★ " : ""}${item(ctx, r.food)}</td>` +
+        return `<tr class="${r.fed ? "w-st-done" : r.best ? "w-st-ready" : ""}"><td>${pill(r.difficulty ? r.difficulty.toUpperCase() : "?", tone[r.difficulty] || "idle")} ${r.fed ? "✅ " : r.best ? "★ " : ""}${item(ctx, r.food)}</td>` +
           `<td style="text-align:right">${r.energy}</td><td style="text-align:right">${Math.round(r.xp)}</td><td style="text-align:right">${price}</td>` +
           `<td style="text-align:right"><div class="v-rm-val">${eff}${pct ? bar(pct, "ok") : ""}</div></td></tr>`;
       }).join("") + `</tbody></table>` +
@@ -332,75 +331,4 @@ export const petCards = {
     return { rows, footer: boosts.length ? `<div class="v-dim">🎯 ${boosts.join(" · ")}</div>` : "",
       empty: d.pets.length ? "No pets of this kind." : "No pets found on this farm." };
   },
-};
-
-// ── iPhone glance models (ui/glance-templates.mjs offers the looks) ──
-const daily = (p) => (p.calc && p.calc.dailySfl > 0 ? p.calc.dailySfl : 0);
-// earnings: the daily pet income; the pets by FLOWER a day (the bar against the best pet)
-petsSummary.look = "number";
-petsSummary.glanceModel = ({ pets: d } = {}, ctx = {}) => {
-  if (!d || !Array.isArray(d.pets)) return { empty: "No pet data." };
-  if (!d.pets.length) return { empty: "No pets found on this farm." };
-  const total = d.pets.reduce((s, p) => s + daily(p), 0), nft = d.pets.filter((p) => p.isNft).length;
-  const list = d.pets.slice().sort((a, b) => daily(b) - daily(a)), top = daily(list[0]);
-  return {
-    head: { value: total.toFixed(2), unit: " 🌸/day", cap: `${d.pets.length} pets · ${nft} NFT` },
-    items: list.map((p) => ({ icon: petIcon(ctx, p), name: p.name, sub: `Lv ${p.level} · ${compact(p.energy)} ⚡`,
-      value: daily(p) > 0 ? `${daily(p).toFixed(2)}/d` : "—", tone: daily(p) > 0 ? "ok" : "", pct: top > 0 ? (daily(p) / top) * 100 : 0 })),
-    tiles: [{ label: "pets", value: d.pets.length }, { label: "NFT", value: nft },
-      { label: "energy", value: compact(d.pets.reduce((s, p) => s + p.energy, 0)) }, { label: "🌸/day", value: total.toFixed(2) }],
-  };
-};
-
-// NFT collection: breeds owned (a ring); the seven breeds, missing first; the bar = the way to
-// the Lv 25 unique fetch
-petsNftCollection.look = "gauge";
-petsNftCollection.glanceModel = ({ farm } = {}, ctx = {}) => {
-  if (!farm) return { empty: "No farm data." };
-  const owned = nftBreedsOwned(farm), n = Object.keys(owned).length, all = NFT_BREED_TYPES.length;
-  const item = (b) => (owned[b]
-    ? { icon: icon(ctx, `Pet #${owned[b].id}`), name: b, sub: `Lv ${owned[b].level} · ${compact(owned[b].energy)} ⚡`, chip: { text: "OWNED", tone: "ok" },
-      pct: Math.min(100, (owned[b].level / 25) * 100) }
-    : { icon: icon(ctx, b), name: b, sub: "not owned", chip: { text: "MISSING", tone: "bad" }, pct: 0 });
-  const levels = Object.values(owned).map((o) => o.level);
-  return {
-    head: { value: n, unit: `/${all}`, cap: n === all ? "every NFT breed ✓" : "NFT breeds owned", ring: (n / all) * 100, ringTone: n === all ? "ok" : "accent" },
-    items: [...NFT_BREED_TYPES.filter((b) => !owned[b]), ...NFT_BREED_TYPES.filter((b) => owned[b])].map(item),
-    tiles: [{ label: "owned", value: n }, { label: "missing", value: all - n }, { label: "top level", value: levels.length ? Math.max(...levels) : "—" }],
-  };
-};
-
-// resource market: the best FLOWER per energy; the priced resources (the bar against the best)
-petsMarket.look = "list-2";
-petsMarket.glanceModel = (data = {}, ctx = {}, opts = {}) => {
-  const out = petsMarket.build(data, ctx, opts);
-  const priced = out.rows.filter((r) => r.ratio > 0);
-  if (!priced.length) return { empty: out.rows.length ? "No fetchable resource has a price." : out.empty };
-  const r = priced[0];
-  return {
-    head: { value: r.ratio.toFixed(4), cap: `${r.res} · 🌸 per ⚡`, ...(r.iconHtml ? { hero: r.iconHtml } : {}) },
-    items: priced.map((x) => ({ icon: x.iconHtml, name: x.res, sub: `${x.price.toFixed(2)} · ${x.energy} ⚡`, value: x.ratio.toFixed(4), pct: x.pct })),
-    tiles: [{ label: "best", value: r.res }, { label: "priced", value: `${priced.length}/${out.rows.length}` },
-      { label: "price", value: r.price.toFixed(2) }],
-  };
-};
-
-// one by one: today's requests fed (a ring); each pet with what is left to feed; the bar = XP in the level
-petCards.look = "number-list-2";
-petCards.glanceModel = (data = {}, ctx = {}, opts = {}) => {
-  const out = petCards.build(data, ctx, opts);
-  if (!out.rows.length) return { empty: out.empty };
-  const fed = out.rows.reduce((s, r) => s + r.fedN, 0), all = out.rows.reduce((s, r) => s + r.feedN, 0);
-  const perDay = out.rows.reduce((s, r) => s + r.daily, 0);
-  // the pets with the most left to feed first, then by FLOWER/day
-  const list = out.rows.slice().sort((a, b) => (b.feedN - b.fedN) - (a.feedN - a.fedN) || b.daily - a.daily);
-  return {
-    head: all ? { value: fed, unit: `/${all}`, cap: fed === all ? "all requests fed ✓" : "requests fed today", ring: (fed / all) * 100, ringTone: fed === all ? "ok" : "warn" }
-      : { value: out.rows.length, unit: " pets", cap: "no food requests today" },
-    items: list.map((r) => ({ icon: r.iconHtml, name: r.name, sub: `Lv ${r.level}${r.daily > 0 ? ` · ${r.daily.toFixed(2)} 🌸/d` : ""}`,
-      value: `Lv ${r.level}`, pct: r.prog.pct,
-      ...(r.feedN ? { chip: r.fedN < r.feedN ? { text: `${r.feedN - r.fedN} to feed`, tone: "warn" } : { text: "FED", tone: "ok" } } : {}) })),
-    tiles: [{ label: "pets", value: out.rows.length }, { label: "fed", value: all ? `${fed}/${all}` : "—" },
-      { label: "to feed", value: all - fed }, { label: "🌸/day", value: perDay.toFixed(2) }],
-  };
 };

@@ -28,11 +28,5 @@
       "source": "/api/compute",
       "destination": "/api/compute"
     }
-  ],
-  "functions": {
-    "api/shot.mjs": {
-      "maxDuration": 60,
-      "includeFiles": "{api/node_modules/@sparticuz/chromium/bin/**,api/fonts/**}"
-    }
-  }
+  ]
 }

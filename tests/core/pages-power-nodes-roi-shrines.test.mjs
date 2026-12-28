@@ -7,7 +7,7 @@ import path from "node:path";
 import { createStore } from "../../app/store.mjs";
 import { createHost } from "../../app/widget-host.mjs";
 import { WIDGETS } from "../../widgets/registry.mjs";
-import { BOARDS_KEY } from "../../app/boards.mjs";
+import { PANELS_KEY } from "../../app/panel-settings.mjs";
 import { buildPowerSection } from "../../core/sections/power.mjs";
 import { buildRoiSection } from "../../core/sections/roi.mjs";
 import { buildAscensionSection } from "../../core/sections/ascension.mjs";
@@ -98,7 +98,7 @@ test("POWER: every panel is a widget frame fed by the store; the page head is th
 
 test("POWER: the boosts widget's category and product carry over once from the old page settings", async () => {
   const { els, storage } = await renderPage("power", { sfl_power_cat: "fruits", sfl_power_products: '{"fruits":"Apple"}' });
-  const doc = JSON.parse(storage.getItem(BOARDS_KEY));
+  const doc = JSON.parse(storage.getItem(PANELS_KEY));
   assert.deepStrictEqual(doc.page["power-boosts"].opts, { cat: "fruits", product: "Apple" });
   assert.match(els["power-content"].innerHTML, /🍎 FRUITS boosts – Apple/);
 });
@@ -108,7 +108,7 @@ test("NODES: the widgets on section=ascension; the old ROI cap seeds the plan", 
   const html = els.app.innerHTML;
   assert.match(html, /<h1>NODES<\/h1>/);
   for (const t of ["nodes-summary", "nodes-acq", "nodes-plan", "nodes-road", "nodes-current"]) assert.match(html, new RegExp(`data-frame="page:${t}"`), t);
-  assert.strictEqual(JSON.parse(storage.getItem(BOARDS_KEY)).page["nodes-plan"].opts.cap, "all");
+  assert.strictEqual(JSON.parse(storage.getItem(PANELS_KEY)).page["nodes-plan"].opts.cap, "all");
   assert.match(html, /📋 Node plan – any ROI/);
   assert.doesNotMatch(html, /nodesSetRoiCap|[ěščřžůň]|class="w-error"/);
 });
@@ -119,7 +119,7 @@ test("ROI: the sell-or-farm and passive widgets; logins and currency carried ove
   assert.match(html, /data-frame="page:roi-sell-or-farm"/);
   assert.match(html, /data-frame="page:roi-passive"/);
   assert.match(html, /Sell or farm\? – 3× a day/);
-  assert.deepStrictEqual(JSON.parse(storage.getItem(BOARDS_KEY)).page["roi-sell-or-farm"].opts, { logins: "3", currency: "usd" });
+  assert.deepStrictEqual(JSON.parse(storage.getItem(PANELS_KEY)).page["roi-sell-or-farm"].opts, { logins: "3", currency: "usd" });
   assert.doesNotMatch(html, /_roiSetLogins|_roiSetCurrency|class="w-error"/);
 });
 

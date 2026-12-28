@@ -59,20 +59,6 @@ export const invRepay = metricWidget({
       footer: `<div class="v-dim">Read-only. Add or edit transactions on the DIFF page.</div>` };
   },
 });
-invRepay.look = "gauge";
-invRepay.glanceModel = (data = {}, ctx = {}) => {
-  const { st, empty } = stateOf(ctx, "inv");
-  if (!st) return { empty };
-  const f = st.figures, a = f.aggSheet || {}, s = f.planStats;
-  const lead = s && s.dailyTargetBtc > 0 ? s.balanceBtc / s.dailyTargetBtc : null;
-  const rows = repayRows(f);
-  return {
-    head: { value: a.repaidPct != null ? `${Math.round(a.repaidPct)}%` : "—", cap: lead == null ? "of the peak repaid" : `repaid · ${lead >= 0 ? "ahead" : "behind"} by ${Math.abs(Math.round(lead))} d`,
-      ring: Math.max(0, Math.min(100, a.repaidPct || 0)), ringTone: lead != null && lead < 0 ? "warn" : "ok", tone: lead != null && lead < 0 ? "warn" : "ok" },
-    items: rows.map((r) => ({ name: r.label, sub: r.note || "", value: r.value, tone: r.tone === "done" ? "ok" : r.tone || "" })),
-    tiles: rows.filter((r) => ["inside", "repaid", "lead", "pace"].includes(r.key)).map((r) => ({ label: r.label.toLowerCase(), value: r.value })),
-  };
-};
 
 // ── 📈 Earning rate ──
 export function earningRows(e) {
@@ -96,17 +82,6 @@ export const invEarning = metricWidget({
       footer: `<div class="v-dim">The slope of the farm's value over the last 7 / 30 days, with FLOWER withdrawn to BTC added back (a cash-out is not a loss).</div>` };
   },
 });
-invEarning.look = "chart-2";
-invEarning.glanceModel = (data = {}, ctx = {}) => {
-  const { st, empty } = stateOf(ctx, "ins");
-  if (!st) return { empty };
-  const r = st.r7 || st.r30;
-  return {
-    head: r ? { value: signed(r.sflPerDay), unit: " /day", tone: r.sflPerDay >= 0 ? "ok" : "bad", cap: `${st.r7 ? "7-day" : "30-day"} earning rate · FLOWER` } : { value: "—", cap: "not enough snapshots yet" },
-    items: earningRows(st).map((x) => ({ name: x.label, sub: x.note || "", value: x.value.replace(" FLOWER/day", ""), tone: x.tone === "done" ? "ok" : x.tone || "" })),
-    ...(st.series && st.series.length >= 2 ? { series: st.series } : {}),
-  };
-};
 
 // ── 📅 Farm changes by day: what changed in FLOWER each day (the DIFF explorer's day view, through the
 // store's farmChanges: farm-diff-agg + section=diff); the explorer with its ranges stays on the page ──
@@ -147,16 +122,4 @@ export const diffDays = {
     return { rows, empty: "No recorded changes in this period.",
       footer: `<div class="v-dim">${rows.length} days · net ${flSigned(net)} FLOWER. Valued at market prices (crafted items at their ingredients). The explorer with any range is on the DIFF page.</div>` };
   },
-};
-diffDays.look = "chart-2";
-diffDays.glanceModel = (data = {}, ctx = {}, opts = {}) => {
-  const out = diffDays.build(data, ctx, opts);
-  if (!out.rows.length) return { empty: out.empty };
-  const net = out.rows.reduce((a, r) => a + r.net, 0), top = Math.max(0.001, ...out.rows.map((r) => Math.abs(r.net)));
-  return {
-    head: { value: flSigned(net), unit: " 🌸", tone: net >= 0 ? "ok" : "bad", cap: `farm value change · ${out.rows.length} days` },
-    items: out.rows.map((r) => ({ name: r.day, sub: r.top.map((i) => i.itemName || i.key).join(", "), value: flSigned(r.net), tone: r.net >= 0 ? "ok" : "bad", pct: (Math.abs(r.net) / top) * 100 })),
-    series: out.rows.slice().reverse().map((r) => r.net),
-    tiles: [{ label: "net", value: flSigned(net) }, { label: "best day", value: flSigned(Math.max(...out.rows.map((r) => r.net))) }, { label: "worst day", value: flSigned(Math.min(...out.rows.map((r) => r.net))) }],
-  };
 };

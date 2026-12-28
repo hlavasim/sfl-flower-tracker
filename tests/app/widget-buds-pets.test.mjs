@@ -1,6 +1,5 @@
 import { test } from "node:test";
 import assert from "node:assert";
-import { looksFor, renderLook } from "../../ui/glance-templates.mjs";
 import { readFileSync } from "node:fs";
 import { budsTable, budsQuery } from "../../widgets/buds.mjs";
 import { petsSummary, petsNftCollection, petsMarket, petCards, petFetches, petProgress, NFT_BREED_TYPES } from "../../widgets/pets.mjs";
@@ -54,25 +53,6 @@ test("🌱 buds: every bud, owned first then by FLOWER/day, the page's numbers a
   assert.match(renderTable(budsTable.columns, beach.rows.slice(0, 1), {}, {}), /Rare \(100%\)/);
 });
 
-test("📱 glance model, buds: the best owned bud a day (the best overall when none is owned); the owned buds, best first", () => {
-  assert.strictEqual(budsTable.look, "number");
-  assert.strictEqual(budsTable.glance, undefined, "the hand-written face is gone");
-  const byDay = BUDS.rows.slice().sort((a, b) => b.sflPerDay - a.sflPerDay);
-  const none = budsTable.glanceModel({ buds: BUDS }, CTX, {});
-  assert.deepStrictEqual([none.head.unit, none.head.tone, none.head.cap, none.head.hero], [" 🌸", "ok", `a day · #${byDay[0].id} · none owned`, "<img data-bud>"]);
-  assert.strictEqual(none.items.length, Math.min(40, BUDS.rows.length));
-  assert.match(renderLook(none, "number").html, /<div class="gx-head"><div class="gx-num g-ok(?: gx-num-long)?">\+[\d.]+<small> 🌸<\/small><\/div>/);
-  assert.ok(looksFor(none).length >= 3);
-  // two owned buds: the model is about them, not the best on the market
-  const mine = [byDay[5], byDay[9]];
-  const D = { ...BUDS, rows: BUDS.rows.map((r) => ({ ...r, owned: mine.some((x) => x.id === r.id) })) };
-  const m = budsTable.glanceModel({ buds: D }, CTX, {});
-  assert.strictEqual(m.head.cap, `a day · #${mine[0].id} · best of 2`);
-  assert.deepStrictEqual(m.items.map((i) => i.name), mine.map((x) => `#${x.id} ${x.type}`));
-  assert.deepStrictEqual(m.tiles.map((t) => t.label), ["buds shown", "owned", "best / day", "owned/day"]);
-  assert.deepStrictEqual(budsTable.glanceModel({}, CTX, {}), { empty: "No bud data." });
-  assert.deepStrictEqual(budsTable.glanceModel({ buds: BUDS }, CTX, { type: "Nope" }), { empty: "No bud matches the filter." });
-});
 test("🐾 summary: totals, the full-fetch earnings per pet (the page's sum) and the daily income", () => {
   // the fixture's pets are almost out of energy (no full fetch): give a copy 1 000 each
   const D = { ...PETS, pets: PETS.pets.map((p) => ({ ...p, energy: 1000 })) };
@@ -139,62 +119,12 @@ test("🐶 pets one by one: the best fetch, FLOWER/day, XP bar, next perk and th
   assert.match(petCards.titleFor({ which: "nft" }), /NFT/);
 });
 
-test("📱 glance model, pets earnings: the daily income, the pets by FLOWER a day; no pets → empty", () => {
-  const total = PETS.pets.reduce((s, p) => s + (p.calc.dailySfl > 0 ? p.calc.dailySfl : 0), 0);
-  const top = PETS.pets.slice().sort((a, b) => (b.calc.dailySfl || 0) - (a.calc.dailySfl || 0))[0];
-  const m = petsSummary.glanceModel({ pets: PETS }, CTX);
-  assert.strictEqual(petsSummary.look, "number");
-  assert.deepStrictEqual([m.head.value, m.head.unit], [total.toFixed(2), " 🌸/day"]);
-  assert.match(m.head.cap, new RegExp(`^${PETS.pets.length} pets · `));
-  assert.strictEqual(m.items.length, PETS.pets.length);
-  assert.deepStrictEqual([m.items[0].name, m.items[0].tone, m.items[0].pct], [top.name, "ok", 100]);
-  assert.match(m.items[0].icon, /^<img data-i="[^"]+">$/);
-  assert.match(renderLook(m, "number").html, new RegExp(`<div class="gx-num(?: gx-num-long)?">${total.toFixed(2)}<small> 🌸/day</small></div>`));
-  assert.ok(looksFor(m).length >= 3);
-  assert.match(petsSummary.glanceModel({ pets: { ...PETS, pets: [] } }, CTX).empty, /No pets found/);
-  assert.match(petsSummary.glanceModel({}, CTX).empty, /No pet data/);
-  assert.strictEqual(petsSummary.glance, undefined, "the hand-written face is gone");
-});
-
-test("📱 glance model, NFT collection: breeds owned as a ring; the seven breeds, missing first, each with a chip", () => {
-  const owned = new Set(Object.values(farm.pets.nfts || {}).map((p) => p.traits && p.traits.type).filter((t) => NFT_BREED_TYPES.includes(t)));
-  const missing = NFT_BREED_TYPES.filter((b) => !owned.has(b));
-  const m = petsNftCollection.glanceModel({ farm }, CTX);
-  assert.strictEqual(petsNftCollection.look, "gauge");
-  assert.deepStrictEqual([m.head.value, m.head.unit, Math.round(m.head.ring)], [owned.size, "/7", Math.round((owned.size / 7) * 100)]);
-  assert.strictEqual(m.items.length, 7);
-  assert.deepStrictEqual(m.items[0], { icon: `<img data-i="${missing[0]}">`, name: missing[0], sub: "not owned", chip: { text: "MISSING", tone: "bad" }, pct: 0 });
-  assert.match(renderLook(m, "gauge").html, new RegExp(`<div class="gx-gauge"><svg class="gx-ring g-accent".*<b class="">${owned.size}</b><small>/7</small>`));
-  assert.ok(looksFor(m).length >= 3);
-  assert.match(petsNftCollection.glanceModel({}, CTX).empty, /No farm data/);
-  assert.strictEqual(petsNftCollection.glance, undefined);
-});
-
 test("📱 glance model, resource market: the best FLOWER per energy, the priced resources; pet cards: requests fed as a ring, the pets with most to feed first", () => {
   const top = petsMarket.build({ pets: PETS }, CTX, {}).rows[0];
-  const m = petsMarket.glanceModel({ pets: PETS }, CTX);
-  assert.strictEqual(petsMarket.look, "list-2");
-  assert.deepStrictEqual(m.head, { value: top.ratio.toFixed(4), cap: `${top.res} · 🌸 per ⚡`, hero: `<img data-i="${top.res}">` });
-  assert.deepStrictEqual([m.items[0].name, m.items[0].pct], [top.res, 100]);
-  assert.strictEqual((renderLook(m, "list-2").html.match(/class="gx-row[" ]/g) || []).length, Math.min(6, m.items.length));
-  assert.ok(looksFor(m).length >= 3);
-  assert.match(petsMarket.glanceModel({ pets: { ...PETS, p2pPrices: {} } }, CTX).empty, /No fetchable resource has a price/);
-  assert.match(petsMarket.glanceModel({}, CTX).empty, /No price data/);
   const req = (fed) => ({ fed, difficulty: "easy", food: "Pumpkin Soup", energy: 100, xp: 10, price: 1, energyPerSfl: 100 });
   const D = { ...PETS, pets: PETS.pets.map((p, k) => ({ ...p, feeding: [req(k === 0), req(false)] })) };
   const n = D.pets.length;
   assert.ok(n > 1);
-  const c = petCards.glanceModel({ pets: D }, CTX);
-  assert.strictEqual(petCards.look, "number-list-2");
-  assert.deepStrictEqual([c.head.value, c.head.unit, c.head.cap, Math.round(c.head.ring), c.head.ringTone], [1, `/${2 * n}`, "requests fed today", Math.round(100 / (2 * n)), "warn"]);
-  assert.strictEqual(c.items.length, n);
-  assert.deepStrictEqual(c.items.map((i) => i.chip.text), [...Array(n - 1).fill("2 to feed"), "1 to feed"], "the pets with the most left to feed come first");
-  assert.match(renderLook(c, "number-list-2").html, /<div class="gx-sub-tag g-warn">2 to feed<\/div>/);
-  assert.ok(looksFor(c).length >= 3);
-  assert.match(petCards.glanceModel({ pets: { ...PETS, pets: PETS.pets.map((p) => ({ ...p, feeding: [] })) } }, CTX).head.cap, /no food requests today/);
-  assert.match(petCards.glanceModel({ pets: { ...PETS, pets: [] } }, CTX).empty, /No pets found/);
-  assert.strictEqual(petsMarket.glance, undefined);
-  assert.strictEqual(petCards.glance, undefined);
 });
 
 test("the BUDS and PETS pages render their widgets and register the context", () => {

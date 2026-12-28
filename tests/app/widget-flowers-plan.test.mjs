@@ -7,7 +7,6 @@ import { beehives } from "../../widgets/beehives.mjs";
 import { WIDGETS } from "../../widgets/registry.mjs";
 import { renderTable } from "../../ui/table.mjs";
 import { evalPage } from "../helpers/page-eval.mjs";
-import { renderLook, looksFor, TEMPLATE_IDS } from "../../ui/glance-templates.mjs";
 
 // FLOWERS planners as widgets, fed the page's own models (evaluated from flowers.html) on a real farm.
 const FARM = JSON.parse(readFileSync(new URL("../fixtures/farm-155498.json", import.meta.url), "utf8")).farm;
@@ -98,8 +97,6 @@ test("gift cycle: a plan the beds cannot grow says so instead of a runaway cycle
   assert.match(html, /needs about <b>64h<\/b> of growing a day in all 4 beds/);
   assert.match(html, /cannot keep up/);
   assert.match(html, /Daily demand/);
-  const g = flowerGiftCycle.glanceModel({ farm: FARM }, ctx(() => m), {});
-  assert.deepStrictEqual([g.head.value, g.head.tone, g.head.cap], ["Too much", "bad", "the plan needs ~64h of growing a day"]);
 });
 
 test("Petal Blessed: the beds to plant with their recipes (icons), the hours it saves", () => {
@@ -150,73 +147,13 @@ test("beehives: a honey ring per hive and the swarm note", () => {
   assert.match(out.footer, /Bee swarm active/);
 });
 
-test("📱 glance models: the four planners have a model and a natural look, no hand-written face", () => {
-  for (const w of [flowerGifts, flowerGiftCycle, petalBlessed, growPlanner]) {
-    assert.strictEqual(typeof w.glanceModel, "function", w.type);
-    assert.ok(TEMPLATE_IDS.includes(w.look), w.type);
-    assert.strictEqual(w.glance, undefined, w.type);
-  }
-});
-
-test("📱 glance models: gift planner = planned gifts given today with a ring, the planned NPCs (to give first); nothing planned is empty", () => {
-  const m = P._giftsModel(P._flowerPageData(FARM));
-  const given = m.npcs.filter((n) => n.planned && n.givenToday).length;
-  const g = flowerGifts.glanceModel({ farm: FARM }, ctx(() => m), {});
-  assert.deepStrictEqual([g.head.value, g.head.unit, g.head.cap, g.head.ring], [given, "/3", "planned gifts given today", (given / 3) * 100]);
-  assert.strictEqual(g.items.length, 3);
-  const betty = g.items.find((i) => i.name === "Betty");
-  assert.strictEqual(betty.icon, "<i>Red Pansy</i>");
-  assert.match(betty.sub, /^Red Pansy · /);
-  assert.ok(["to give", "given"].includes(betty.chip.text));
-  assert.match(renderLook(g, "list-4").html, /<span class="gx-ic"><i>Red Pansy<\/i><\/span><div class="gx-n">Betty<div>Red Pansy · /);
-  assert.ok(looksFor(g).length >= 3);
-  const none = { ...m, npcs: m.npcs.map((n) => ({ ...n, planned: "" })) };
-  assert.match(flowerGifts.glanceModel({ farm: FARM }, ctx(() => none), {}).empty, /No gifts planned/);
-  assert.strictEqual(flowerGifts.glanceModel({}, ctx(() => m), {}).empty, "No farm data.");
-});
-
-test("📱 glance models: gift cycle = one cycle's length, the daily demand per flower, batches / PB / yield tiles; no plan is empty", () => {
-  const m = withPlan(FEASIBLE, () => P._giftsModel(P._flowerPageData(FARM)));
-  const g = flowerGiftCycle.glanceModel({ farm: FARM }, ctx(() => m), {});
-  assert.deepStrictEqual([g.head.value, g.head.cap], ["4.0d", "one cycle · 5 batches"]);
-  assert.strictEqual(g.items.length, m.cycle.needList.length);
-  assert.match(g.items[0].value, /^\d+\/day$/);
-  assert.match(renderLook(g, "tiles-1").html, /<div class="gx-numlist"><div><span>batches<\/span><b>5<\/b><\/div><div><span>⚡ PB uses<\/span><b>1<\/b><\/div><div><span>yield<\/span><b>×1\.60<\/b>/);
-  assert.match(flowerGiftCycle.glanceModel({ farm: FARM }, ctx(() => ({ ...m, cycle: null })), {}).empty, /No gifts planned/);
-});
-
-test("📱 glance models: Petal Blessed = its state and what it saves, the beds to plant; no farm is empty", () => {
-  const m = P._petalBlessedModel(P._flowerPageData(FARM));
-  const saved = m.picks.reduce((s, p) => s + p.seedHours, 0);
-  const g = petalBlessed.glanceModel({ farm: FARM }, ctx(() => m), {});
-  assert.deepStrictEqual([g.head.value, g.head.tone, g.head.cap], ["Ready", "ok", `${m.picks.length} to plant · saves ${saved}h`]);
-  assert.strictEqual(renderLook(g, "number").html, `<div class="gx gx-1x1" style="--gw:1"><div class="gx-head"><div class="gx-num g-ok">Ready</div><div class="gx-cap">${m.picks.length} to plant · saves ${saved}h</div></div></div>`);
-  const cd = petalBlessed.glanceModel({ farm: FARM }, { ...ctx(() => ({ ...m, status: { status: "cooldown", nextAt: 2e12 } })), now: 2e12 - 600000 }, {});
-  assert.deepStrictEqual([cd.head.value, cd.head.tone], ["10m", "info"]);
-  assert.strictEqual(g.items.length, m.picks.length);
-  assert.deepStrictEqual([g.items[0].icon, g.items[0].name, g.items[0].sub], [`<i>${m.picks[0].name}</i>`, m.picks[0].name, `${m.picks[0].seedLabel} Seed + ${m.picks[0].input}`]);
-  assert.strictEqual(petalBlessed.glanceModel({}, ctx(() => m), {}).empty, "No farm data.");
-});
-
 test("📱 glance models: grow planner = the next thing to do, the plantings in order, each counting down to its time; nothing to plan is empty", () => {
   const opts = { mode: "collection", n: 5 };
   const model = (f, o) => P._growPlanModel(P._flowerPageData(f), o);
   const out = growPlanner.build({ farm: FARM }, ctx(model), opts);
   assert.ok(out.rows.length > 0);
   const list = out.rows.slice().sort((a, b) => a.at - b.at), first = list[0];
-  const g = growPlanner.glanceModel({ farm: FARM }, ctx(model), opts);
-  assert.strictEqual(growPlanner.look, "next");
-  assert.strictEqual(g.head.hero, `<i>${first.flower}</i>`);
-  if (first.now) assert.deepStrictEqual([g.head.value, g.head.tone], ["Now", "ok"]);
-  assert.match(g.head.cap, new RegExp(`${first.pb ? "⚡ Petal Blessed" : "plant"} ${first.flower}`));
-  assert.strictEqual(g.items.length, out.rows.length);
   // the plan is computed from the clock twice (build, then the model): the same times within a moment
-  g.items.forEach((it, k) => assert.ok(Math.abs(it.at - list[k].at) < 1000, "a live countdown to each planting"));
-  assert.ok(g.items.every((i) => i.chip === undefined));
-  assert.match(renderLook(g, "next").html, new RegExp(`<div class="gx-next-name">${first.flower}</div>.*<span class="g-at" data-at="${g.items[0].at}">`));
-  assert.ok(looksFor(g).length >= 3);
-  const done = growPlanner.glanceModel({ farm: FARM }, ctx(() => ({ done: true, plan: {}, sleep: {} })), opts);
-  assert.match(done.empty, /All flowers at target/);
 });
 
 test("gift cycle: Petal Blessed is never used again before its cooldown — also across one cycle into the next", () => {

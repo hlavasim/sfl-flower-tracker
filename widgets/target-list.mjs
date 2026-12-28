@@ -101,7 +101,7 @@ export const targetList = {
       // the picked lists, then the single picks, each dish once
       : [...new Set([...(Array.isArray(opts.lists) ? opts.lists : []).flatMap((k) => (LISTS[k] ? LISTS[k][1] : [])),
         ...(Array.isArray(opts.foods) ? opts.foods : [])])].filter((n) => COOKING_RECIPES_DATA[n]);
-    if (cat === "foods" && !names.length) return { rows: [], footer: "", empty: "Pick lists or dishes in ⚙ → Target." };
+    if (cat === "foods" && !names.length) return { rows: [], footer: "", empty: "Pick lists or dishes above." };
     const held = (n) => count(inv, n) + (pend[n] || 0);
     const needOf = cat === "flowers" ? flowerNeeds(limit, held) : () => limit;
     const all = names.map((name) => {
@@ -118,27 +118,4 @@ export const targetList = {
       + bigBar(all.length ? (done / all.length) * 100 : 100);
     return { rows, summary, footer: "", empty: `✓ All at the limit (${all.length}).` };
   },
-};
-
-// ── iPhone glance model: how many are at the limit (a ring; done rows count even when hidden), then
-// the items most missing first (done ones last, unless "hide done"), each with its progress to the
-// limit; ui/glance-templates offers the looks ──
-targetList.look = "number";
-targetList.glanceModel = (data = {}, ctx = {}, opts = {}) => {
-  const out = targetList.build(data, ctx, { ...opts, hideDone: false });
-  if (!out.rows.length) return { empty: out.empty };
-  const n = out.rows.length, done = out.rows.filter((r) => r.done).length;
-  const left = out.rows.reduce((a, r) => a + r.missing, 0), pend = out.rows.reduce((a, r) => a + r.pend, 0);
-  const pct = (done / n) * 100;
-  const list = out.rows.filter((r) => !opts.hideDone || !r.done).sort((a, b) => b.missing - a.missing);
-  return {
-    head: { value: done, unit: `/${n}`, ring: pct, ringTone: pct >= 100 ? "ok" : "accent", tone: pct >= 100 ? "ok" : "",
-      cap: left ? `${left} missing in total` : "all at the limit ✓" },
-    items: list.map((r) => ({ icon: r.iconHtml || "", name: r.name, sub: `${r.have}${r.pend ? `+${r.pend}` : ""} / ${r.need}`,
-      value: r.missing ? `−${r.missing}` : "✓", tone: r.missing ? "bad" : "ok",
-      pct: r.need ? Math.min(100, ((r.have + r.pend) / r.need) * 100) : 100 })),
-    tiles: [{ label: "at the limit", value: `${done}/${n}` }, { label: "missing", value: left },
-      ...(pend ? [{ label: "on the way", value: pend }] : [])],
-    foot: left ? `${n - done} short · ${left} missing in total` : `all ${n} at the limit`,
-  };
 };

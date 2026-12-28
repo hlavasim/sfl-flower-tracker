@@ -69,25 +69,6 @@
     /* Wide mode (ultrawide monitors): the 960px column is a phone-first default. A small ↔ toggle,
        only shown on wide screens, lets the page use the window; the choice is kept per browser. */
     body.wide .container { max-width: min(96vw, 2400px); }
-    /* ?shot= (api/shot.mjs): one widget at an iPhone widget's size, photographed for Scriptable. */
-    body.shot { --shot-w: 364px; --shot-h: 382px; }
-    body.shot.shot-small { --shot-w: 170px; --shot-h: 170px; }
-    body.shot.shot-medium { --shot-w: 364px; --shot-h: 170px; }
-    body.shot.shot-tall { --shot-w: 364px; --shot-h: 586px; }
-    body.shot .w-page-head, body.shot .w-tools, body.shot .w-grip, body.shot .w-head .w-fresh { display: none !important; }
-    body.shot .w-board { display: block !important; padding: 0 !important; margin: 0 !important; }
-    body.shot .w-board > .w-frame { width: var(--shot-w) !important; height: var(--shot-h) !important; max-width: none !important; margin: 0 !important; }
-    body.shot .w-board > .w-frame .w-body { overflow: hidden; }
-    /* the phone shows a picture a little softer than the page: slightly bigger, bolder, lighter text */
-    body.shot .w-board > .w-glance.pixel-panel { font-size: calc(var(--fs, 13px) * 1.08) !important; }
-    body.shot .gx-tm-n { font-weight: 600; color: #fff; }
-    body.shot .gx-tm-n small, body.shot .gx-tm-sub, body.shot .gx-tm-at, body.shot .w-head .w-title, body.shot .w-shot-at { color: #cfcac2; }
-    body.shot .gx-tm-sub, body.shot .gx-tm-at { font-weight: 600; }
-    body.shot .gx-tm-v { font-weight: 700; }
-    body.shot .gx-tm-t { font-weight: 700; color: #fff; }
-    body.shot .w-shot-at { margin-left: auto; font-size: 0.85em; font-weight: 600; white-space: nowrap; }
-    /* A board is as wide as its columns at full size (renderBoard sets --board-w), up to the window. */
-    body.board-page .container { max-width: max(960px, min(96vw, var(--board-w, 960px))); }
     #wide-toggle { position: fixed; top: 6px; right: 8px; z-index: 50; background: rgba(0,0,0,0.35); color: var(--text-dim);
       border: 1px solid rgba(255,255,255,0.12); border-radius: 4px; font: 11px monospace; padding: 2px 6px; cursor: pointer; opacity: 0.45; }
     #wide-toggle:hover { opacity: 1; }
@@ -2552,7 +2533,6 @@
     .w-tile-sub { color: var(--text-secondary); margin: 4px 0; }
     .w-bar { height: 8px; background: #111; border: 1px solid var(--border-brown); margin: 6px 8px; }
     .w-bar > span { display: block; height: 100%; background: var(--sunpetal); }
-    .w-pin-btn { font-size: 0.5rem; padding: 2px 6px; vertical-align: middle; }
     .w-pie-wrap { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; padding: 4px 0; }
     .w-pie { width: 90px; height: 90px; border-radius: 50%; flex: none; }
     .w-pie-legend { line-height: 1.8; }
@@ -2563,7 +2543,6 @@
     .w-filter { margin-bottom: 6px; } .w-filter-h { color: var(--sunpetal); margin-bottom: 2px; }
     .w-table tr.w-row-click:hover { background: rgba(255,255,255,0.04); }
     .w-error { color: var(--red); }
-    /* the settings popover: floats under the cog, never pushes the table down */
     .welcome { min-height: 70vh; display: grid; place-items: center; }
     .welcome-card { width: min(420px, 100%); background: #262624; border: 1px solid #3a3936; border-radius: 16px; padding: 28px 28px 24px;
       font-family: Inter, "Segoe UI", system-ui, sans-serif; color: #f2f0e9; display: flex; flex-direction: column; gap: 14px; }
@@ -2575,7 +2554,7 @@
     .welcome-go { background: #d97757; color: #fff; border: none; border-radius: 10px; padding: 11px; font: inherit; font-weight: 600; font-size: 1rem; cursor: pointer; }
     .welcome-back { background: none; border: none; color: #a39e96; font: inherit; cursor: pointer; text-decoration: underline; }
     .nav-farm { margin-left: auto; opacity: 0.8; }
-    /* ═══ The clean theme (widgets, boards, the top bar, support): warm neutral dark, cards, sans type ═══ */
+    /* ═══ The clean theme (panels, the top bar, support): warm neutral dark, cards, sans type ═══ */
     :root { --c-bg: #1c1b1a; --c-card: #262624; --c-card2: #2d2c2a; --c-line: #3a3936; --c-row: #302f2c; --c-text: #f2f0e9;
       --c-muted: #a39e96; --c-dim: #77726b; --c-accent: #d97757; --c-green: #5fb36b; --c-yellow: #e0b34a; --c-red: #e06c5f;
       --c-blue: #6aa7e0; --c-font: Inter, "Segoe UI", system-ui, -apple-system, sans-serif; }
@@ -2612,13 +2591,32 @@
       border: 1px solid var(--c-line); color: var(--c-muted); box-shadow: none; }
     .w-page-head .dash-toggle-btn:hover { color: var(--c-text); }
     .w-page-head .dash-toggle-btn.on { background: var(--c-text); color: var(--c-bg); border-color: var(--c-text); font-weight: 600; }
-    .w-page-head .w-add-btn { margin-left: auto; background: var(--c-accent) !important; color: #fff !important; border-color: var(--c-accent) !important;
-      border-radius: 10px !important; font-weight: 600; }
-
     .w-frame.pixel-panel { background: var(--c-card); border: 1px solid var(--c-line); border-radius: 14px; box-shadow: none; padding: 14px 16px;
       margin: 12px 0; font-family: var(--c-font); font-size: 13px; line-height: 1.45; color: var(--c-text); image-rendering: auto; }
-    .w-board { gap: 16px; }
-    .w-board > .w-frame.pixel-panel { margin: 0; }
+    /* the home page: two columns, the wide one first */
+    .home-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+    .home-grid > div { display: grid; gap: 16px; min-width: 0; }
+    .home-grid .w-frame.pixel-panel { margin: 0; overflow-x: auto; }
+    body.home-page .container { max-width: min(96vw, 1280px); }
+    @media (max-width: 900px) { .home-grid { grid-template-columns: minmax(0, 1fr); } }
+    /* a panel's own controls: one quiet line under its title */
+    .w-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 10px; font-size: 12px; color: var(--c-muted); color-scheme: dark; accent-color: var(--c-accent); }
+    .w-opt { display: inline-flex; align-items: center; gap: 6px; }
+    .w-ctl select, .w-ctl input[type=number] { background: var(--c-card2); color: var(--c-text); border: 1px solid var(--c-line); border-radius: 8px; font: inherit; padding: 4px 8px; outline: none; }
+    .w-ctl input[type=number] { width: 5.5em; }
+    .w-ctl select:focus, .w-ctl input:focus { border-color: var(--c-accent); }
+    .w-chip, .w-menu > summary { border: 1px solid var(--c-line); border-radius: 999px; background: var(--c-card2); color: var(--c-muted); font: inherit; padding: 4px 11px; cursor: pointer; }
+    .w-chip:hover, .w-menu > summary:hover { color: var(--c-text); }
+    .w-chip.on { background: rgba(217,119,87,0.16); border-color: rgba(217,119,87,0.45); color: var(--c-accent); }
+    .w-menu { position: relative; }
+    .w-menu > summary { list-style: none; }
+    .w-menu > summary::-webkit-details-marker { display: none; }
+    .w-menu > summary::after { content: " ▾"; }
+    .w-menu > div { position: absolute; top: calc(100% + 4px); left: 0; z-index: 60; min-width: 190px; max-height: 280px; overflow: auto; background: var(--c-card);
+      border: 1px solid var(--c-line); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.55); padding: 8px 12px; }
+    .w-menu label { display: flex; gap: 6px; align-items: center; padding: 3px 0; cursor: pointer; white-space: nowrap; }
+    .w-link { background: none; border: none; color: var(--c-muted); font: inherit; cursor: pointer; text-decoration: underline; padding: 2px 0; }
+    .w-link:hover { color: var(--c-text); }
     .w-head { gap: 10px; margin-bottom: 10px; flex-wrap: wrap; row-gap: 4px; }   /* not enough room: the tools take their own row, the title keeps its */
     .w-title { font-family: var(--c-font); font-size: 15px; font-weight: 600; color: var(--c-text); flex: 1 1 11em; min-width: 0; }
     .w-btn { border: none; background: transparent; color: var(--c-dim); font-size: 14px; padding: 2px 6px; border-radius: 6px; }
@@ -2739,36 +2737,6 @@
     .w-table th img { height: 1.3em; vertical-align: -0.3em; }
     @media (max-width: 760px) { .v-bumpkin-cols { grid-template-columns: 1fr; } .v-asc-hlbl { display: none; } }
 
-    .w-pop { background: var(--c-card); border: 1px solid var(--c-line); border-radius: 12px; font-family: var(--c-font); font-size: 13px; }
-    .w-pop-head { font-size: 14px; color: var(--c-text); }
-    .w-tab[aria-selected="true"] { color: var(--c-text); border-bottom-color: var(--c-accent); }
-    .w-pop input[type=number], .w-pop select { background: var(--c-bg); border: 1px solid var(--c-line); border-radius: 8px; padding: 4px 6px; }
-    .w-pop input[type=text] { flex: 1; min-width: 160px; background: var(--c-bg); color: var(--c-text); border: 1px solid var(--c-line); border-radius: 8px;
-      padding: 4px 8px; font: inherit; outline: none; }
-    .w-pop input[type=text]:focus { border-color: var(--c-accent); }
-    /* Look → Summary: compact = the tiles as one line of numbers and a thin bar */
-    .w-sum-compact .v-kpis { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 6px; }
-    .w-sum-compact .v-kpi { background: none; padding: 0; border-radius: 0; }
-    .w-sum-compact .v-kpi b { display: inline; font-size: 14px; }
-    .w-sum-compact .v-kpi span { margin-left: 5px; font-size: 12px; }
-    .w-sum-compact .v-big { height: 4px; margin-bottom: 8px; }
-    .w-pop input[type=checkbox]:checked { background: var(--c-accent); }
-    .w-pinmenu { background: var(--c-card); border: 1px solid var(--c-line); border-radius: 12px; font-family: var(--c-font); font-size: 13px; }
-    .w-pinmenu-h { color: var(--c-muted); font-weight: 600; }
-    .w-pinmenu button { border-radius: 8px; }
-    .w-pinmenu button:hover { background: var(--c-card2); color: var(--c-text); }
-    .w-toast { background: var(--c-card); color: var(--c-text); border: 1px solid var(--c-line); border-radius: 12px; font-family: var(--c-font); font-size: 13px; }
-    .w-gal-panel { background: var(--c-bg); border: 1px solid var(--c-line); border-radius: 16px; font-family: var(--c-font); font-size: 13px; padding: 18px 20px; }
-    .w-gal-head { color: var(--c-text); font-size: 17px; }
-    .w-gal-cat { font-family: var(--c-font); font-size: 12px; font-weight: 700; letter-spacing: 0.8px; color: var(--c-muted); }
-    .w-gal-search { width: 100%; margin: 6px 0 10px; background: var(--c-card); color: var(--c-text); border: 1px solid var(--c-line); border-radius: 10px;
-      padding: 9px 12px; font: inherit; font-size: 14px; outline: none; }
-    .w-gal-search:focus { border-color: var(--c-accent); }
-    .w-gal-card[hidden], .w-gal-sec[hidden] { display: none; }
-    .w-gal-card { background: var(--c-card); border: 1px solid var(--c-line); border-radius: 12px; padding: 12px; }
-    .w-gal-card:hover { border-color: var(--c-accent); }
-    .w-gal-title { color: var(--c-text); font-size: 14px; }
-    .w-gal-add { color: var(--c-accent); font-weight: 600; }
 
     /* TICKETS (widgets/tickets.mjs) */
     .v-tickets-kpis .v-kpi b img { height: 0.9em !important; }
@@ -3371,199 +3339,11 @@
     .v-diff .diff-item-table td, .v-diff .diff-nodes-table td { border-top: 1px solid var(--c-row); }
     .v-diff .loading-text { font-family: var(--c-font); color: var(--c-muted); }
 
-    .w-pinmenu { position: fixed; z-index: 1000; min-width: 220px; background: var(--bg-card); border: 2px solid var(--border-brown);
-      box-shadow: 0 6px 18px rgba(0,0,0,0.6); padding: 4px; font-family: 'Courier New', monospace; font-size: 0.85rem; }
-    .w-pinmenu-h { color: var(--sunpetal); font-weight: bold; padding: 4px 8px; }
-    .w-pinmenu button { display: block; width: 100%; text-align: left; background: none; border: none; color: var(--text-primary); font: inherit; padding: 6px 8px; cursor: pointer; }
-    .w-pinmenu button:hover { background: rgba(255,215,0,0.12); color: var(--sunpetal); }
     .w-dim { color: var(--text-dim); }
-    .w-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 1100; background: var(--bg-card); color: var(--sunpetal);
-      border: 2px solid var(--sunpetal); padding: 8px 14px; font-family: 'Courier New', monospace; font-size: 0.85rem; box-shadow: 0 6px 18px rgba(0,0,0,0.6); }
-    .w-add-btn { border-color: var(--sunpetal) !important; color: var(--sunpetal) !important; }
-    .w-gallery { position: fixed; inset: 0; z-index: 900; background: rgba(0,0,0,0.72); overflow: auto; padding: 24px 12px; }
-    .w-gal-panel { max-width: 1280px; margin: 0 auto; background: var(--bg-dark); border: 3px solid var(--border-brown); padding: 12px 16px;
-      font-family: 'Courier New', monospace; font-size: 0.85rem; color: var(--text-primary); }
-    .w-gal-head { display: flex; justify-content: space-between; align-items: center; color: var(--sunpetal); font-weight: bold; font-size: 1rem; margin-bottom: 4px; }
-    .w-gal-cat { color: var(--sunpetal); font-family: 'Press Start 2P', cursive; font-size: 0.6rem; margin: 14px 0 6px; }
-    .w-gal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
-    .w-gal-card { display: flex; flex-direction: column; text-align: left; background: var(--bg-card); border: 2px solid var(--border-brown); color: inherit;
-      font: inherit; padding: 8px; cursor: pointer; min-height: 120px; }
-    .w-gal-card:hover { border-color: var(--sunpetal); }
-    .w-gal-card.added { border-color: var(--green); }
-    .w-gal-title { font-weight: bold; color: var(--sunpetal); margin-bottom: 6px; }
-    .w-gal-prev { flex: 1; max-height: 230px; overflow: hidden; font-size: 0.78em; pointer-events: none; color: var(--text-secondary);
-      -webkit-mask-image: linear-gradient(#000 75%, transparent); mask-image: linear-gradient(#000 75%, transparent); }
-    .w-gal-add { margin-top: 6px; color: var(--sunpetal); text-align: right; }
-    .w-gal-card.added .w-gal-add::after { content: " ✓"; color: var(--green); }
-    /* the settings popover: readable type, as wide as its content needs (not the widget's width) */
-    .w-pop { position: absolute; top: 30px; right: 8px; z-index: 60; width: min(420px, calc(100vw - 24px)); background: var(--bg-card);
-      font-family: var(--c-font); font-size: 13px; line-height: 1.4;
-      border: 1px solid var(--c-line); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.55); padding: 10px 12px; color-scheme: dark; accent-color: var(--c-accent); }
-    .w-pop-head { display: flex; align-items: center; justify-content: space-between; color: var(--c-text); font-size: 14px; font-weight: 600; margin-bottom: 6px; }
-    .w-tabs { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid var(--c-line); margin-bottom: 8px; }
-    .w-tab { background: transparent; border: none; border-bottom: 2px solid transparent; color: var(--text-secondary); font: inherit; font-size: inherit; padding: 4px 8px; cursor: pointer; }
-    .w-tab[aria-selected="true"] { color: var(--c-text); border-bottom-color: var(--c-accent); }
-    .w-tab:hover { color: var(--c-text); }
-    .w-cols { max-height: 260px; overflow: auto; }
-    .w-col-row { display: flex; align-items: center; gap: 6px; padding: 2px 0; border-top: 2px solid transparent; }
-    .w-col-row.off { opacity: 0.6; }
-    .w-col-row.w-dragging { opacity: 0.4; }
-    .w-col-row.w-drop-before { border-top-color: var(--sunpetal); }
-    .w-cols.w-drop-end { border-bottom: 2px solid var(--sunpetal); }
-    .w-grip { cursor: grab; color: var(--text-dim); touch-action: none; user-select: none; padding: 0 2px; }
-    .w-grip:hover { color: var(--sunpetal); }
-    .w-grip-none { width: 12px; }
-    .w-hint { color: var(--text-dim); font-size: 0.72rem; margin-top: 6px; }
-    .w-segs { display: inline-flex; border: 1px solid var(--c-line); border-radius: 8px; overflow: hidden; margin-bottom: 6px; }
-    .w-seg { background: var(--c-card2); color: var(--c-muted); border: none; border-right: 1px solid var(--c-line); font: inherit; font-size: inherit; padding: 4px 10px; cursor: pointer; }
-    .w-seg:last-child { border-right: none; }
-    .w-seg.on { background: var(--c-text); color: var(--c-bg); font-weight: 600; }
-    .w-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 5px 0; }
-    .w-pop input[type=number], .w-pop select { background: var(--c-bg); color: var(--c-text); border: 1px solid var(--c-line); border-radius: 8px; font: inherit; font-size: inherit; padding: 2px 4px; width: 5em; outline: none; }
-    .w-pop select { width: auto; max-width: 100%; }
-    .w-pop input[type=number]:focus, .w-pop select:focus { border-color: var(--c-accent); }
-    .w-pop input[type=checkbox] { appearance: none; width: 14px; height: 14px; margin: 0; background: var(--c-bg); border: 1px solid var(--c-dim); border-radius: 4px; cursor: pointer; flex: none; }
-    .w-pop input[type=checkbox]:checked { background: var(--c-accent); border-color: var(--c-accent); box-shadow: inset 0 0 0 2px var(--c-bg); }
-    .w-pop input[type=range] { flex: 1; }
-    .w-pop label { cursor: pointer; }
-    .w-foot { border-top: 1px solid var(--border-brown); margin-top: 8px; padding-top: 6px; text-align: right; }
-    .w-link { background: none; border: none; color: var(--text-secondary); font: inherit; font-size: 0.72rem; cursor: pointer; text-decoration: underline; }
-    .w-link:hover { color: var(--sunpetal); }
-    .w-picks { max-height: 220px; overflow: auto; margin-top: 4px; }
-    .w-pick { display: flex; align-items: center; gap: 6px; }
-    /* the board: drag ⠿ onto another widget to move, drag the corner to resize */
-    .w-board { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px; align-items: start; }
-    .w-board > .w-frame { margin: 0; min-width: 0; display: flex; flex-direction: column; }
-    .w-board > .w-frame > .w-body { flex: 1; min-height: 0; overflow: auto; }
-    .w-on-board.w-dragging { opacity: 0.5; }
-    .w-on-board.w-drop-target { outline: 2px dashed var(--sunpetal); outline-offset: 2px; }
-    .w-on-board.w-resizing { outline: 1px dashed var(--sunpetal); }
-    .w-resize { position: absolute; right: 0; bottom: 0; width: 14px; height: 14px; cursor: nwse-resize; touch-action: none;
-      background: linear-gradient(135deg, transparent 50%, var(--border-brown) 50%, var(--border-brown) 60%, transparent 60%, transparent 75%, var(--border-brown) 75%); }
-    .w-resize:hover { background: linear-gradient(135deg, transparent 50%, var(--sunpetal) 50%, var(--sunpetal) 60%, transparent 60%, transparent 75%, var(--sunpetal) 75%); }
-    @media (max-width: 700px) { .w-board > .w-frame:not(.w-glance) { grid-column: 1 / -1 !important; } .w-resize { display: none; } }
-    /* ── iPhone-style widgets: a board copy at W×H cells (its glance face, ui/glance.mjs) ──
-       The board has --cols columns (per board, 2-12) and 8 px rows; a glance spans --gw columns and is
-       --gh cells tall (--cell = one column's width, set by _wFitBoard), every item's row span is fitted
-       to its height, so small widgets pack beside large ones the way an iPhone home screen does. */
-    .w-board { grid-template-columns: repeat(var(--cols, 6), minmax(0, 1fr)) !important; grid-auto-rows: 8px; row-gap: 0; column-gap: 16px;
-      grid-auto-flow: row dense; align-items: start; }
-    .w-board > .w-frame { align-self: start; }
-    .w-board > .w-glance { grid-column: span var(--gw, 1); height: calc(var(--gh, 1) * var(--cell, 170px) + (var(--gh, 1) - 1) * 16px); }
-    @media (max-width: 700px) { .w-board { --cols: 2 !important; } }
-    .w-glance.pixel-panel { border-radius: 22px; padding: 13px 15px 15px; overflow: hidden; border: 1px solid rgba(255,255,255,0.07);
-      background: linear-gradient(160deg, rgba(255,255,255,0.075), rgba(255,255,255,0.025)), var(--c-card); box-shadow: 0 10px 28px rgba(0,0,0,0.28);
-      transition: box-shadow 0.15s, border-color 0.15s; }
-    .w-glance.pixel-panel:hover { border-color: rgba(255,255,255,0.16); box-shadow: 0 14px 34px rgba(0,0,0,0.36); }
-    .w-glance > .w-head { margin-bottom: 6px; gap: 6px; min-height: 22px; flex-wrap: nowrap; }
-    .w-glance > .w-head .w-title { font-size: 12.5px; font-weight: 600; color: var(--c-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-    .w-glance > .w-head .w-fresh-ok, .w-glance > .w-head .w-fresh-loading { display: none; }
     /* updating: the last data stays, a small ring spins in the header until the new data is in */
     .w-fresh.w-fresh-busy { display: inline-block; width: 12px; height: 12px; padding: 0; font-size: 0; background: none; flex: none;
       border: 2px solid var(--c-muted, #a39e96); border-right-color: transparent; border-radius: 50%; animation: w-spin 0.8s linear infinite; }
     @keyframes w-spin { to { transform: rotate(360deg); } }
-    /* the tools float over the corner (shown on hover), so the title keeps the whole width */
-    .w-glance > .w-head .w-tools { position: absolute; top: 9px; right: 9px; z-index: 2; background: var(--c-card2); border-radius: 999px; padding: 1px 2px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
-    .w-glance > .w-head .w-grip { position: absolute; top: 12px; left: 4px; z-index: 2; }
-    .w-glance > .w-head .w-tools, .w-glance > .w-head .w-grip { opacity: 0; transition: opacity 0.15s; }
-    .w-glance:hover > .w-head .w-tools, .w-glance:hover > .w-head .w-grip, .w-glance:focus-within > .w-head .w-tools { opacity: 1; }
-    @media (hover: none) { .w-glance > .w-head .w-tools { opacity: 0.55; } }
-    .w-board > .w-glance > .w-body, .w-glance > .w-body { display: flex; flex-direction: column; position: relative; overflow: hidden; cursor: pointer; min-height: 0;
-      container-type: size; }
-    .w-glance .w-empty-msg { margin: auto 0; color: var(--c-dim); font-size: 12.5px; }
-    .w-var-n { font: 600 11px var(--c-font); color: var(--c-muted); white-space: nowrap; padding: 0 2px; }
-    .w-cols-ctl { display: inline-flex; align-items: center; gap: 4px; font: 13px var(--c-font); color: var(--c-muted); background: var(--c-card); border: 1px solid var(--c-line);
-      border-radius: 999px; padding: 2px 4px 2px 12px; }
-    .w-cols-ctl button { border: none; background: none; color: var(--c-text); font-size: 15px; width: 26px; height: 26px; border-radius: 50%; cursor: pointer; }
-    .w-cols-ctl button:hover { background: var(--c-card2); }
-    .w-cols-ctl b { color: var(--c-text); min-width: 16px; text-align: center; }
-    .w-gal-nav { display: inline-flex; align-items: center; gap: 2px; background: var(--c-card2); border-radius: 999px; padding: 2px; flex: none; }
-    .w-gal-nav button { border: none; background: none; color: var(--c-text); font-size: 12px; width: 24px; height: 22px; border-radius: 999px; cursor: pointer; }
-    .w-gal-nav button:hover { background: var(--c-line); }
-    .w-gal-nav span { font: 600 11px var(--c-font); color: var(--c-muted); min-width: 44px; text-align: center; }
-    .w-gal-nav .w-gal-tbl.on { background: var(--c-text); color: var(--c-bg); }
-
-    /* the full widget, opened from a glance, over the board */
-    .w-sheet { position: fixed; inset: 0; z-index: 950; background: rgba(0,0,0,0.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-      display: flex; align-items: flex-start; justify-content: center; padding: 6vh 16px 24px; overflow: auto; cursor: default; animation: w-sheet-in 0.18s ease-out; }
-    .w-sheet-card { width: min(1100px, 100%); }
-    .w-sheet .w-frame.pixel-panel { margin: 0; border-radius: 22px; box-shadow: 0 24px 70px rgba(0,0,0,0.5); }
-    @keyframes w-sheet-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-    /* glance looks (ui/glance-templates.css) on a board and in the gallery: em-sized from the cell */
-    /* the whole card scales with its cell (padding, title, body), as the looks were designed at 170 px */
-    .w-board > .w-glance.pixel-panel { font-size: var(--fs, 13px); padding: 1em 1.15em 1.15em; border-radius: 1.7em; }
-    .w-board > .w-glance > .w-head { margin-bottom: 0.5em; min-height: 1.6em; }
-    .w-board > .w-glance > .w-head .w-title { font-size: 0.96em; }
-    .w-board > .w-glance > .w-body { font-size: 1em; }
-    .w-board > .w-glance > .w-body > .gx { height: 100%; }
-    .w-gal-v .w-gal-face { font-size: 13px; }
-    .w-gal-v .w-gal-face > .gx { height: 100%; }
-    .w-gal-nav .w-gal-all { width: auto; padding: 0 9px; font: 600 11px var(--c-font); }
-    /* the look picker: every look of one widget, true shape, with your data */
-    .w-picker { width: min(1240px, 100%); background: var(--c-bg); border: 1px solid var(--c-line); border-radius: 24px; padding: 18px 20px 26px; cursor: default; }
-    .w-picker-h { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; font-family: var(--c-font); }
-    .w-picker-h b { font-size: 18px; color: var(--c-text); }
-    .w-picker-h span { color: var(--c-muted); font-size: 13px; flex: 1; }
-    .w-looks { display: grid; grid-template-columns: repeat(auto-fill, 150px); grid-auto-rows: 150px; gap: 34px 14px; grid-auto-flow: row dense; justify-content: center; }
-    .w-look { position: relative; display: block; padding: 0; border: none; background: none; cursor: pointer; text-align: left; font: inherit; color: inherit; }
-    .w-look .gcard { --fs: 11.47px; height: 100%; transition: transform 0.12s, border-color 0.12s; }
-    .w-look:hover .gcard { transform: translateY(-2px); border-color: var(--c-accent); }
-    .w-look.on .gcard { border: 2px solid var(--c-accent); }
-    .w-look-n { position: absolute; left: 6px; bottom: -22px; font: 12px var(--c-font); color: var(--c-muted); white-space: nowrap; }
-    .w-look-table { display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--c-muted); }
-    .w-look-table span { font-size: 34px; line-height: 1; }
-    .w-look-table small { font-size: 12px; margin-top: 6px; }
-    .w-gal-pick { z-index: 1000; }
-    @media (max-width: 560px) { .w-looks { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 42vw; } .w-picker { padding: 14px; } }
-    /* touch: a card is just the widget (as on an iPhone); a tap opens it, and the sheet holds every control */
-    @media (hover: none) { .w-board > .w-glance > .w-head .w-tools, .w-board > .w-glance > .w-head .w-grip { display: none !important; }
-      .w-in-sheet .w-btn { min-width: 36px; min-height: 36px; } }
-
-    /* ＋ gallery: a home screen of live previews, each at its own size (S / M / L / Table) */
-    .w-gallery { background: rgba(0,0,0,0.6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-    .w-gal-panel { max-width: 1180px; background: var(--c-bg) !important; border: 1px solid var(--c-line) !important; border-radius: 24px !important; padding: 22px 24px !important; font-family: var(--c-font); }
-    .w-gal-head { font-size: 20px !important; font-weight: 700; letter-spacing: -0.01em; color: var(--c-text) !important; font-family: var(--c-font) !important; margin-bottom: 10px !important; }
-    .w-gal-search { background: var(--c-card) !important; border: 1px solid var(--c-line) !important; border-radius: 12px !important; color: var(--c-text) !important;
-      font: 14px var(--c-font) !important; padding: 9px 14px !important; }
-    .w-gal-search:focus { border-color: var(--c-accent) !important; outline: none; }
-    .w-gal-hint { color: var(--c-muted); font-size: 12.5px; margin: 0 0 6px; }
-    .w-gal-cat { font: 700 13px var(--c-font) !important; letter-spacing: 0.4px !important; margin: 22px 0 10px !important; color: var(--c-muted) !important; }
-    .w-gal-grid { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)) !important; gap: 18px !important; grid-auto-flow: row dense; align-items: start; }
-    .w-gal-card { display: flex; flex-direction: column; gap: 8px; background: none !important; border: none !important; padding: 0 !important; min-width: 0; }
-    .w-gal-card.w-gal-m, .w-gal-card.w-gal-l, .w-gal-card.w-gal-full { grid-column: span 2; }
-    .w-gal-face { position: relative; display: flex; flex-direction: column; overflow: hidden; cursor: pointer; border-radius: 22px; padding: 14px 15px 15px;
-      border: 1px solid rgba(255,255,255,0.07); background: linear-gradient(160deg, rgba(255,255,255,0.075), rgba(255,255,255,0.025)), var(--c-card);
-      box-shadow: 0 10px 28px rgba(0,0,0,0.3); font-family: var(--c-font); font-size: 13px; color: var(--c-text); transition: border-color 0.15s, transform 0.15s; }
-    .w-gal-card:hover .w-gal-face { border-color: var(--c-accent); }
-    .w-gal-s .w-gal-face { aspect-ratio: 1 / 1; }
-    .w-gal-m .w-gal-face { aspect-ratio: 2.06 / 1; }
-    .w-gal-l .w-gal-face { aspect-ratio: 1.03 / 1; }
-    /* a table preview: its natural height up to a cap, fading out */
-    .w-gal-full .w-gal-face { max-height: 300px; font-size: 12px;
-      -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
-    .w-gal-full .w-gal-face .w-table { font-size: 12px; }
-    .w-gal-wait { margin: auto; color: var(--c-dim); font-size: 12px; }
-    .w-gal-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; padding: 0 4px; }
-    .w-gal-foot .w-gal-title { flex-basis: 100%; }
-    .w-gal-foot .w-gal-add { margin-left: auto; }
-    .w-gal-foot .w-gal-nav { flex: 1 1 auto; min-width: 0; justify-content: space-between; }   /* ◀ n/N ▶ Looks and ＋ share one row */
-    .w-gal-title { flex: 1; min-width: 0; font-size: 13px !important; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--c-text); }
-    .w-gal-sizes { display: inline-flex; background: var(--c-card2); border-radius: 999px; padding: 2px; flex: none; }
-    .w-gal-size { border: none; background: none; color: var(--c-muted); font: 600 11px var(--c-font); padding: 3px 8px; border-radius: 999px; cursor: pointer; }
-    .w-gal-size.on { background: var(--c-text); color: var(--c-bg); }
-    .w-gal-add { flex: none; width: 28px; height: 28px; border-radius: 50%; border: none; background: var(--c-accent); color: #fff; font-size: 17px; line-height: 1; cursor: pointer; }
-    .w-gal-card.added .w-gal-add { background: #30d158; }
-    .w-gal-card.added .w-gal-add::after { content: ""; }
-    @media (max-width: 560px) { .w-gal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
-    /* a gallery card at a variant's W×H: --gw columns of the gallery grid, --gh cells tall */
-    .w-gal-card.w-gal-v { grid-column: span min(var(--gw, 1), 4); }
-    .w-gal-v .w-gal-face { aspect-ratio: auto; height: calc(var(--gh, 1) * 170px + (var(--gh, 1) - 1) * 18px); container-type: size; }
-    @media (max-width: 560px) { .w-gal-card.w-gal-v { grid-column: span min(var(--gw, 1), 2); } }
-
-
-    @media (prefers-reduced-motion: reduce) { .w-sheet { animation: none; } }
-
 
     /* ROADMAP / BUDS / PETS widgets (widgets/roadmap.mjs, buds.mjs, pets.mjs) */
     .v-item { white-space: nowrap; }
@@ -3806,74 +3586,30 @@
     .v-bud-basic { color: var(--c-blue); }
 
 </style>
-  <link rel="stylesheet" href="/ui/glance-templates.css">
   <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
   <script type="module">
     // Load the calculation engine (core/*.mjs — the modules the server runs) and hand it to the page.
     // The data store (app/store.mjs) comes with it: one fetch per resource key, shared by every panel.
-    // The widget host (pin, cog, boards) loads beside them; if it fails, only the widget panels say
+    // The panels (widgets/*.mjs) and their host load beside them; if that fails, only the panels say
     // so — every page still renders (the engine waits for it to settle, never for it to succeed).
-    // ?shot=<base64url JSON {t: widget type, s: its settings}> (api/shot.mjs): the page shows that one
-    // widget as an iPhone-sized glance on a board kept in memory (never the visitor's own boards).
-    window.__shotSpec = (() => {
-      try {
-        // ?focus= (a tapped iPhone widget): the same one widget, opened full size instead of photographed
-        const p = new URLSearchParams(location.search), v = p.get("shot") || p.get("focus");
-        if (!v) return null;
-        const j = JSON.parse(decodeURIComponent(escape(atob(v.replace(/-/g, "+").replace(/_/g, "/")))));
-        if (!j || typeof j.t !== "string") return null;
-        return { ...j, mode: p.get("shot") ? "shot" : "focus", size: ["small", "medium", "large", "tall"].includes(p.get("size")) ? p.get("size") : "large" };
-      } catch (e) { return null; }
-    })();
-    const _shotStorage = (() => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; })();
-    const _widgetsReady = Promise.all([import("/app/widget-host.mjs"), import("/widgets/registry.mjs"), import("/ui/frame.mjs"), import("/ui/glance-templates.mjs")])
-      .then(([host, reg, frame, looks]) => {
-        const shot = window.__shotSpec;
-        window.__glanceCountdown = looks.countdown;
-        window.__widgets = host.createHost({ registry: reg.WIDGETS, storage: shot ? _shotStorage : localStorage, onChange: () => window._wRerender && window._wRerender(),
-          // ↻ on a widget: drop what the store holds for its needs, then the page loads them again
+    const _widgetsReady = Promise.all([import("/app/widget-host.mjs"), import("/widgets/registry.mjs"), import("/ui/frame.mjs")])
+      .then(([host, reg, frame]) => {
+        window.__widgets = host.createHost({ registry: reg.WIDGETS, storage: localStorage, onChange: () => window._wRerender && window._wRerender(),
+          // ↻ on a panel: drop what the store holds for its needs, then the page loads them again
           onRefresh: (id, type, opts) => {
             const qs = window.__store && typeof FARM_ID !== "undefined" ? window.__widgets.needsOf(type, FARM_ID, opts) : [];
-            // on a board: reload those needs while their data stays on screen (the spinner shows); a
-            // page drops them and renders again
-            if (window._wRefresh == null && window._wForceNeeds && /^b:/.test(String(id))) return window._wForceNeeds(qs);
             for (const q of qs) window.__store.invalidate(q);
             const again = window._wRefresh || window._wRerender;
             if (again) again();
           } });
-        if (shot) {
-          // the glance of the iPhone size asked for: the copy's own look if it is that size, else that size's natural look
-          // tall (iOS 26's 2×3) has no look of its own: the 2×2 one, in the taller frame (a list runs on down)
-          const grid = { small: "1x1", medium: "2x1", large: "2x2", tall: "2x2" }[shot.size];
-          const s = { ...(shot.s || {}) };
-          // no look of that size picked: the widget's natural look when it is that size, else that size's first
-          const natural = (reg.WIDGETS[shot.t] || {}).look;
-          if (!(s.look && (looks.templateById(s.look) || {}).size === grid)) {
-            delete s.look;
-            if (natural && (looks.templateById(natural) || {}).size === grid) s.look = natural; else s.size = grid;
-          }
-          window.__widgets.update(() => ({ schema: 1, page: {}, last: "__shot",
-            boards: [{ id: "__shot", name: "iPhone", cols: 4, items: [{ i: "s", type: shot.t, settings: s, w: 6, h: 0 }] }] }));
-          if (shot.mode === "shot") {
-            document.body.classList.add("shot", "shot-" + shot.size);
-            // the phone's exact widget size in points (api/shot.mjs passes what the script read off the device)
-            const q = new URLSearchParams(location.search), pw = Number(q.get("w")), ph = Number(q.get("h"));
-            if (pw >= 100 && pw <= 900 && ph >= 100 && ph <= 900) { document.body.style.setProperty("--shot-w", pw + "px"); document.body.style.setProperty("--shot-h", ph + "px"); }
-          }
-          else window.__widgets.handle("b:__shot:s", "expand", "");   // focus: the full widget over its glance
-        }
         window.__wFresh = frame.freshness;
-        window.__wPatch = frame.patchFrames; window.__wFocusKey = frame.focusKey; window.__wRefocus = frame.refocus;
-        // 📌 on a page widget asks which board (window._wPinMenu); everything else goes to the host
-        frame.bindFrames(document.body, (id, action, value, e) => (action === "pin" && window._wPinMenu
-          ? window._wPinMenu(id, null, e && e.target) : action === "iphone" && window._wIphone ? window._wIphone(id)
-          : window.__widgets.handle(id, action, value)));
+        frame.bindFrames(document.body, (id, action, value) => window.__widgets.handle(id, action, value));
       }).catch((e) => console.error("[widgets] did not load", e));
     const _iconsReady = import("/app/item-icons.mjs").then((m) => { window.__itemIcons = m.ITEM_ICONS; })
       .catch((e) => console.error("[icons] did not load", e));
     Promise.all([import("/core/browser-engine.mjs"), import("/app/store.mjs")]).then(async ([engine, store]) => {
       // The last good results of the shared resources survive a reload (sfl_wcache:*, never synced):
-      // the board paints them at once with their age and refreshes them in the background.
+      // a page paints them at once with their age and refreshes them in the background.
       let _persist = null;
       try { _persist = window.localStorage; } catch (e) { _persist = null; }
       window.__store = store.createStore({ persist: _persist });
@@ -3913,7 +3649,7 @@
 
     const DEFAULTS = { farm: "", limit: "5" };
     const DONATE_ADDR = "0x5688ee5f0488e1dc96d9aad5715e958914987cfc";
-    const PAGES = ["chores", "flowers", "dolls", "crustaceans", "bumpkin", "treasury", "sales", "power", "roadmap", "nodes", "roi", "shrines", "buds", "pets", "flips", "mytrades", "marks", "diff", "json", "constants", "ascension", "world", "yakkamon", "fishing", "decorations", "digging", "speculation", "tickets", "leveling", "board"];
+    const PAGES = ["home", "chores", "flowers", "dolls", "crustaceans", "bumpkin", "treasury", "sales", "power", "roadmap", "nodes", "roi", "shrines", "buds", "pets", "flips", "mytrades", "marks", "diff", "json", "constants", "ascension", "world", "yakkamon", "fishing", "decorations", "digging", "speculation", "tickets", "leveling"];
 
     // ═══════════════════════════════════════
     //  SEED DATA
@@ -6421,8 +6157,7 @@
       const page = p.get("page");
       if (page && PAGES.includes(page)) return page;
       if (page === "dashboard") return "chores";   // the old name of CHORES
-      // DASH (the boards) is the home page
-      return "board";
+      return "home";
     }
 
     function navigateTo(page) {
@@ -6459,7 +6194,7 @@
       const storedFarm = localStorage.getItem("sfl_farm_id") || "";
       const farm = urlFarm || storedFarm || DEFAULTS.farm;
       if (urlFarm) localStorage.setItem("sfl_farm_id", urlFarm);
-      // The default target per item is 5, no setting: each page or widget sets its own in ⚙.
+      // The default target per item is 5, no setting: each page sets its own.
       return { farm, limit: 5 };
     }
 
@@ -6497,7 +6232,7 @@
       // MORE button to the left edge, where its right-anchored dropdown was clipped.
       const canDiff = ["155498", "1260204733777858"].includes(FARM_ID);
       const primary = [
-        { id: "board", label: "DASH" },
+        { id: "home", label: "HOME" },
         { id: "chores", label: "CHORES" },
         { id: "bumpkin", label: "BUMPKIN" },
         { id: "ascension", label: "ASCENSION" },
@@ -10531,7 +10266,7 @@
     let _dashLiveBusy = false;
     async function _dashLiveTick() {
       if (!FARM_ID || getPage() !== "chores" || _dashLiveBusy || Date.now() - _farmFetchedAt < DASH_LIVE_MS) return;
-      if (document.querySelector("[data-pop]") || (document.activeElement && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName))) return;
+      if ((document.activeElement && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName))) return;
       _dashLiveBusy = true;
       try { cachedFarmData = await fetchFarmData(); _cachedFarmFor = FARM_ID; } catch (e) { console.warn("[dash live]", e); }
       _dashLiveBusy = false;
@@ -10540,7 +10275,7 @@
     setInterval(_dashLiveTick, 30 * 1000);
 
     // CHORES (was DASH): a page like the others — its panels are widgets (dash-actions, weather-protection), each
-    // with its own settings and 📌 to copy it onto a board.
+    // with its own settings.
     let _dashPricesAsked = false;
     async function renderDashboard(data) {
       // Bounty and delivery prices: render at once, then once more when they arrive (asked once).
@@ -10565,7 +10300,7 @@
       window._wRerender = () => { if (getPage() === "chores" && cachedFarmData) renderDashboard(cachedFarmData); };
       window._wRefresh = refresh;
       const fresh = __wFresh(__store.peek({ res: "farm", farm: FARM_ID }));
-      app.innerHTML = `<div class="w-page-head"><h1>CHORES</h1><div class="sub">Farm #${escHTML(FARM_ID)} · what is ready, running or idle on the farm; 📌 copies a panel to DASH</div></div>` +
+      app.innerHTML = `<div class="w-page-head"><h1>CHORES</h1><div class="sub">Farm #${escHTML(FARM_ID)} · what is ready, running or idle on the farm</div></div>` +
         __widgets.renderPage("dash-actions", { data: { farm: data.farm }, ctx: _wCtx("dash-actions"), fresh }) +
         __widgets.renderPage("weather-protection", { data: { farm: data.farm }, ctx: _wCtx("weather-protection"), fresh });
       startGrowingTimers();
@@ -10789,21 +10524,21 @@
       window._wRefresh = refresh;
       const _wFlowerFresh = __wFresh(__store.peek({ res: "farm", farm: FARM_ID }));
       const target = { mode: getFlowerMode(), n: getFlowerN() };
-      _wSeedOpts("flowers-needs", target);
-      _wSeedOpts("petal-blessed", target);
       const sleep = getSleepSchedule();
       _wSeedOpts("grow-planner", { ...target, sleepStart: sleep.start, sleepEnd: sleep.end });
 
-      const head = _wPageHead("🌸 Flowers", `Farm #${escHTML(FARM_ID)}${season ? ` · Season: ${escHTML(season)}` : ""} · the target (mode and N) is set per widget in ⚙`);
-      let html = head.slice(0, head.lastIndexOf("</div>")) + `<div class="dash-toolbar">${_wPinBtn("target-list", "Flowers to the limit", { cat: "flowers" })}</div></div>`;
+      const head = _wPageHead("🌸 Flowers", `Farm #${escHTML(FARM_ID)}${season ? ` · Season: ${escHTML(season)}` : ""} · the target (mode and N) is set in the Grow planner`);
+      let html = head;
 
       if (typeof __widgets === "undefined") { app.innerHTML = html + _wMissing("Flowers"); return; }
-      const w = (type, extra) => __widgets.renderPage(type, { data: { farm: data.farm }, ctx: Object.assign(_wCtx(type), extra || {}), fresh: _wFlowerFresh });
+      // one target for the page: the Grow planner has the controls, the other plan panels follow it
+      const { mode, n } = __widgets.pageOpts("grow-planner"), follow = { mode, n };
+      const w = (type, extra, force) => __widgets.renderPage(type, { data: { farm: data.farm }, ctx: Object.assign(_wCtx(type), extra || {}), fresh: _wFlowerFresh, force });
       html += w("flower-beds");
       if (data.farm && data.farm.beehives && Object.keys(data.farm.beehives).length) html += w("beehives");
       html += w("flower-gifts") + w("flower-gift-cycle");
-      if (data.petalBlessed && data.petalBlessed.status !== "unavailable") html += w("petal-blessed", { pbTimer: true });
-      html += w("grow-planner") + w("flowers-needs");
+      if (data.petalBlessed && data.petalBlessed.status !== "unavailable") html += w("petal-blessed", { pbTimer: true }, follow);
+      html += w("grow-planner") + w("flowers-needs", null, follow);
       app.innerHTML = html;
     }
 
@@ -10908,15 +10643,21 @@
       // data through the store; only the recipe pick stays the page's (the selects in Kitchens).
       window._wRerender = () => { if (getPage() === "bumpkin" && cachedFarmData) renderBumpkin(cachedFarmData); };
       const types = ["bumpkin-xp", "bumpkin-food", "bumpkin-boosts", "bumpkin-kitchens", "bumpkin-plan"];
+      // one target for the page: the first panel has the controls, the others follow it
+      const followOf = (t) => {
+        if (t === types[0]) return null;
+        const o = __widgets.pageOpts(types[0]);
+        return Object.fromEntries(__widgets.registry[types[0]].options.map((x) => [x.key, o[x.key]]));
+      };
       window._wRefresh = () => {
-        for (const t of types) for (const q of __widgets.needsOf(t, FARM_ID, __widgets.pageOpts(t))) __store.invalidate(q);
+        for (const t of types) for (const q of __widgets.needsOf(t, FARM_ID, __widgets.pageOpts(t, "", followOf(t)))) __store.invalidate(q);
         refresh();
       };
       let html = head;
       if (typeof __widgets === "undefined") html += _wMissing("Bumpkin");
       else {
         _bumpkinSeedOpts(types);
-        for (const t of types) html += _wLive(t);
+        for (const t of types) html += _wLive(t, { force: followOf(t) });
       }
 
       html += `<div class="footer v-pol-foot">
@@ -14977,7 +14718,7 @@
       h += `</div></details>`;
 
       el.innerHTML = h;
-      // expand vs buy a new node: the NODES widget, the same frame (⚙, 📌) as on its own page
+      // expand vs buy a new node: the NODES widget, the same as on its own page
       if (typeof __widgets !== "undefined") el.insertAdjacentHTML("beforeend", _wLive("nodes-acq"));
     }
 
@@ -15910,7 +15651,7 @@
     }
 
     // ═══════════════════════════════════════
-    //  MŮJ DASHBOARD (?page=board) — the pinned widgets (app/widget-host.mjs), each with its own settings
+    //  PANELS (widgets/*.mjs through app/widget-host.mjs) and the HOME page
     // ═══════════════════════════════════════
     // What a widget needs from the page beyond its data: saved settings of other pages, icons.
     // A page registers what its widgets need from it next to its own code: _wCtxMap["type"] = () => ({…}).
@@ -15958,665 +15699,32 @@
         icon: (n) => `<img src="${getItemIcon(n)}" onerror="this.style.display='none'" alt="" style="height:1.3em;vertical-align:-0.25em;margin-right:3px">` };
       return {};
     }
-    // 📌: every pin asks which board — the boards, or a new one. A page widget's frame sends its frame
-    // id; a page button (_wPinBtn) the widget type and preset options. Function declarations (hoisted):
-    // the pages that call _wPinBtn sit earlier in this script.
-    function _wPinned(type) { return __widgets.doc().boards.reduce((a, b) => a + b.items.filter((x) => x.type === type).length, 0); }
-    function _wPinText(label, n) { return `📌 ${escHTML(label)}${n ? ` (pinned ${n}×)` : ""}`; }
-    function _wPinBtn(type, label, preset) {
-      if (typeof __widgets === "undefined") return "";
-      const n = _wPinned(type);
-      const pre = preset ? ` data-preset="${escHTML(JSON.stringify(preset))}"` : "";
-      return `<button class="dash-toggle-btn w-pin-btn${n ? " on" : ""}" data-label="${escHTML(label)}"${pre} onclick="_wPin('${type}', this)" title="pin to a board (you choose which)">${_wPinText(label, n)}</button>`;
-    }
-    window._wPin = (type, btn) => {
-      if (typeof __widgets === "undefined") return;
-      let opts = null;
-      try { opts = btn && btn.dataset.preset ? JSON.parse(btn.dataset.preset) : null; } catch (e) { opts = null; }
-      _wPinMenu("page:" + type, opts, btn);
-    };
-    function _wPinMenuClose() {
-      const m = document.getElementById("w-pinmenu");
-      if (m) m.remove();
-      document.removeEventListener("pointerdown", _wPinMenuOutside, true);
-    }
-    function _wPinMenuOutside(e) { if (!e.target.closest || !e.target.closest("#w-pinmenu")) _wPinMenuClose(); }
-    // A new board by name; its id, or null when cancelled.
-    function _wCreateBoard() {
-      const name = String(prompt("Name of the new board:", "Board") || "").trim().slice(0, 40);
-      if (!name) return null;
-      const id = "b" + Date.now().toString(36);
-      __widgets.addBoard({ id, name });
-      return id;
-    }
-    function _wToast(text) {
-      const t = document.createElement("div");
-      t.className = "w-toast";
-      t.textContent = text;
-      document.body.appendChild(t);
-      setTimeout(() => t.remove(), 2200);
-    }
-    window._wPinMenu = (frameId, opts, anchor) => {
-      _wPinMenuClose();
-      const d = __widgets.doc();
-      const type = String(frameId).replace(/^page:/, "").split("@")[0];
-      const m = document.createElement("div");
-      m.id = "w-pinmenu";
-      m.className = "w-pinmenu";
-      m.innerHTML = '<div class="w-pinmenu-h">Pin to…</div>' + d.boards.map((b) => {
-        const n = b.items.filter((x) => x.type === type).length;
-        return `<button type="button" data-board="${escHTML(b.id)}">📌 ${escHTML(b.name)}${n ? ` <span class="w-dim">(${n}× already)</span>` : ""}</button>`;
-      }).join("") + '<button type="button" data-new="1">＋ New board…</button>';
-      m.addEventListener("click", (e) => {
-        const btn = e.target.closest && e.target.closest("button");
-        if (!btn) return;
-        const board = btn.dataset.new ? _wCreateBoard() : btn.dataset.board;
-        _wPinMenuClose();
-        if (!board) return;
-        __widgets.handle(frameId, "pin", JSON.stringify({ board, opts }));
-        const name = (__widgets.doc().boards.find((x) => x.id === board) || {}).name || "";
-        _wToast(`Pinned to “${name}” — every copy keeps its own ⚙ settings`);
-        if (anchor && anchor.classList && anchor.classList.contains("w-pin-btn")) {
-          anchor.classList.add("on");
-          anchor.innerHTML = _wPinText(anchor.dataset.label, _wPinned(type));
-        }
-        if (getPage() === "board" && window._wRerender) window._wRerender();
-      });
-      document.body.appendChild(m);
-      const r = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : { left: 20, bottom: 80 };
-      m.style.left = Math.max(8, Math.min(r.left, window.innerWidth - m.offsetWidth - 8)) + "px";
-      m.style.top = Math.max(8, Math.min(r.bottom + 4, window.innerHeight - m.offsetHeight - 8)) + "px";
-      setTimeout(() => document.addEventListener("pointerdown", _wPinMenuOutside, true), 0);
-    };
     // Shown in place of a widget panel when the widget modules did not load.
     function _wMissing(title) {
       return '<div class="pixel-panel w-error" style="padding:8px 10px;margin:8px 0;font-size:0.5rem">' + escHTML(title) + ': the widget modules did not load — try RELOAD.</div>';
     }
 
-    // ＋ Add widget: every widget, by the page it comes from, previewed on your own data; a click adds
-    // a new copy (with its own settings) to the board. The target list is offered once per category.
-    // Gallery sections, by the page a widget comes from (widget.page); empty ones are skipped.
-    const _wGalleryCats = [["chores", "CHORES"], ["flowers", "FLOWERS"], ["dolls", "DOLLS"], ["crustaceans", "CRABS"], ["board", "TARGETS"],
-      ["bumpkin", "BUMPKIN"], ["ascension", "ASCENSION"], ["leveling", "LEVELING"], ["fishing", "FISHING"], ["power", "POWER"],
-      ["roadmap", "ROADMAP"], ["nodes", "NODES"], ["roi", "ROI"], ["shrines", "SHRINES"], ["buds", "BUDS"], ["pets", "PETS"],
-      ["treasury", "TREASURY"], ["sales", "SALES"], ["flips", "FLIPS"], ["mytrades", "MY TRADES"], ["marks", "MARKS"],
-      ["tickets", "TICKETS"], ["speculation", "SPECULATION"], ["world", "WORLD"], ["decorations", "DECORATIONS"], ["digging", "DIGGING"],
-      ["yakkamon", "YAKKAMON"], ["diff", "DIFF"], ["json", "JSON"], ["constants", "CONSTANTS"]];
-    function _wGalleryItems() {
-      const out = [];
-      for (const [type, w] of Object.entries(__widgets.registry)) {
-        if (type === "target-list") {
-          for (const cat of ["dolls", "crabs", "flowers", "foods"]) out.push({ type, page: "board", opts: { cat } });
-        } else out.push({ type, page: w.page || "board", opts: null });
-      }
-      return out;
-    }
-    function _wGalleryTitle(it) {
-      const w = __widgets.registry[it.type];
-      return typeof w.titleFor === "function" ? w.titleFor({ ...((w.defaults || {}).opts || {}), ...(it.opts || {}) }) : w.title;
-    }
-    window._wGalleryClose = () => { const g = document.getElementById("w-gallery"); if (g) g.remove(); };
-    window._wGallery = (boardId) => {
-      window._wGalleryClose();
-      const board = __widgets.doc().boards.find((b) => b.id === boardId);
-      if (!board) return;
-      const items = _wGalleryItems();
-      // each card starts at the widget's natural size; S / M / L switch it (Full = the table)
-      const sizeOf = (it) => (__widgets.sizesOf(it.type).length ? __widgets.sizeOf(it.type, {}) : "full");
-      const size = items.map(sizeOf);
-      const sizeLabel = { s: "S", m: "M", l: "L", full: "Table" };
-      const g = document.createElement("div");
-      g.id = "w-gallery";
-      g.className = "w-gallery";
-      // a model widget (ui/glance-templates): its look, ◀ n / total ▶ through the looks its data offers,
-      // and Looks — every look at once to pick from
-      const model = items.map((it) => __widgets.sizesOf(it.type)[0] === "look");
-      const look = items.map(() => ""), offered = items.map(() => []), asTable = items.map(() => false);
-      const chips = (it, k) => {
-        if (model[k]) return `<span class="w-gal-nav"><button type="button" data-nav="-1" title="previous look">◀</button><span class="w-gal-n">…</span>` +
-          `<button type="button" data-nav="1" title="next look">▶</button><button type="button" class="w-gal-all" data-nav="all" title="see every look and pick one">Looks</button></span>`;
-        const sizes = __widgets.sizesOf(it.type);
-        return sizes.length ? `<span class="w-gal-sizes">` + [...sizes, "full"].map((sz) =>
-          `<button type="button" class="w-gal-size${size[k] === sz ? " on" : ""}" data-size="${sz}" title="${sz === "full" ? "the full table" : "size " + sizeLabel[sz]}">${sizeLabel[sz]}</button>`).join("") + `</span>` : "";
-      };
-      const card = (it, label) => `<div class="w-gal-card w-gal-${size[it.k]}" data-k="${it.k}" data-search="${escHTML((_wGalleryTitle(it) + " " + label + " " + it.type).toLowerCase())}">` +
-        `<div class="w-gal-face" id="w-gal-prev-${it.k}"><div class="w-gal-wait">Loading…</div></div>` +
-        `<div class="w-gal-foot"><span class="w-gal-title">${escHTML(_wGalleryTitle(it))}</span>${chips(it, it.k)}` +
-        `<button type="button" class="w-gal-add" title="add to the board">＋</button></div></div>`;
-      let html = `<div class="w-gal-panel"><div class="w-gal-head"><span>Add a widget to “${escHTML(board.name)}”</span>` +
-        `<button type="button" class="w-btn" onclick="_wGalleryClose()" title="close">✕</button></div>` +
-        `<input type="search" class="w-gal-search" placeholder="Search widgets" autofocus>` +
-        `<div class="w-gal-hint">Live previews of your farm. Pick a size, then ＋. Add the same widget as often as you like — each copy keeps its own ⚙.</div>`;
-      // every page that has widgets gets a section; one this list does not know yet goes under OTHER
-      const known = new Set(_wGalleryCats.map(([p]) => p));
-      for (const [page, label] of [..._wGalleryCats, ["", "OTHER"]]) {
-        const here = items.map((it, k) => ({ ...it, k })).filter((it) => (page ? it.page === page : !known.has(it.page)));
-        if (!here.length) continue;
-        // the widgets with a glance face first: they make the section look like a home screen
-        here.sort((a, b) => (size[a.k] === "full") - (size[b.k] === "full"));
-        html += `<section class="w-gal-sec"><div class="w-gal-cat">${escHTML(label)}</div><div class="w-gal-grid">` + here.map((it) => card(it, label)).join("") + `</div></section>`;
-      }
-      g.innerHTML = html + "</div>";
-      // search: hide the cards that do not match and the sections left empty
-      const search = g.querySelector(".w-gal-search");
-      search.addEventListener("input", () => {
-        const q = search.value.trim().toLowerCase();
-        g.querySelectorAll(".w-gal-card").forEach((c) => { c.hidden = !!q && !c.dataset.search.includes(q); });
-        g.querySelectorAll(".w-gal-sec").forEach((sec) => { sec.hidden = !sec.querySelector(".w-gal-card:not([hidden])"); });
-      });
-      const data = new Map();   // card → its loaded data, so a size switch repaints without fetching
-      const paint = (k) => {
-        const el = document.getElementById("w-gal-prev-" + k), it = items[k];
-        if (!el || !data.has(k)) return;
-        if (model[k]) {
-          const c = el.closest(".w-gal-card");
-          if (asTable[k]) {
-            c.className = "w-gal-card w-gal-full";
-            c.querySelector(".w-gal-n").textContent = "table";
-            el.innerHTML = __widgets.preview(it.type, { data: data.get(k), ctx: _wCtx(it.type), opts: it.opts, size: "full" });
-            return;
-          }
-          const r = __widgets.lookPreview(it.type, { data: data.get(k), ctx: _wCtx(it.type), opts: it.opts, look: look[k] });
-          look[k] = r.id || ""; offered[k] = r.offered;
-          const [gw, gh] = r.size.split("x").map(Number);
-          c.className = "w-gal-card w-gal-v"; c.style.setProperty("--gw", gw); c.style.setProperty("--gh", gh);
-          c.querySelector(".w-gal-n").textContent = r.offered.length ? `${r.offered.indexOf(r.id) + 1 || "–"} / ${r.offered.length}` : "—";
-          el.innerHTML = r.html;
-          return;
-        }
-        el.innerHTML = __widgets.preview(it.type, { data: data.get(k), ctx: _wCtx(it.type), opts: it.opts, size: size[k] });
-      };
-      g.addEventListener("click", (e) => {
-        if (e.target === g) { window._wGalleryClose(); return; }
-        const c = e.target.closest && e.target.closest(".w-gal-card");
-        if (!c) return;
-        const k = Number(c.dataset.k), it = items[k];
-        const nav = e.target.closest("[data-nav]");
-        if (nav) {
-          if (nav.dataset.nav === "all") { _wGalleryPicker(k); return; }
-          const list = offered[k];
-          if (list.length) { asTable[k] = false; look[k] = list[((Math.max(0, list.indexOf(look[k])) + Number(nav.dataset.nav)) % list.length + list.length) % list.length]; }
-          paint(k);
-          return;
-        }
-        const sz = e.target.closest(".w-gal-size");
-        if (sz) {
-          size[k] = sz.dataset.size;
-          c.className = `w-gal-card w-gal-${size[k]}`;
-          c.querySelectorAll(".w-gal-size").forEach((b) => b.classList.toggle("on", b === sz));
-          paint(k);
-          return;
-        }
-        if (!e.target.closest(".w-gal-add, .w-gal-face")) return;
-        const pick = model[k] ? { look: asTable[k] ? "full" : look[k] } : sizeOf(it) !== "full" ? { size: size[k] } : {};
-        __widgets.handle("page:" + it.type, "pin", JSON.stringify({ board: boardId, opts: it.opts, ...pick }));
-        _wToast(`Added “${_wGalleryTitle(it)}”`);
-        c.classList.add("added");
-        if (getPage() === "board" && window._wRerender) window._wRerender();
-      });
-      // Looks: every look of this widget with your data, at true size; a click picks it for the card
-      const _wGalleryPicker = (k) => {
-        const it = items[k];
-        const p = document.createElement("div");
-        p.className = "w-sheet w-gal-pick";
-        p.innerHTML = `<div class="w-sheet-card w-picker"><div class="w-picker-h"><b>Choose a look</b><span>${escHTML(_wGalleryTitle(it))} · ${offered[k].length} looks with your data</span>` +
-          `<button type="button" class="w-btn" data-close="1" title="close">✕</button></div>` +
-          __widgets.lookPicker(it.type, { data: data.get(k), ctx: _wCtx(it.type), opts: it.opts, current: asTable[k] ? "full" : look[k] }) + `</div>`;
-        p.addEventListener("click", (e) => {
-          e.stopPropagation();
-          const b = e.target.closest && e.target.closest("[data-look]");
-          if (b) {
-            if (b.dataset.look === "full") asTable[k] = true; else { asTable[k] = false; look[k] = b.dataset.look; }
-            paint(k);
-          }
-          if (b || e.target === p || e.target.closest("[data-close]")) p.remove();
-        });
-        g.appendChild(p);
-      };
-      document.body.appendChild(g);
-      // The previews: a card loads its data only once it scrolls into view, and at most two loads
-      // run at a time — 130 widgets at once would fire dozens of heavy compute sections together
-      // (and exhaust the database's connections). The store shares and caches what they fetch.
-      if (items.some((it) => it.type === "dash-actions") && Object.keys(dashP2P).length === 0) dashFetchP2P().catch(() => {});
-      const queue = [];
-      let running = 0;
-      const pump = () => {
-        while (running < 2 && queue.length) {
-          const k = queue.shift(), it = items[k];
-          running++;
-          __widgets.loadData(it.type, FARM_ID, __store, __widgets.optsFor(it.type, { opts: it.opts || {} })).then((got) => {
-            data.set(k, got.data);
-            paint(k);   // a model widget starts at its natural look
-          }).catch((err) => {
-            const el = document.getElementById("w-gal-prev-" + k);
-            if (el) el.innerHTML = `<div class="w-gal-wait">No preview: ${escHTML((err && err.message) || err)}</div>`;
-          }).finally(() => { running--; pump(); });
-        }
-      };
-      const seen = new Set();
-      const want = (k) => { if (!seen.has(k)) { seen.add(k); queue.push(k); pump(); } };
-      if (typeof IntersectionObserver === "undefined") items.forEach((_, k) => want(k));
-      else {
-        const io = new IntersectionObserver((list) => {
-          for (const e of list) if (e.isIntersecting) { want(Number(e.target.dataset.k)); io.unobserve(e.target); }
-        }, { root: g, rootMargin: "300px" });
-        g.querySelectorAll(".w-gal-card").forEach((c) => io.observe(c));
-      }
-    };
-
-    /*
-     * The glance lab, for checking looks (docs/superpowers/plans/2026-11-26-glance-templates.md):
-     * await _glanceLab(["crafting-box", …]) renders every look each listed widget offers with the live
-     * farm, at the 170 px reference cell and at phone width, in an overlay, and returns the problems as
-     * data: [{ type, look, size, problem }] — overflow, text under 11 px, a widget that failed.
-     */
-    window._glanceLab = async (types, { show = true } = {}) => {
-      const list = (types && types.length ? types : Object.keys(__widgets.registry)).filter((t) => __widgets.sizesOf(t)[0] === "look");
-      const old = document.getElementById("w-lab"); if (old) old.remove();
-      const box = document.createElement("div");
-      box.id = "w-lab";
-      box.style.cssText = `position:fixed;inset:0;z-index:1200;overflow:auto;background:var(--c-bg);padding:20px;${show ? "" : "left:-99999px"}`;
-      document.body.appendChild(box);
-      const out = [];
-      for (const type of list) {
-        let data;
-        try { data = (await __widgets.loadData(type, FARM_ID, __store)).data; } catch (e) { out.push({ type, look: "-", size: "-", problem: `data: ${e.message || e}` }); continue; }
-        for (const [cols, cell] of [[8, 170], [2, 165]]) {
-          // a widget whose page data is still coming in (fishing history, Yakkamon live) says so: wait for it
-          let p = __widgets.lookPreview(type, { data, ctx: _wCtx(type), cols });
-          for (let k = 0; k < 6 && p && !p.offered.length && /Loading|Reading|Waiting/.test(p.html); k++) {
-            await new Promise((r) => setTimeout(r, 2500));
-            data = (await __widgets.loadData(type, FARM_ID, __store)).data;
-            p = __widgets.lookPreview(type, { data, ctx: _wCtx(type), cols });
-          }
-          if (!p || !p.offered.length) { out.push({ type, look: "-", size: "-", problem: p ? "no looks (empty model?)" : "not a model widget" }); break; }
-          const sec = document.createElement("div");
-          sec.innerHTML = `<h3 style="font:600 15px var(--c-font);color:var(--c-text);margin:18px 0 8px">${escHTML(type)} — ${p.offered.length} looks · ${cols === 2 ? "phone" : "desktop"}</h3>`;
-          const grid = document.createElement("div");
-          grid.style.cssText = `display:grid;grid-template-columns:repeat(${cols},${cell}px);grid-auto-rows:${cell}px;gap:30px 16px;grid-auto-flow:row dense`;
-          for (const id of p.offered) {
-            const r = __widgets.lookPreview(type, { data, ctx: _wCtx(type), cols, look: id });
-            const [w, h] = r.size.split("x").map(Number);
-            const c = document.createElement("div");
-            c.className = "gcard"; c.style.cssText = `grid-column:span ${w};grid-row:span ${h};--fs:${(cell / 170) * 13}px`;
-            c.innerHTML = `<div class="gcard-h">${escHTML(type)} · ${escHTML(r.id)} ${r.size}</div>` + r.html;
-            grid.appendChild(c);
-          }
-          sec.appendChild(grid); box.appendChild(sec);
-          for (const c of grid.children) {
-            const gx = c.querySelector(".gx"), label = c.querySelector(".gcard-h").textContent.split(" · ")[1] || "";
-            const [look, size] = label.split(" ");
-            const tag = (problem) => out.push({ type, look, size, cols, problem });
-            if (!gx) { tag("no look rendered"); continue; }
-            if (/widget failed/i.test(c.textContent)) tag("failed: " + c.textContent.slice(0, 80));
-            if (gx.scrollHeight > gx.clientHeight + 2) tag(`overflow +${gx.scrollHeight - gx.clientHeight}px`);
-            if (gx.scrollWidth > gx.clientWidth + 2) tag(`overflow sideways +${gx.scrollWidth - gx.clientWidth}px`);
-            // key text cut to "…" (a tile's value or label, the number, a chip or tag)
-            for (const e of gx.querySelectorAll(".gx-tiles b, .gx-tiles span, .gx-num, .gx-chip, .gx-tag, .gx-numlist b")) {
-              if (e.scrollWidth > e.clientWidth + 1) { tag(`cut: "${e.textContent.trim().slice(0, 24)}"`); break; }
-            }
-            for (const e of gx.querySelectorAll("*")) {
-              if ([...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 10.5) {
-                tag(`text ${parseFloat(getComputedStyle(e).fontSize).toFixed(1)}px: "${e.textContent.trim().slice(0, 24)}"`); break;
-              }
-            }
-          }
-        }
-      }
-      window.__labReport = out;
-      return out;
-    };
-
-    // One button per board, a new one, and deleting one of your own.
-    function _wBoardSwitcher(currentId, extra = "") {
-      const btn = (b) => `<button class="dash-toggle-btn${b.id === currentId ? " on" : ""}" data-board="${escHTML(b.id)}" onclick="_wOpenBoard(this.dataset.board)">📌 ${escHTML(b.name)}</button>`;
-      return '<div class="dash-toolbar">' + __widgets.doc().boards.map(btn).join("") +
-        '<button class="dash-toggle-btn" onclick="_wNewBoard()">＋ New board</button>' +
-        (__widgets.doc().boards.some((b) => b.id === "play") ? "" : '<button class="dash-toggle-btn" onclick="_wAddPlayBoard()" title="a ready-made board to play from: what is ready, the machines, what to do next">🎮 Play board</button>') +
-        (currentId !== "main"
-          ? `<button class="dash-toggle-btn" data-board="${escHTML(currentId)}" onclick="_wDeleteBoard(this.dataset.board)" title="deletes the board with its widgets">🗑 Delete this board</button>` : "") +
-        extra + '</div>';
-    }
-    window._wOpenBoard = (id) => {
-      const url = new URL(window.location);
-      url.searchParams.set("page", "board");
-      url.searchParams.set("board", id);
-      history.pushState(null, "", url);
-      main();
-    };
-    // 🎮 Play board (app/board-presets.mjs): added once, then a board like any other
-    window._wAddPlayBoard = async () => {
-      const { PLAY_BOARD, presetItems } = await import("/app/board-presets.mjs");
-      let n = 0;
-      const items = presetItems(PLAY_BOARD, () => `w${Date.now().toString(36)}${(n++).toString(36)}`);
-      __widgets.addBoard({ id: PLAY_BOARD.id, name: PLAY_BOARD.name, items });
-      __widgets.setBoardCols(PLAY_BOARD.id, PLAY_BOARD.cols);
-      _wOpenBoard(PLAY_BOARD.id);
-    };
-    window._wNewBoard = () => {
-      const id = _wCreateBoard();
-      if (id) _wOpenBoard(id);
-    };
-    window._wDeleteBoard = (id) => {
-      const b = __widgets.doc().boards.find((x) => x.id === id);
-      if (!b || id === "main") return;
-      if (!confirm(`Delete the board “${b.name}” with its ${b.items.length} widgets?`)) return;
-      __widgets.removeBoard(id);
-      _wOpenBoard(__widgets.doc().boards[0].id);
-    };
-    let _boardSeq = 0;
-    // A repaint rebuilds an open sheet's frame (new data, the spinner): only a sheet that was not open
-    // before slides in; one already open stays still instead of flashing closed and open again.
-    const _wSheetsOpen = new Set();
-    function _wSheetsStill(root) {
-      if (!root || !root.querySelectorAll) return;
-      const now = new Set();
-      for (const sh of root.querySelectorAll(".w-sheet")) {
-        const id = (sh.closest("[data-frame]") || {}).dataset ? sh.closest("[data-frame]").dataset.frame : "";
-        if (_wSheetsOpen.has(id)) sh.style.animation = "none";
-        now.add(id);
-      }
-      _wSheetsOpen.clear();
-      for (const id of now) _wSheetsOpen.add(id);
-    }
-    const _wBusy = new Set();        // board needs being fetched (JSON of the query) — their frames spin
-    const _wFocusFresh = new Set();  // ?focus= needs already forced once this page load
-    const _wForceNext = new Set();   // needs the next board render reloads whatever their age (↻)
-    // ↻ on a board widget / the board: those needs reload; the data on screen stays until the new one is in
-    window._wForceNeeds = (queries) => {
-      for (const q of queries) _wForceNext.add(JSON.stringify(q));
-      if (getPage() === "board") renderBoard();
-    };
-    window._wRefreshBoard = () => {
-      const d = __widgets.doc(), want = new URLSearchParams(window.location.search).get("board") || d.last;
-      const b = d.boards.find((x) => x.id === want) || d.boards[0];
-      if (b) window._wForceNeeds(b.items.flatMap((it) => __widgets.needsOf(it.type, FARM_ID, __widgets.itemOpts(it))));
-    };
     // What every page does when the farm arrives (main): the bed count and the boosted grow times.
     function _wApplyFarmFlowers(farm) {
       if (!farm) return;
       FLOWER_BEDS = Math.max(1, Object.keys((farm.flowers && farm.flowers.flowerBeds) || {}).length);
       applyFlowerBoosts(computeFlowerMultiplier(detectFlowerBoosts(farm)));
     }
-    // Every glance countdown ticks each second (seconds under a minute), the same text as the templates'
-    // own countdown (ui/glance-templates.mjs).
-    setInterval(() => {
-      if (!window.__glanceCountdown || document.hidden) return;
-      let turned = false;
-      for (const el of document.querySelectorAll(".g-at[data-at]")) {
-        const was = el.textContent;
-        el.textContent = window.__glanceCountdown(Number(el.dataset.at));
-        if (el.textContent === "Ready" && was !== "Ready") turned = true;
-      }
-      if (turned && getPage() === "board" && window._wRerender && !document.querySelector("[data-pop], .w-sheet")) window._wRerender();
-    }, 1000);
-    // − / ＋ Columns on a board: how many small widgets fit side by side (2-12), kept per board
-    window._wSetCols = (d) => {
-      const doc = __widgets.doc(), want = new URLSearchParams(window.location.search).get("board") || doc.last;
-      const b = doc.boards.find((x) => x.id === want) || doc.boards[0];
-      // − starts from what the screen shows (a tablet fits 4 of 6 set: − goes to 3, a visible change)
-      const cur = __widgets.colsOf(b.id), live = _wLiveCols(document.getElementById("app"), cur);
-      __widgets.setBoardCols(b.id, d < 0 ? Math.min(cur, live) - 1 : cur + 1);
-      renderBoard();
-    };
-    /*
-     * The board's rows are 8 px: each item spans as many as its height needs (plus the 16 px gap), so
-     * a column of small widgets packs beside a large one. A glance's height comes from its width
-     * (aspect-ratio), a full table's from its content; a ResizeObserver refits when either changes.
-     */
-    const _wFitRO = typeof ResizeObserver !== "undefined" ? new ResizeObserver((list) => { for (const e of list) _wFitOne(e.target); }) : null;
-    function _wFitOne(el) {
-      const want = "span " + Math.max(1, Math.ceil((el.getBoundingClientRect().height + 16) / 8));
-      if (el.style.gridRowEnd !== want) el.style.gridRowEnd = want;
-    }
-    // the columns a board really gets: a phone 2, a tablet up to 4, a desktop its setting as far as a
-    // cell stays ≥ 140 px (text ≥ 11 px in the glance looks)
-    function _wLiveCols(app, setting) {
-      const w = (app && app.clientWidth) || window.innerWidth || 1200;
-      if (w < 700) return 2;
-      return Math.max(2, Math.min(setting, w < 1100 ? 4 : 12, Math.floor((w + 16) / 156)));
-    }
-    // "· 4 fit" when the screen shows fewer columns than the board is set to
-    function _wColsFit(app, boardId) {
-      const set = __widgets.colsOf(boardId), live = _wLiveCols(app, set);
-      return live < set ? `<small class="w-cols-fit" title="this screen fits ${live} of the ${set} columns set">· ${live} fit</small>` : "";
-    }
-    function _wFitBoard(grid, cols) {
-      if (!grid || !grid.children) return;
-      if (cols) grid.style.setProperty("--cols", cols);
-      const n = (getComputedStyle(grid).gridTemplateColumns || "").split(" ").filter(Boolean).length || cols || 6;
-      const cell = Math.max(60, (grid.getBoundingClientRect().width - (n - 1) * 16) / n);
-      grid.style.setProperty("--cell", cell + "px");
-      grid.style.setProperty("--fs", (Math.max(cell, 140) / 170) * 13 + "px");   // the glance looks are designed at a 170 px cell
-      for (const el of grid.children) {
-        // a glance spans its --gw by CSS (capped at the columns shown); a full table its share of 12 (--tw)
-        const gw = Number(el.style.getPropertyValue("--gw")) || 0, tw = Number(el.style.getPropertyValue("--tw")) || 0;
-        el.style.gridColumn = tw ? `span ${Math.max(1, Math.min(n, Math.round((tw * n) / 12)))}` : gw > n ? `span ${n}` : "";
-        _wFitOne(el);
-        if (_wFitRO && !el._wFit) { el._wFit = true; _wFitRO.observe(el); }
-      }
-    }
-    // The ?board= one, else the board visited last, else the first.
-    async function renderBoard() {
+    // HOME: what is ready, what to do today, what to buy next. Each panel loads its own data and the page
+    // repaints as it arrives, so a slow one (the plan) never holds the others.
+    const homeLeft = ["farm-timers"], homeRight = ["home-money", "weather-protection", "fishing-today", "tickets-today"];
+    function renderHome() {
       const app = document.getElementById("app");
-      if (typeof __widgets === "undefined") { app.innerHTML = _wMissing("DASH"); return; }
-      window._wRerender = renderBoard; window._wRefresh = null;
-      const page = getPage();
-      const seq = _navSeq;
-      const mine = ++_boardSeq;
-      const d0 = __widgets.doc();
-      const want = new URLSearchParams(window.location.search).get("board") || d0.last;
-      const board = d0.boards.find((b) => b.id === want) || d0.boards[0];
-      const boardId = board.id;
-      // the page widens to fit the set columns at full size: 170 px a cell + 16 px gap, + the padding
-      document.body.style.setProperty("--board-w", __widgets.colsOf(boardId) * 186 + 8 + "px");
-      __widgets.visit(boardId);   // the 📌 menu lists this board first next time
-      const head = '<div class="w-page-head"><h1>📌 ' + escHTML(board.name) + '</h1><div class="sub">Farm #' + escHTML(FARM_ID) +
-          ' · your widgets, each with its own ⚙ settings</div>' + _wBoardSwitcher(boardId, `<span class="w-cols-ctl" title="how many small widgets fit side by side on this board">Columns ` +
-          `<button type="button" onclick="_wSetCols(-1)" aria-label="fewer columns">−</button><b>${__widgets.colsOf(boardId)}</b>${_wColsFit(app, boardId)}<button type="button" onclick="_wSetCols(1)" aria-label="more columns">＋</button></span>` +
-          `<button class="dash-toggle-btn" title="reload every widget on this board" onclick="_wRefreshBoard()">↻ Refresh</button>` +
-          `<button class="dash-toggle-btn w-add-btn" data-board="${escHTML(boardId)}" onclick="_wGallery(this.dataset.board)">＋ Add widget</button>`) + '</div>';
-      if (!FARM_ID) { app.innerHTML = head + '<div class="pixel-panel" style="padding:12px;font-size:0.55rem">Enter your Farm ID above.</div>'; return; }
-      if (!board.items.length) {
-        app.innerHTML = head + '<div class="pixel-panel" style="padding:12px;font-size:0.55rem;line-height:1.7">Nothing here yet. ' +
-          'Click ＋ Add widget, or 📌 on a panel of any page.</div>';
-        return;
-      }
-      // Paint from what the store already holds, then again as each need arrives: a slow optional
-      // need (the LEVELING plan waits on a ~20 s query) must not hold the whole board.
-      const paint = () => {
-        // navigated away, or a newer render (a removed or resized item) took over
-        if (getPage() !== page || seq !== _navSeq || mine !== _boardSeq) return;
-        // the focused field (a setting being typed) gets the focus back after the repaint
-        const focusAt = typeof __wFocusKey === "function" ? __wFocusKey(document.activeElement) : null;
-        const board = __widgets.doc().boards.find((b) => b.id === boardId);   // read at paint time
-        if (!board) return;
-        // the flower plan widgets read the bed count and grow times the pages set from the farm
-        _wApplyFarmFlowers(((__store.peek({ res: "farm", farm: FARM_ID }) || {}).data || {}).farm);
-        const liveCols = _wLiveCols(app, __widgets.colsOf(board.id));
-        const frames = board.items.map((it) => {
-          const o = __widgets.itemOpts(it);   // this copy's options pick its data (needs(farm, opts))
-          const p = __widgets.peekData(it.type, FARM_ID, __store, o);
-          // a widget with no needs has no data age to show
-          const needs = __widgets.needsOf(it.type, FARM_ID, o);
-          // data shown while a newer copy loads: a spinning ring instead of its age
-          const busy = p.entries.length && needs.some((q) => _wBusy.has(JSON.stringify(q)));
-          const fresh = needs.length ? (busy ? { text: "updating…", level: "busy", title: "Showing the last data while it updates" } : __widgets.freshOf(p.entries)) : null;
-          return { id: `b:${board.id}:${it.i}`, html: __widgets.renderItem(board.id, it, { data: p.data, ctx: _wCtx(it.type), fresh, pending: p.pending, cols: liveCols }) };
-        });
-        // Only the frames that changed are replaced: an open settings panel or a typed value survives a
-        // neighbour's update.
-        let grid = app.querySelector && app.querySelector(":scope > .w-board");
-        if (grid && grid.dataset.board !== board.id) grid = null;
-        if (!grid || !__wPatch(grid, frames)) {
-          app.innerHTML = head + '<div class="w-board" data-board="' + escHTML(board.id) + '">' + frames.map((f) => f.html).join("") + "</div>";
-          grid = app.querySelector && app.querySelector(":scope > .w-board");
-          if (grid) frames.forEach((f, k) => { if (grid.children[k]) grid.children[k]._wHtml = f.html; });
-        } else if (app._wHead !== head) {
-          const h = app.querySelector(":scope > .w-page-head");   // the head (the board switcher, its Columns count)
-          if (h) h.outerHTML = head;
-        }
-        app._wHead = head;
-        _wFitBoard(grid, liveCols);
-        _wSheetsStill(grid);
-        _wFitRows(grid);
-        if (focusAt) __wRefocus(app, focusAt);
-      };
-      paint();
-      const queries = board.items.flatMap((it) => __widgets.needsOf(it.type, FARM_ID, __widgets.itemOpts(it)));
-      const extra = [];
-      if (board.items.some((it) => it.type === "dash-actions")) {
-        // the DASH parser prices bounties and deliveries from these, as on the DASH page
-        if (Object.keys(dashP2P).length === 0) extra.push(dashFetchP2P());
-        if (dashRates.coinsPerSFL == null) extra.push(dashFetchRates());
-      }
-      // A tapped iPhone widget (?focus=) always loads fresh data; elsewhere what is older than 5 minutes
-      // reloads. Either way the last data paints at once with the spinner until the new one is in.
-      const focus = !!(window.__shotSpec && window.__shotSpec.mode === "focus");
-      const fetchOne = (q) => {
-        const k = JSON.stringify(q), e = __store.peek(q);
-        const force = (focus && !_wFocusFresh.has(k)) || _wForceNext.delete(k);
-        if (focus) _wFocusFresh.add(k);
-        if (force || !e || e.status !== "ok" || Date.now() - e.asOf > 5 * 60000) _wBusy.add(k);
-        if (_wBusy.has(k)) paint();
-        return __store.get(q, { force }).finally(() => { _wBusy.delete(k); }).then(paint);
-      };
-      await Promise.all([...queries.map(fetchOne), ...extra.map((p) => p.then(paint))]);
-      if (window.__shotSpec && window.__shotSpec.mode === "shot") {
-        paint();
-        // the picture says when it was taken (top right of its header), so a stale one shows as stale
-        const head = document.querySelector("body.shot .w-board > .w-frame .w-head");
-        if (head) head.insertAdjacentHTML("beforeend", `<span class="w-shot-at">⟳ ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}</span>`);
-        requestAnimationFrame(() => { window.__shotReady = true; });
-        return;
-      }
+      if (typeof __widgets === "undefined") { app.innerHTML = _wMissing("HOME"); return; }
+      window._wRerender = () => { if (getPage() === "home") renderHome(); };
+      window._wRefresh = null;
+      _wApplyFarmFlowers(((__store.peek({ res: "farm", farm: FARM_ID }) || {}).data || {}).farm);
+      // asked first: the store runs few requests at a time, and most panels need only the farm
+      if (!__store.peek({ res: "farm", farm: FARM_ID })) __store.get({ res: "farm", farm: FARM_ID });
+      const col = (list) => `<div>${list.map((t) => _wLive(t)).join("")}</div>`;
+      app.innerHTML = _wPageHead("Home", `Farm #${escHTML(FARM_ID)}`) + `<div class="home-grid">${col(homeLeft)}${col(homeRight)}</div>`;
       startGrowingTimers();
-      // Live like DASH: the farm is re-read every 3 minutes while the board is open.
-      clearTimeout(window._boardLive);
-      window._boardLive = setTimeout(() => {
-        if (getPage() !== page || mine !== _boardSeq || document.querySelector("[data-pop]")) return;
-        __store.invalidate({ res: "farm", farm: FARM_ID });
-        renderBoard();
-      }, 3 * 60 * 1000);
     }
-
-    // ── 📱 on a board glance: the widget as an iPhone home-screen widget. /api/shot photographs the
-    //    glance at the iPhone size picked; the generated Scriptable script only downloads that picture.
-    //    Each copy's own settings travel in the picture's URL, so every script stands on its own. ──
-    const _wShotOwnerOnly = /^(inv-|spec-)/;   // read with the owner key: never on a public URL (api/shot.mjs)
-    function _wShotB64(obj) {
-      return btoa(unescape(encodeURIComponent(JSON.stringify(obj)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-    }
-    // The script works at any widget size: it asks for the picture of the size it runs in.
-    function _wShotScript({ title, base, open }) {
-      return `// Variables used by Scriptable.
-// These must be at the very top of the file. Do not edit.
-// icon-color: deep-green; icon-glyph: seedling;
-// SFL · ${title} — the tracker's widget as a picture. Works at every widget size.
-const BASE = ${JSON.stringify(base)};
-const OPEN = ${JSON.stringify(open)};
-// the picture for this widget's size: small, medium, large, or tall (iOS 26's 2×3 portrait one)
-const fam = config.runsInWidget ? String(config.widgetFamily || "large") : "large";
-const picSize = { small: "small", medium: "medium", large: "large" }[fam] || (Device.isPad() ? "large" : "tall");
-// …in this iPhone's exact widget points (Apple's sizes per screen width) and pixel ratio, so iOS shows
-// the picture 1:1 instead of scaling it (a scaled one reads soft)
-const scr = Device.screenSize(), sw = Math.min(scr.width, scr.height), sh = Math.max(scr.width, scr.height);
-const dims = [[430, 170, 364, 382], [414, 169, 360, 379], [402, 162, 345, 363], [390, 158, 338, 354], [375, 155, 329, 345], [320, 141, 292, 311]];
-let [, sq, wide, tall] = dims.find((d) => sw >= d[0]) || dims[dims.length - 1];
-if (sw === 375 && sh < 700) [sq, wide, tall] = [148, 321, 324];   // the SE / 8-size screen
-const px = { small: [sq, sq], medium: [wide, sq], large: [wide, tall], tall: [wide, Math.round(tall * 1.53)] }[picSize];
-const IMAGE = BASE + "&size=" + picSize + "&w=" + px[0] + "&h=" + px[1] + "&scale=" + Math.min(3, Math.round(Device.screenScale()));
-const fm = FileManager.local();
-const cache = fm.joinPath(fm.cacheDirectory(), "sfl-shot-" + picSize + "-" + BASE.length + "-" + BASE.slice(-24).replace(/[^A-Za-z0-9]/g, "") + ".png");
-const w = new ListWidget();
-w.backgroundColor = new Color("#1c1c1e");
-w.url = OPEN;
-let img = null;
-try {
-  const r = new Request(IMAGE);
-  r.timeoutInterval = 50;
-  img = await r.loadImage();
-  fm.writeImage(cache, img);
-} catch (e) {
-  if (fm.fileExists(cache)) img = fm.readImage(cache);
-}
-if (img) w.backgroundImage = img;
-else { const t = w.addText("The tracker did not answer."); t.textColor = Color.gray(); t.font = Font.systemFont(11); }
-w.refreshAfterDate = new Date(Date.now() + 5 * 60000);   // iOS decides in the end; this asks for every 5 minutes
-if (config.runsInWidget) Script.setWidget(w);
-else await w.presentLarge();
-Script.complete();
-`;
-    }
-    // A list that renders more rows than its card can hold (the farm card): rows past the bottom edge
-    // are hidden, so the list ends on a whole row instead of a half-cut one. Re-run when the card's
-    // size settles (an opened sheet's zoom animation, a resized window): every row is shown, then measured.
-    // Only a picture (?shot=) is cut: on the page the list scrolls (CSS), every row kept.
-    function _wFitRows(root) {
-      if (!root || !root.querySelectorAll) return;
-      const shot = document.body.classList.contains("shot");
-      for (const box of root.querySelectorAll(".gx-tm-rows")) {
-        const rows = [...box.children];
-        rows.forEach((r) => { r.style.display = ""; });
-        if (!shot) continue;
-        const bottom = box.getBoundingClientRect().bottom + 1;
-        const over = rows.filter((r) => r.getBoundingClientRect().bottom > bottom);
-        over.forEach((r) => { r.style.display = "none"; });
-      }
-    }
-    document.addEventListener("animationend", (e) => { if (e.target && e.target.closest && e.target.closest(".w-sheet")) _wFitRows(document.querySelector(".w-board")); }, true);
-    window.addEventListener("resize", () => _wFitRows(document.querySelector(".w-board")));
-    window._wIphone = function (frameId) {
-      const m = String(frameId).match(/^b:([^:]+):(.+)$/);
-      const board = m && __widgets.doc().boards.find((b) => b.id === m[1]);
-      const item = board && board.items.find((x) => x.i === m[2]);
-      const widget = item && __widgets.registry[item.type];
-      if (!widget) return;
-      document.querySelectorAll(".w-iphone").forEach((x) => x.remove());
-      const title = (item.settings && item.settings.title) || widget.title;
-      // always the live tracker: a phone reaches neither this computer nor a preview behind Vercel's login
-      const origin = "https://sunflower.sajmonium.quest";
-      const box = document.createElement("div");
-      box.className = "w-iphone";
-      box.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px";
-      let size = "large";
-      const paint = () => {
-        const settings = { ...(item.settings || {}) };
-        const base = `${origin}/api/shot?farm=${encodeURIComponent(FARM_ID)}&shot=${_wShotB64({ t: item.type, s: settings })}`;
-        const image = `${base}&size=${size}`;
-        const open = `${origin}/flowers.html?farm=${encodeURIComponent(FARM_ID)}&page=board&board=__shot&focus=${_wShotB64({ t: item.type, s: settings })}`;
-        const owner = _wShotOwnerOnly.test(item.type);
-        const script = _wShotScript({ title, base, open });
-        const btn = (z, label) => `<button type="button" data-z="${z}" class="dash-toggle-btn" style="${z === size ? "outline:2px solid var(--green)" : ""}">${label}</button>`;
-        box.innerHTML = `<div class="pixel-panel" style="max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:14px;font-size:13px;line-height:1.5">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>📱 ${escHTML(title)} on the iPhone</b>
-          <button type="button" data-close class="w-btn" aria-label="close">✕</button></div>` +
-          (owner ? `<p style="color:var(--red)">This widget reads your owner-only data, so it cannot be a public picture.</p>` :
-          `<div style="display:flex;gap:6px;margin:10px 0">${btn("small", "Small")}${btn("medium", "Medium")}${btn("large", "Large")}${btn("tall", "Tall 2×3")}</div>
-          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start">
-            <img alt="preview" src="${escHTML(location.origin + image.slice(origin.length))}" style="width:${size === "small" ? 170 : 364}px;max-width:100%;border-radius:22px;background:#1c1c1e;min-height:60px">
-          </div>
-          <ol style="margin:10px 0 6px 18px;padding:0">
-            <li>Copy the script below.</li>
-            <li>In <b>Scriptable</b> tap ＋, paste it and name it, e.g. <i>SFL ${escHTML(title)}</i>.</li>
-            <li>On the home screen add a Scriptable widget of any size and pick that script — it shows the picture for that size (the buttons above only preview them).</li>
-          </ol>
-          <p style="color:var(--text-dim);font-size:12px">The picture renders on the server and the widget asks for a new one every 5 minutes (iOS may space it out); tapping it opens this widget full size. Times in it are as of the render.</p>
-          <textarea readonly style="width:100%;height:150px;font:11px/1.4 monospace">${escHTML(script)}</textarea>
-          <div style="display:flex;gap:8px;margin-top:8px"><button type="button" data-copy class="dash-toggle-btn">📋 Copy script</button>
-          <a class="dash-toggle-btn" href="${escHTML(image)}" target="_blank" rel="noopener">Open the picture</a></div>`) + `</div>`;
-        box.querySelectorAll("[data-z]").forEach((b) => b.addEventListener("click", () => { size = b.dataset.z; paint(); }));
-        const copy = box.querySelector("[data-copy]");
-        if (copy) copy.addEventListener("click", async () => {
-          try { await navigator.clipboard.writeText(script); copy.textContent = "✓ Copied"; }
-          catch (e) { box.querySelector("textarea").select(); copy.textContent = "Select-all done — copy it"; }
-        });
-        box.querySelector("[data-close]").addEventListener("click", () => box.remove());
-      };
-      box.addEventListener("click", (e) => { if (e.target === box) box.remove(); });
-      paint();
-      document.body.appendChild(box);
-    };
 
     // ── What the FLOWERS widgets need from the page. Registered here, not beside renderFlowers: that
     //    code runs before _wCtxMap is declared. Every item name gets its icon (_wIcon). ──
@@ -16624,6 +15732,8 @@ Script.complete();
       return `<img src="${getItemIcon(n)}" onerror="this.style.display='none'" alt="" style="height:1.2em;vertical-align:-0.25em;margin-right:3px">`;
     }
     _wCtxMap["flower-gifts"] = _wCtxMap["flower-gift-cycle"] = () => ({ icon: _wIcon, model: (farm) => _giftsModel(_flowerPageData(farm)) });
+    _wCtxMap["farm-timers"] = () => ({ countdown: dashFormatCountdown });
+    _wCtxMap["home-money"] = () => ({ icon: _wIcon });
     _wCtxMap["petal-blessed"] = () => ({ icon: _wIcon, hours: formatHours, countdown: dashFormatCountdown,
       model: (farm, opts) => _petalBlessedModel(_flowerPageData(farm), opts) });
     _wCtxMap["grow-planner"] = () => ({ icon: _wIcon, hours: formatHours, model: (farm, opts) => _growPlanModel(_flowerPageData(farm), opts) });
@@ -18442,7 +17552,7 @@ Script.complete();
       let html = _wPageHead("🌍 World", "Every farm in the game — the community CDN's daily dump, refreshed once a day");
       html += `<div class="w-frame pixel-panel v-world-scope"><span class="v-dim">Show</span>
         ${scopes.map(([v, lbl]) => `<button type="button" class="dash-toggle-btn${(v === "all" && win == null) || v === win ? " on" : ""}" onclick="_worldSetActive('${v}')">${lbl}</button>`).join("")}
-        <span class="v-dim">${win == null ? "every farm in the dataset" : `farms that played within ${win} days`} · a chart's ⚙ can pick its own</span></div>`;
+        <span class="v-dim">${win == null ? "every farm in the dataset" : `farms that played within ${win} days`} · a chart can pick its own</span></div>`;
       if (typeof __widgets === "undefined" || typeof __store === "undefined") {
         _worldKeepScroll(() => { app.innerHTML = html + _wMissing("World"); });
         return;
@@ -19416,7 +18526,7 @@ Script.complete();
       if (!FARM_ID || _welcomeOpen) { renderWelcome(); return; }
       renderNavBar(page);
       renderDonate();
-      document.body.classList.toggle("board-page", page === "board");
+      document.body.classList.toggle("home-page", page === "home");
 
       // WORLD describes every farm in the game, not the configured one, so it renders
       // without a farm id and without paying for the personal farm fetch.
@@ -19431,8 +18541,8 @@ Script.complete();
       // left the page blank.
       if (page === "fishing") { renderFishing(); return; }
 
-      // MY DASHBOARD: the pinned widgets fetch what they need through the store.
-      if (page === "board") { renderBoard(); return; }
+      // HOME: its panels fetch what they need through the store.
+      if (page === "home") { renderHome(); return; }
 
       // DECORATIONS fetches the raw farm itself (it needs x/y of every placed object, which
       // the compute sections do not carry) — so it also skips the shared farm pipeline.
@@ -19806,8 +18916,7 @@ Script.complete();
       const c = d.chapter, tl = d.timeline;
       const fresh = __wFresh(__store.peek({ res: "tickets", farm: FARM_ID }));
       const w = (type) => __widgets.renderPage(type, { data: { tickets: d }, ctx: _wCtx(type), fresh });
-      let h = _wPageHead("🎟️ Tickets", `${escHTML(c.name)} · ${_tkIcon(c.ticket)}${escHTML(c.ticket)} · week ${tl.week}${tl.weeks ? ` of ${tl.weeks}` : ""}` +
-        ` &nbsp;${_wPinBtn("ticket-checklist", "Tickets this week")}`);
+      let h = _wPageHead("🎟️ Tickets", `${escHTML(c.name)} · ${_tkIcon(c.ticket)}${escHTML(c.ticket)} · week ${tl.week}${tl.weeks ? ` of ${tl.weeks}` : ""}`);
       h += w("tickets-summary");
       h += _tkGoalFormHtml(d) + w("tickets-goal");
       h += `<div class="v-tickets-grid">${w("tickets-today")}${w("tickets-items")}${w("tickets-schedule")}</div>`;

@@ -1,7 +1,5 @@
 {
   "dependencies": {
-    "@sparticuz/chromium": "153.0.0",
-    "pg": "^8.19.0",
-    "puppeteer-core": "25.17.0"
+    "pg": "^8.19.0"
   }
 }

@@ -8,11 +8,9 @@
 // Each copy may pick its own production mode (real / theoretical); Grinx's Hammer changes the
 // server's plan, so it stays the page's setting.
 import { bar, kpis, pill } from "../ui/viz.mjs";
-import { compact } from "../ui/glance.mjs";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const RES3 = ["Crimstone", "Oil", "Obsidian"];
-const MODES = [["", "same as the ASCENSION page"], ["eff", "📊 real (measured)"], ["theo", "🎯 theoretical"]];
 
 function readSettings() {
   try { const ls = globalThis.localStorage; return JSON.parse((ls && ls.getItem("sfl_ascension_settings")) || "{}") || {}; } catch { return {}; }
@@ -27,7 +25,6 @@ const needs = (farmId) => ({ asc: ascensionQuery(farmId) });
 
 const modeOf = (ctx, opts) => (opts.mode === "eff" || opts.mode === "theo" ? opts.mode
   : (typeof ctx.page === "function" ? (ctx.page() || {}).mode : readSettings().mode) === "theo" ? "theo" : "eff");
-const MODE_OPT = { key: "mode", label: "Production", kind: "select", choices: MODES };
 
 export const fd = (v, dec) => (v == null || !isFinite(v) ? "∞" : v.toFixed(dec == null ? 1 : dec));
 export const fmtEta = (days) => (days == null ? "?" : days <= 0 ? "✓" : days < 1 ? (days * 24).toFixed(1) + "h" : days.toFixed(1) + "d");
@@ -79,7 +76,6 @@ export const ascensionOutlook = {
   titleFor: (o) => (o.mode === "theo" ? "🎯 Ascension outlook · theoretical" : o.mode === "eff" ? "🎯 Ascension outlook · real" : "🎯 Ascension outlook"),
   page: "ascension",
   needs,
-  options: [MODE_OPT],
   defaults: { opts: { mode: "" } },
 
   view({ asc: d } = {}, ctx = {}, opts = {}) {
@@ -190,7 +186,6 @@ export const ascensionIsland = {
   title: "🏝️ Island completion",
   page: "ascension",
   needs,
-  options: [MODE_OPT],
   defaults: { opts: { mode: "" } },
   rowKey: (r) => `${r.s.kind}|${r.s.island}|${r.s.expansion ?? r.s.next}`,
   rowLabel: (r) => stepName(r.s),
@@ -213,7 +208,7 @@ export const ascensionSteps = {
   titleFor: (o) => `♾️ Ascension ${o.asc || 1}`,
   page: "ascension",
   needs,
-  options: [{ key: "asc", label: "Ascension", kind: "select", choices: ASC_CHOICES }, MODE_OPT],
+  options: [{ key: "asc", label: "Ascension", kind: "select", choices: ASC_CHOICES }],
   defaults: { opts: { asc: "1", mode: "" } },
   rowKey: (r) => `${r.s.kind}|${r.s.asc}|${r.s.expansion ?? ""}`,
   rowLabel: (r) => stepName(r.s),
@@ -231,69 +226,3 @@ export const ascensionSteps = {
     return { rows, summary, footer: LEGEND, empty: `Ascension ${a} is not in the plan (done, or past the plan's ${d.maxAsc || 10} ascensions).` };
   },
 };
-
-// ── iPhone glance models (ui/glance-templates offers the looks) ──
-// status: the band being filled (A? L?, a ring through its 50 levels); the items are the stock it
-// is built from, each with its sprite; the tiles the island, land, ascension and XP a day
-ascensionStatus.look = "number";
-ascensionStatus.glanceModel = ({ asc: d } = {}, ctx = {}) => {
-  if (!d || !d.current) return { empty: "No ascension plan yet." };
-  const cur = d.current, rates = d.rates || {}, stock = cur.stock || {};
-  const bands = Object.entries(cur.bandStandings || {}).filter(([, l]) => l > 0);
-  const [band, lvl] = bands.length ? bands[bands.length - 1] : [cur.ascensionLevel, 0];
-  return {
-    head: { value: `A${band}`, unit: ` L${lvl}`, ring: (lvl / 50) * 100, ringTone: cur.readyToAscend ? "ok" : "info",
-      tone: cur.readyToAscend ? "ok" : "", cap: cur.readyToAscend ? "ready to ascend" : `${cur.island} · ${compact(rates.xpPerDay || 0)} XP/day` },
-    items: [["Ascension Shard", cur.shards, "Shards"], ["Ascension Crystal", cur.crystals, "Crystals"],
-      ...RES3.map((r) => [r, Math.floor(stock[r] || 0), r]), ["Coins", Math.round(stock.Coins || 0), "Coins"]]
-      .map(([n, v, name]) => ({ icon: gi(ctx, n), name, value: compact(v) })),
-    tiles: [{ label: "land", value: String(cur.basicLand) },
-      { label: "ascension", value: `A${cur.ascensionLevel}` }, { label: "XP/day", value: compact(rates.xpPerDay || 0) }],
-  };
-};
-
-// outlook: how many pending steps the stock alone covers (the scarcest resource, a ring) and where
-// continuous expand jams; the items are the four resources, scarcest first, each with its reach
-ascensionOutlook.look = "number";
-ascensionOutlook.glanceModel = ({ asc: d } = {}, ctx = {}, opts = {}) => {
-  if (!d || !d.steps) return { empty: "No ascension plan yet." };
-  const mode = modeOf(ctx, opts), n = d.steps.length, reach = d.reach || {}, rates = d.rates || {};
-  const res = ["Crimstone", "Oil", "Obsidian", "Coins"].sort((a, b) => (reach[a] ?? 0) - (reach[b] ?? 0));
-  const k = reach[res[0]] ?? 0;
-  const isStuck = (s) => (s.sim && s.sim[mode] ? s.sim[mode].stuck : s.stuck), jam = d.steps.find(isStuck);
-  return {
-    head: { value: k, unit: `/${n}`, ring: n ? (k / n) * 100 : 100, ringTone: jam ? "warn" : "ok",
-      cap: jam ? `steps from stock · jams at ${stepName(jam)}` : `steps from stock · on pace to A${d.maxAsc || 10}` },
-    items: res.map((r) => { const rr = rates[r] && rates[r][mode];
-      return { icon: gi(ctx, r), name: r, ...(rr ? { sub: `+${fd(rr, rr >= 100 ? 0 : 2)}/day` } : {}), value: `${reach[r] ?? 0}/${n}`,
-        tone: r === d.bottleneck ? "bad" : "", pct: n ? ((reach[r] ?? 0) / n) * 100 : 100 }; }),
-    tiles: [{ label: "covered", value: `${k}/${n}` },
-      { label: "stuck", value: d.steps.filter(isStuck).length }],
-  };
-};
-
-// island completion and one ascension's steps: steps covered now (a ring); the items are the
-// steps, pending first, each with its state chip and its farm / build-slot ETA
-const GLANCE_STATE = { ok: "ok", pace: "info", stuck: "bad" };
-function stepsModel(widget, doneCap) {
-  return (data = {}, ctx = {}, opts = {}) => {
-    const d = data.asc;
-    if (!d || !d.steps) return { empty: "No ascension plan yet." };
-    const out = widget.build(data, ctx, opts);
-    if (!out.rows.length) return doneCap ? { head: { value: "✓", tone: "ok", cap: doneCap } } : { empty: out.empty };
-    const n = out.rows.length, ok = out.rows.filter((r) => r.state === "ok").length, stuck = out.rows.filter((r) => r.state === "stuck").length;
-    const pending = out.rows.filter((r) => r.state !== "ok"), list = [...pending, ...out.rows.filter((r) => r.state === "ok")];
-    const farm = (r) => (r.sim ? (r.sim.blocked ? "∞" : fmtEta(r.sim.farmEtaDays)) : "?");
-    return {
-      head: { value: ok, unit: `/${n}`, ring: (ok / n) * 100, ringTone: stuck ? "bad" : "ok", tone: ok === n ? "ok" : "",
-        cap: ok === n ? "every step covered" : stuck ? `covered · ${stuck} stuck` : `covered · next ${stepName(pending[0].s)}` },
-      items: list.map((r) => ({ name: stepName(r.s), sub: r.state === "ok" ? "covered" : `farm ${farm(r)} · slot ${fmtEta(r.s.buildSlotDays)}`,
-        chip: { text: STATE[r.state][0], tone: GLANCE_STATE[r.state] } })),
-      tiles: [{ label: "covered", value: `${ok}/${n}` }, { label: "on pace", value: n - ok - stuck }, { label: "stuck", value: stuck },
-        ...(pending.length ? [{ label: "next farm", value: farm(pending[0]) }] : [])],
-    };
-  };
-}
-for (const w of [ascensionIsland, ascensionSteps]) w.look = "number";
-ascensionIsland.glanceModel = stepsModel(ascensionIsland, "every island complete");
-ascensionSteps.glanceModel = stepsModel(ascensionSteps, "");

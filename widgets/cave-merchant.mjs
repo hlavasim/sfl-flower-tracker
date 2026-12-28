@@ -38,7 +38,6 @@ export const caveMerchant = {
   type: "cave-merchant",
   title: "🧌 Cave merchant",
   page: "chores",
-  look: "number-list-2",
   needs: (farmId) => ({ farm: { res: "farm", farm: farmId }, prices: { res: "compute", farm: farmId, section: "prices" } }),
   defaults: { sort: { key: "net", dir: "desc" } },
   rowKey: (r) => String(r.slot),
@@ -67,18 +66,4 @@ export const caveMerchant = {
     return { rows, footer, empty: "Everything is sold out this visit." };
   },
 
-  glanceModel({ farm, prices } = {}, ctx = {}) {
-    if (!farm) return { empty: "No farm data." };
-    const now = ctx.now || Date.now();
-    const o = offers(farm, prices, now);
-    if (!o.open) return { empty: away(o, ctx, now) };
-    if (!o.rows.length) return { empty: "Everything is sold out this visit." };
-    return {
-      head: { value: o.total.toFixed(2), unit: " 🌸", tone: o.total > 0 ? "ok" : "",
-        cap: `doable now · leaves in ${typeof ctx.countdown === "function" ? ctx.countdown(o.visit.closesAt - now) : "?"}` },
-      items: o.rows.map((r) => ({ icon: ico(ctx, r.reward), name: `${r.rewardAmount} ${r.reward}`, sub: `for ${r.costAmount} ${r.cost}`,
-        value: r.can > 0 ? `${r.can}× · +${fl(r.can * r.net)}` : `${r.left} left` })),
-      foot: `${o.rows.filter((r) => r.can > 0).length} of ${o.rows.length} offers doable`,
-    };
-  },
 };

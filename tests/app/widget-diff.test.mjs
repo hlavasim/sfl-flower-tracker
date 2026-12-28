@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 import { invRepay, invEarning, repayRows, earningRows, diffDays, dayRows } from "../../widgets/diff.mjs";
 import { diffRatesFor } from "../../core/sections/diff.mjs";
 import { WIDGETS } from "../../widgets/registry.mjs";
-import { looksFor, renderLook } from "../../ui/glance-templates.mjs";
 
 // DIFF's read-only widgets: the page loads the owner-only ledger and hands the figures over ctx.
 const SRC = readFileSync(new URL("../../flowers.html", import.meta.url), "utf8");
@@ -37,17 +36,12 @@ test("repay: the peak, what is still inside, repaid %, the plan's lead and pace"
   assert.strictEqual(by.liquid.value, "0.0280 ₿");
   assert.deepStrictEqual([by.lead.label, by.lead.value, by.lead.tone], ["Ahead of plan", "+10 days", "done"]);
   assert.strictEqual(by.pace.value, "1.50 d/day");
-  const m = invRepay.glanceModel({}, ready());
-  assert.deepStrictEqual([m.head.value, m.head.ring, m.head.cap], ["40%", 40, "repaid · ahead by 10 d"]);
-  assert.ok(looksFor(m).length >= 3);
-  assert.match(renderLook(m, "gauge").html, /40%/);
 });
 
 test("repay: loading asks the page once; a lock or another farm says why; nothing is a number", () => {
   let asked = 0;
   assert.match(invRepay.build({}, { inv: () => ({ loading: "Loading the ledger…" }), ensure: () => asked++ }).empty, /Loading the ledger/);
   assert.strictEqual(asked, 1);
-  assert.match(invRepay.glanceModel({}, { inv: () => ({ error: "🔒 The ledger is owner-only" }) }).empty, /owner-only/);
   assert.match(invRepay.build({}, {}).empty, /Loading/);
 });
 
@@ -56,10 +50,6 @@ test("earning rate: 7 and 30 days in FLOWER and sats a day, the value series as 
   const rows = earningRows(ins);
   assert.deepStrictEqual(rows.map((r) => [r.label, r.value]), [["7-day", "−37.7 FLOWER/day"], ["30-day", "not enough data"]]);
   assert.strictEqual(rows[0].note, "−7,540 sats/day · 15 snapshots");
-  const m = invEarning.glanceModel({}, { ins: () => ins });
-  assert.deepStrictEqual([m.head.value, m.head.tone], ["−37.7", "bad"]);
-  assert.deepStrictEqual(m.series, [10, 12, 11]);
-  assert.ok(looksFor(m).includes("chart-2"));
 });
 
 test("farm changes by day: the store's farmChanges for the chosen days, newest day first, gains / losses / the biggest moves", () => {
@@ -73,10 +63,6 @@ test("farm changes by day: the store's farmChanges for the chosen days, newest d
   const rows = dayRows(changes);
   assert.deepStrictEqual(rows.map((r) => [r.day, r.net, r.gains, r.losses, r.top.map((i) => i.itemName)]),
     [["2026-11-25", 10, 12, -2, ["Obsidian", "Iron"]], ["2026-11-24", -5, 3, -8, ["Wood", "Egg"]]]);
-  const m = diffDays.glanceModel({ changes }, {}, {});
-  assert.deepStrictEqual([m.head.value, m.head.tone], ["+5.00", "ok"]);
-  assert.deepStrictEqual(m.series, [-5, 10], "oldest day first");
-  assert.ok(looksFor(m).includes("chart-2"));
   assert.match(diffDays.build({}, {}).empty, /No farm history/);
 });
 

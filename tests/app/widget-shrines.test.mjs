@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 import { WIDGETS } from "../../widgets/registry.mjs";
 import { renderTable } from "../../ui/table.mjs";
 import { SHRINES_WIDGETS, shrinesRoi, shrinesNeeds } from "../../widgets/shrines.mjs";
-import { renderLook, looksFor } from "../../ui/glance-templates.mjs";
 
 // SHRINES as a widget. The per-shrine maths stays the page's (_shrineRows over section=power and
 // section=eff, shared with the roadmap's renew table); the widget shapes its rows.
@@ -58,19 +57,3 @@ test("a copy may show only the active or only the profitable shrines", () => {
   assert.match(shrinesRoi.build({}, CTX, {}).empty, /No shrine data/);
 });
 
-test("📱 glance model: active / total with a ring; the shrines, active first (counting down) then most profit, in the copy's filter", () => {
-  const NOW = 1_800_000_000_000;
-  const m = shrinesRoi.glanceModel({ farm, power: {} }, { ...CTX, now: NOW }, { show: "all" });
-  assert.strictEqual(shrinesRoi.look, "number");
-  assert.deepStrictEqual(m.head, { value: 1, unit: "/2", tone: "ok", ring: 50, ringTone: "ok", cap: "active · 1 profitable" });
-  assert.strictEqual(m.items.length, 2);
-  assert.deepStrictEqual(m.items[0], { icon: "<i>Bear Shrine</i>", name: "Bear Shrine", sub: "active · +1.50", at: NOW + 50 * 3600000, pct: 100 });
-  assert.deepStrictEqual(m.items[1], { icon: "<i>Boar Shrine</i>", name: "Boar Shrine", sub: "judge · 1 d", value: "-1.00", tone: "bad" });
-  assert.deepStrictEqual(m.tiles.map((t) => [t.label, t.value]), [["active", "1/2"], ["profitable", 1], ["boost/day", "+0.500"], ["net/day", "-0.786"]]);
-  assert.match(renderLook(m, "number").html, /<div class="gx-num g-ok(?: gx-num-long)?">1<small>\/2<\/small><\/div><div class="gx-cap">active · 1 profitable<\/div>/);
-  assert.ok(looksFor(m).length >= 3);
-  assert.strictEqual(shrinesRoi.glanceModel({ farm, power: {} }, CTX, { show: "active" }).items.length, 1);
-  assert.deepStrictEqual(shrinesRoi.glanceModel({}, CTX), { empty: "No shrine data yet." });
-  assert.deepStrictEqual(shrinesRoi.glanceModel({ farm, power: {} }, { ...CTX, shrineRows: () => ({ rows: [], acornPrice: 0 }) }), { empty: "No shrines." });
-  assert.strictEqual(shrinesRoi.glance, undefined);
-});

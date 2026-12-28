@@ -5,7 +5,7 @@ import handler from "../../api/track.js";
 import { mockRes } from "./fake-pool.mjs";
 
 // The visit counter only knew the 13 pages of an old layout: every visit to a newer page (TICKETS,
-// LEVELING, MARKS, the boards…) answered 400 and was never counted.
+// LEVELING, MARKS, …) answered 400 and was never counted.
 const PAGES = JSON.parse(readFileSync(new URL("../../flowers.html", import.meta.url), "utf8")
   .match(/const PAGES = (\[[^\]]*\]);/)[1]);
 

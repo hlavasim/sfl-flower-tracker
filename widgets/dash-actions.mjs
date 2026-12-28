@@ -11,7 +11,7 @@ export const dashActions = {
   title: "🚨 What's ready",
   page: "chores",
   needs: (farmId) => ({ farm: { res: "farm", farm: farmId } }),
-  // deliveries alone can be 50+ rows: the first 20 by default, the rest via the cog (top N / Filtr)
+  // deliveries alone can be 50+ rows: the first 20 by default, the rest on one click
   defaults: { sort: { key: "when", dir: "asc" }, rows: { mode: "top", top: 20, picked: [] },
     opts: { showNonTicket: false, showAnimals: false, showFaction: true } },
   // the "➡ Craft / ➡ Catch" suggestions stop at these limits (blank = the page's LIMIT); what to list
@@ -54,30 +54,4 @@ export const dashActions = {
     const footer = rows.length ? `<div style="color:var(--text-dim)">${n("ready")} ready · ${n("upcoming")} running · ${n("empty")} idle</div>` : "";
     return { rows, footer, empty: "All done — nothing pending right now." };
   },
-};
-
-// ── iPhone glance model: how much is ready (a ring of ready vs running), then what: ready first
-// (most overdue first), then running (soonest first), then idle; ui/glance-templates
-// offers the looks ──
-const text = (html) => String(html || "").replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"');
-const CHIP = { ready: () => ({ text: "READY", tone: "ok" }), upcoming: (r) => ({ text: r.countdown || "…", tone: "info" }), empty: () => ({ text: "IDLE", tone: "warn" }) };
-dashActions.look = "number";
-dashActions.glanceModel = (data = {}, ctx = {}, opts = {}) => {
-  const out = dashActions.build(data, ctx, opts);
-  if (!out.rows.length) {
-    if (out.empty !== "All done — nothing pending right now.") return { empty: out.empty };
-    return { head: { value: "✓", tone: "ok", cap: "nothing pending" }, tiles: [{ label: "ready", value: 0 }, { label: "running", value: 0 }] };
-  }
-  const ready = out.rows.filter((r) => r.status === "ready").sort((a, b) => (a.readyAt || 0) - (b.readyAt || 0));
-  const running = out.rows.filter((r) => r.status === "upcoming").sort((a, b) => a.readyAt - b.readyAt);
-  const idle = out.rows.filter((r) => r.status === "empty");
-  return {
-    head: { value: ready.length, tone: ready.length ? "ok" : "", ring: (ready.length / (ready.length + running.length || 1)) * 100, ringTone: "ok",
-      cap: `to collect · ${running.length} running` },
-    items: [...ready, ...running, ...idle].map((r) => ({ icon: r.icon || "", name: text(r.labelHtml) || r.label, sub: r.category,
-      chip: (CHIP[r.status] || CHIP.empty)(r) })),
-    tiles: [{ label: "ready", value: ready.length }, { label: "running", value: running.length },
-      ...(running.length ? [{ label: "next", value: running[0].countdown || "…" }] : []), ...(idle.length ? [{ label: "idle", value: idle.length }] : [])],
-    foot: `${ready.length} ready · ${running.length} running${idle.length ? ` · ${idle.length} idle` : ""}`,
-  };
 };

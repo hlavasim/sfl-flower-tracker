@@ -8,7 +8,7 @@ import { bar, kpis, bigBar, pill, ring } from "../ui/viz.mjs";
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const hrs = (ctx, h) => (typeof ctx.hours === "function" ? ctx.hours(h) : `${Math.round(h)} h`);
 const icon = (ctx, n) => (typeof ctx.icon === "function" ? ctx.icon(n) : "");
-const MODES = [["", "same as the FLOWERS page"], ["collection", "📦 Collection (N of each)"], ["gifts", "🎁 Gifts (gifts for N days)"]];
+const MODES = [["collection", "📦 Collection (N of each)"], ["gifts", "🎁 Gifts (gifts for N days)"]];
 
 // The page's mode and N (and the NPC gift plan) unless this copy sets its own.
 function planOf(farm, ctx, opts) {
@@ -28,7 +28,7 @@ export const flowersNeeds = {
   optionsLabel: "Target",
   options: [
     { key: "mode", label: "Mode", kind: "select", choices: MODES },
-    { key: "n", label: "N (blank = same as the page)", kind: "number", min: 1, max: 99 },
+    { key: "n", label: "N", kind: "number", min: 1, max: 99 },
     { key: "hideDone", label: "Hide done", kind: "bool" },
   ],
   defaults: { opts: { mode: "", hideDone: false } },
@@ -100,46 +100,4 @@ export const flowerBeds = {
     const footer = rows.length ? `<div style="color:var(--text-dim)">${n("ready")} ready · ${n("growing")} growing · ${n("empty")} empty</div>` : "";
     return { rows, footer, empty: "No flower beds on the farm." };
   },
-};
-
-// ── iPhone glance models; ui/glance-templates offers the looks ──
-// flowers needed: complete / total with a ring; the flowers, most missing first, then the done ones
-flowersNeeds.look = "number";
-flowersNeeds.glanceModel = ({ farm } = {}, ctx = {}, opts = {}) => {
-  if (!farm) return { empty: "No farm data." };
-  const { rows: all, summary: s } = planOf(farm, ctx, opts);
-  if (!all.length) return { empty: "No flowers in the plan." };
-  const pct = s.total ? (s.complete / s.total) * 100 : 100;
-  const miss = all.filter((r) => r.missing > 0).sort((a, b) => b.missing - a.missing);
-  const done = opts.hideDone ? [] : all.filter((r) => !(r.missing > 0));
-  const prog = (r) => (r.need ? Math.min(100, ((r.have + r.pend) / r.need) * 100) : 100);
-  return {
-    head: { value: s.complete, unit: `/${s.total}`, cap: s.remaining ? `${s.remaining} grows left · ${hrs(ctx, s.hours)}` : "all at target ✓",
-      tone: pct >= 100 ? "ok" : "", ring: pct, ringTone: pct >= 100 ? "ok" : "accent" },
-    items: [...miss.map((r) => ({ icon: icon(ctx, r.name), name: r.name, sub: `${r.have + r.pend} / ${r.need}`, value: `−${r.missing}`, tone: "bad", pct: prog(r) })),
-      ...done.map((r) => ({ icon: icon(ctx, r.name), name: r.name, sub: `${r.have + r.pend} / ${r.need}`, chip: { text: "✓", tone: "ok" }, pct: 100 }))],
-    tiles: [{ label: "at target", value: `${s.complete}/${s.total}` }, { label: "grows left", value: s.remaining },
-      { label: s.beds === 1 ? "bed" : "beds", value: s.beds }, { label: "time", value: hrs(ctx, s.hours) }],
-    foot: miss.length ? `${miss.length} flower${miss.length === 1 ? "" : "s"} short` : "every flower at target",
-  };
-};
-
-// beds: how many are ready (ring: the beds in use); the beds, ready then soonest, each counting down live
-flowerBeds.look = "icons-1";   // the beds as icons with the time under each
-flowerBeds.glanceModel = (data = {}, ctx = {}, opts = {}) => {
-  const out = flowerBeds.build(data, ctx, opts);
-  if (!out.rows.length) return { empty: out.empty };
-  const n = (k) => out.rows.filter((r) => r.kind === k).length;
-  const ready = n("ready"), used = out.rows.length - n("empty");
-  const next = out.rows.filter((r) => r.kind === "growing").sort((a, b) => a.readyAt - b.readyAt)[0];
-  const isEmpty = (r) => (r.kind === "empty" ? 1 : 0);
-  const list = out.rows.slice().sort((a, b) => (isEmpty(a) - isEmpty(b)) || (a.readyAt || 0) - (b.readyAt || 0));
-  return {
-    head: { value: ready, unit: `/${out.rows.length}`, tone: ready ? "ok" : "", ring: (used / out.rows.length) * 100,
-      cap: ready ? "beds ready" : next ? `next in ${next.countdown}` : `${out.rows.length} beds empty` },
-    items: list.map((r) => ({ icon: r.iconHtml || "🌱", name: r.name || "empty", sub: r.name ? `yield ${r.totalYield}` : "", pct: r.pct,
-      ...(r.kind === "empty" ? { value: "—" } : { at: r.readyAt }) })),
-    tiles: [{ label: "ready", value: ready }, { label: "growing", value: n("growing") }, { label: "empty", value: n("empty") }],
-    foot: `${ready} ready · ${n("growing")} growing · ${n("empty")} empty`,
-  };
 };

@@ -2,7 +2,6 @@ import { test } from "node:test";
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
 import { specCalendar, specTrades, specSkim, specEggs, tradeStats, skimStats, eggChart, kitchenWeek, positions, sellPreview, planSell, seasonTarget, buyLimit, sellLimit, resourceTax, feeInfo, shrinePayoff, SPECULATION_WIDGETS } from "../../widgets/speculation.mjs";
-import { renderLook, looksFor } from "../../ui/glance-templates.mjs";
 
 // SPECULATION as widgets: the owner-only reads come from the page (ctx.spec), the farm from the store.
 const FARM = JSON.parse(readFileSync(new URL("../fixtures/farm-155498.json", import.meta.url), "utf8")).farm;
@@ -390,66 +389,3 @@ test("the buy dialog takes the total paid too: total ÷ quantity is the price pe
   assert.match(save, /buy_price: d\.byTotal \? total \/ qty : pr/);
 });
 
-test("📱 glance model, calendar: the season with how far into its week as a ring; every crop, BUY / SELL first", () => {
-  assert.strictEqual(specCalendar.look, "number");
-  const m = specCalendar.glanceModel({ farm: FARM }, ctx());
-  assert.deepStrictEqual([m.head.value, m.head.cap, m.head.ringTone], ["autumn", "🍂 next season in 4 d · 2 signals", "info"]);
-  assert.ok(m.head.ring > 0 && m.head.ring < 100);
-  assert.strictEqual(m.items.length, 3);
-  const { pct, ...potato } = m.items[0];
-  assert.deepStrictEqual(potato, { icon: '<img data-i="Potato">', name: "Potato", sub: "held 1,683 · net +12 %", chip: { text: "SELL", tone: "warn" } });
-  assert.strictEqual(Math.round(pct), 60, "net against the best crop's");
-  assert.deepStrictEqual(m.items.map((i) => i.name), ["Potato", "Kale", "Wheat"]);
-  assert.match(renderLook(m, "list-4").html, /<div class="gx-n">Kale<div>net \+20 % · sell in spring<\/div><\/div><span class="gx-chip g-info">BUY<\/span>/);
-  assert.ok(looksFor(m).length >= 3);
-  const quiet = { ...SPEC, cal: { ...CAL, items: CAL.items.filter((x) => x.signal === "noise") } };
-  assert.strictEqual(specCalendar.glanceModel({}, ctx({ spec: quiet })).foot, "No stable crop is in its buying or selling season this week.");
-  let asked = 0;
-  assert.deepStrictEqual(specCalendar.glanceModel({}, ctx({ spec: { err: {} }, ensure: () => asked++ })), { empty: "Loading the calendar…" });
-  assert.strictEqual(asked, 1);
-  assert.deepStrictEqual(specCalendar.glanceModel({}, ctx({ spec: { err: { cal: "401" } } })), { empty: "Calendar did not load: 401" });
-  assert.strictEqual(specCalendar.glance, undefined, "the hand-written face is gone");
-});
-
-test("📱 glance model, trades: the realised FLOWER; every trade, newest first; open cost / worth as tiles", () => {
-  assert.strictEqual(specTrades.look, "number");
-  const m = specTrades.glanceModel({}, ctx());
-  assert.deepStrictEqual(m.head, { value: "+0.2", unit: " 🌸", tone: "ok", hero: "📒", cap: "realised · 4 trades · 3 open" });
-  assert.strictEqual(m.items.length, 4);
-  assert.deepStrictEqual(m.items.map((i) => i.name), ["Barley", "Potato", "Genesis egg #803", "Kale"], "newest bought first");
-  assert.deepStrictEqual(m.items[2], { icon: '<img data-i="Genesis egg #803">', name: "Genesis egg #803", sub: "open · 1 · RON", value: "+10", tone: "ok" });
-  assert.deepStrictEqual(m.tiles.map((t) => [t.label, t.value]), [["Realised", "+0.2"], ["Open cost", "7"], ["Open worth", "≥ 2.7"], ["Trades", 4]]);
-  assert.match(renderLook(m, "number").html, /<div class="gx-num g-ok(?: gx-num-long)?">\+0\.2<small> 🌸<\/small><\/div>/);
-  assert.ok(looksFor(m).length >= 3);
-  assert.deepStrictEqual(specTrades.glanceModel({}, ctx({ spec: { trades: [], err: {} } })), { empty: "No trades yet." });
-  assert.match(specTrades.glanceModel({}, ctx({ spec: { err: {} } })).empty, /Loading the trade log/);
-  assert.strictEqual(specTrades.glance, undefined);
-});
-
-test("📱 glance model, skim: sats per FLOWER and the verdict; today / balance / BTC / skimmed; the last 30 days as a line", () => {
-  assert.strictEqual(specSkim.look, "number");
-  const m = specSkim.glanceModel({ farm: FARM }, ctx());
-  assert.deepStrictEqual([m.head.value, m.head.unit, m.head.tone, m.head.cap], ["120", " sats", "ok", "per FLOWER · +19 % vs 30 d · good day to skim"]);
-  assert.strictEqual(m.items.length, 4);
-  assert.deepStrictEqual(m.items[3], { icon: "🏦", name: "Skimmed", sub: "2 withdrawals", value: "0.0015 ₿", tone: "ok" });
-  assert.strictEqual(m.series.length, 30);
-  assert.match(renderLook(m, "chart-2").html, /class="gx-split gx-split-chart"/);
-  assert.ok(looksFor(m).length >= 3);
-  assert.deepStrictEqual(specSkim.glanceModel({}, ctx({ spec: { ...SPEC, err: { ledger: "401" } } })).items[3], { icon: "🔒", name: "Skimmed", sub: "enter the key", value: "—" });
-  assert.match(specSkim.glanceModel({}, ctx({ spec: { err: {} } })).empty, /Loading the skim data/);
-  assert.strictEqual(specSkim.glance, undefined);
-});
-
-test("📱 glance model, eggs: the valid floor and its 24 h move with its line; your eggs first, then the market", () => {
-  assert.strictEqual(specEggs.look, "chart-2");
-  const m = specEggs.glanceModel({}, ctx());
-  assert.deepStrictEqual(m.head, { value: "50", unit: " RON", cap: "valid egg floor · +25 % in 24 h", hero: "🥚" });
-  assert.strictEqual(m.items.length, 7);
-  assert.deepStrictEqual(m.items[1], { icon: "🥚", name: "#900", sub: "your egg", chip: { text: "Bad Egg", tone: "bad" } });
-  assert.deepStrictEqual(m.series, [40, 50]);
-  assert.match(renderLook(m, "list-4").html, /<div class="gx-n">#803<div>your egg<\/div><\/div><span class="gx-chip g-ok">valid<\/span>/);
-  assert.ok(looksFor(m).length >= 3);
-  assert.match(specEggs.glanceModel({}, ctx({ spec: { eggs: [], err: {} } })).empty, /No egg snapshot yet/);
-  assert.match(specEggs.glanceModel({}, ctx({ spec: { err: {} } })).empty, /Loading the egg snapshots/);
-  assert.strictEqual(specEggs.glance, undefined);
-});

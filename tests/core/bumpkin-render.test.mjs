@@ -119,11 +119,11 @@ test("the BUMPKIN page renders a below-200 farm with priced cooking without thro
     "no undefined/NaN leaked into the rendered page");
 });
 
-test("BUMPKIN: 'fish only by reels' and the pet streak are per-widget options, seeded once from the old page settings, read by compute", () => {
+test("BUMPKIN: 'fish only by reels' and the pet streak are page options, seeded once from the old page settings, read by compute", () => {
   const SRC2 = readFileSync(new URL("../../flowers.html", import.meta.url), "utf8");
   const API = readFileSync(new URL("../../api/compute.mjs", import.meta.url), "utf8");
   assert.doesNotMatch(SRC2, /toggleFishReels|togglePetStreak|setBumpkinSort/, "no page control bar any more");
   assert.match(SRC2, /if \(keys\.has\("fishReels"\)\) set\(t, "fishReels", localStorage\.getItem\("sfl_fish_reels"\) === "1" \? "1" : "0"\);/);
-  assert.match(SRC2, /for \(const t of types\) html \+= _wLive\(t\);/);
+  assert.match(SRC2, /for \(const t of types\) html \+= _wLive\(t, \{ force: followOf\(t\) \}\);/, "one target for the page: the first panel has the controls");
   assert.match(API, /fishReelsOnly: req\.query\.fishReels === "1"/);
 });

@@ -66,25 +66,3 @@ export const budsTable = {
     return { rows, summary, footer: "", empty: "No bud matches the filter." };
   },
 };
-
-// ── iPhone glance model: the best owned bud's FLOWER a day (its picture as the hero); the owned buds,
-// best first (the best buds overall when none of the filtered ones is owned); bar = share of the best
-// bud on the farm ──
-const perDay = (v) => `+${v >= 1 ? v.toFixed(2) : v.toFixed(4)}`;
-budsTable.look = "number";
-budsTable.glanceModel = (data = {}, ctx = {}, opts = {}) => {
-  const out = budsTable.build(data, ctx, opts);
-  if (!out.rows.length) return { empty: out.empty };
-  const owned = out.rows.filter((r) => r.owned);
-  const list = (owned.length ? owned : out.rows).slice().sort((a, b) => b.sflPerDay - a.sflPerDay), r = list[0];
-  const sumOwned = owned.reduce((a, x) => a + x.sflPerDay, 0);
-  return {
-    head: { value: perDay(r.sflPerDay), unit: " 🌸", tone: r.sflPerDay > 0 ? "ok" : "",
-      cap: owned.length ? `a day · #${r.id} · best of ${owned.length}` : `a day · #${r.id} · none owned`, ...(r.iconHtml ? { hero: r.iconHtml } : {}) },
-    items: list.slice(0, 40).map((x) => ({ icon: x.iconHtml || "🌱", name: `#${x.id} ${x.type}`, sub: x.aura !== "No Aura" ? `${x.aura} aura` : x.stem,
-      value: perDay(x.sflPerDay), tone: x.sflPerDay > 0 ? "ok" : "", pct: x.pct })),
-    tiles: [{ label: "buds shown", value: out.rows.length }, { label: "owned", value: owned.length },
-      { label: "best / day", value: perDay(r.sflPerDay) }, ...(owned.length ? [{ label: "owned/day", value: perDay(sumOwned) }] : [])],
-    foot: owned.length ? "your buds, best first" : "none owned — the best buds",
-  };
-};

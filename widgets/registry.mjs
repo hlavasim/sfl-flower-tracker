@@ -8,6 +8,7 @@ import { fishingAgeNow } from "./fishing-age-now.mjs";
 import { levelingLadderWidget } from "./leveling-ladder.mjs";
 import { dashActions } from "./dash-actions.mjs";
 import { farmTimers } from "./farm-timers.mjs";
+import { homeMoney } from "./home.mjs";
 import { bumpkinLevel } from "./bumpkin-level.mjs";
 import { weatherProtection } from "./weather-protection.mjs";
 import { caveMerchant } from "./cave-merchant.mjs";
@@ -52,6 +53,7 @@ export const WIDGETS = {
   [levelingLadderWidget.type]: levelingLadderWidget,
   [dashActions.type]: dashActions,
   [farmTimers.type]: farmTimers,
+  [homeMoney.type]: homeMoney,
   [bumpkinLevel.type]: bumpkinLevel,
   [weatherProtection.type]: weatherProtection,
   [caveMerchant.type]: caveMerchant,

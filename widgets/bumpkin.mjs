@@ -11,7 +11,6 @@ import { SWAMP_EXPANSION_LEVELS, ascensionXpFor } from "../core/engine/ascension
 import { getUncappedTotalLevel, xpRemainingToNextLevel } from "../core/engine/bumpkin-xp.mjs";
 import { COOKING_BUILDING_EMOJI, BUMPKIN_DEFAULT_RECIPES } from "../core/data/cooking.mjs";
 import { bar, kpis, bigBar, pill } from "../ui/viz.mjs";
-import { compact } from "../ui/glance.mjs";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const icon = (ctx, n) => (typeof ctx.icon === "function" ? ctx.icon(n) : "");
@@ -20,7 +19,6 @@ const num = (v) => Math.round(v).toLocaleString();
 const sfl = (ctx, v) => (typeof ctx.sfl === "function" ? ctx.sfl(v) : (+v).toFixed(2));
 const cookTime = (ctx, s) => (typeof ctx.cookTime === "function" ? ctx.cookTime(s) : `${Math.round(s / 60)}m`);
 const fmtXP = (v) => (v % 1 === 0 ? v.toLocaleString() : v.toLocaleString(undefined, { maximumFractionDigits: 0 }));
-const fmtXP2 = (v) => (v % 1 === 0 ? v.toLocaleString() : v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const fmtSfl = (v) => (v == null ? "—" : v < 0.01 ? "<0.01" : v < 100 ? v.toFixed(2) : Math.round(v).toLocaleString());
 
 export const SORTS = [["xpPerHour", "XP/hour"], ["xpPerSfl", "XP per SFL"], ["sflPerCook", "SFL/cook"]];
@@ -445,96 +443,4 @@ export const bumpkinPlanWidget = {
     return { rows, summary: kpis(tiles) + per, footer: note,
       empty: p.xpAfterEating >= p.targetXP ? `✓ ${p.targetLabel} is reached after eating the food.` : "Nothing to plan." };
   },
-};
-
-// ── iPhone glance models (ui/glance-templates offers the looks) ──
-// XP: the level (or the band being filled) with a ring of the way to the target; the numbers as tiles
-bumpkinXp.look = "number";
-bumpkinXp.glanceModel = ({ farm, cook } = {}, ctx = {}, opts = {}) => {
-  if (noFarm(farm)) return { empty: noFarm(farm) };
-  const p = planOf(farm, cook, ctx, opts);
-  const days = (xp) => (p.xpPerDayCook > 0 ? Math.ceil(xp / p.xpPerDayCook) : null);
-  const head = p.ascended
-    ? { value: `A${p.workBand}`, unit: ` L${p.workBandLevel}`, ring: p.ascProgressPct, ringTone: "info",
-      cap: p.xpToBandDone > 0 ? `A${p.workBand} done${days(p.xpToBandDone) != null ? ` in ~${days(p.xpToBandDone).toLocaleString("en-US")} d` : ""}` : "ready to ascend" }
-    : { value: `L${p.currentLevel}`, ring: p.xpPctTarget, ringTone: "info", cap: `${p.xpPctTarget.toFixed(0)} % to L${p.targetLevel}` };
-  return {
-    head,
-    tiles: [{ label: "XP", value: compact(p.currentXP) }, { label: "XP / day", value: compact(p.xpPerDayCook || 0) },
-      p.ascended ? { label: "ascension", value: `A${p.ascLevel}` } : { label: "to go", value: compact(p.xpRemaining) }],
-  };
-};
-
-// kitchens: the XP a day of all kitchens; the items are the kitchens cooking, most XP first, each
-// with its recipe and its share of the day
-bumpkinKitchens.look = "number-list-2";
-bumpkinKitchens.glanceModel = (data = {}, ctx = {}, opts = {}) => {
-  const out = bumpkinKitchens.build(data, ctx, opts);
-  const on = out.rows.filter((r) => r.selected).sort((a, b) => b.xpPerDay - a.xpPerDay);
-  if (!on.length) return { empty: out.empty || "Nothing is cooking." };
-  const total = on.reduce((a, r) => a + (r.xpPerDay || 0), 0), cost = on.reduce((a, r) => a + (r.costPerCook > 0 ? r.costPerDay || 0 : 0), 0);
-  return {
-    head: { value: compact(total), unit: " XP/d", cap: `${on.length} of ${out.rows.length} kitchens cooking` },
-    items: on.map((r) => ({ icon: icon(ctx, r.selected.name) || r.emoji, name: r.name, sub: r.selected.isInstant ? `${r.selected.name} · instant` : `${r.selected.name} · ${r.timeText}`,
-      value: `${compact(r.xpPerDay)}/d`, pct: total > 0 ? ((r.xpPerDay || 0) / total) * 100 : 0 })),
-    tiles: [{ label: "XP / day", value: compact(total) }, { label: "cooking", value: `${on.length}/${out.rows.length}` },
-      ...(cost > 0 ? [{ label: "SFL / day", value: compact(cost) }] : [])],
-  };
-};
-
-// leveling plan: the days to the target; the items are the next rungs of the ladder with their cost
-bumpkinPlanWidget.look = "number";
-bumpkinPlanWidget.glanceModel = ({ farm, cook } = {}, ctx = {}, opts = {}) => {
-  if (noFarm(farm)) return { empty: noFarm(farm) };
-  if (!cook) return { empty: "Loading cooking data…" };
-  const p = planOf(farm, cook, ctx, opts);
-  if (!p.buildings.length) return { empty: "No cooking buildings detected." };
-  // XP still to go but nothing cooking: the target is out of reach, not "0 days" away
-  if (p.xpAfterFood > 0 && !(p.totalXPPerDay > 0)) return { head: { value: "—", tone: "bad", cap: `${p.targetLabel}: nothing cooking` }, items: [] };
-  const head = p.xpAfterFood > 0 ? { value: p.totalDays.toLocaleString("en-US"), unit: " days", cap: `to ${p.targetLabel}` }
-    : { value: "✓", tone: "ok", cap: `${p.targetLabel} ${p.reached ? "reached" : "covered by food"}` };
-  const rung = (r) => (typeof r.level === "number" ? `L${r.level}` : r.level);
-  return {
-    head,
-    items: p.ladder.slice(0, 30).map((r) => ({ name: rung(r), sub: `${r.days < 1 ? r.days.toFixed(1) : Math.ceil(r.days).toLocaleString("en-US")} d`,
-      ...(p.totalCostPerDay > 0 ? { value: compact(r.cost) } : {}) })),
-    tiles: [{ label: "XP / day", value: compact(p.totalXPPerDay) },
-      ...(p.totalCostPerDay > 0 ? [{ label: "SFL / day", value: compact(p.totalCostPerDay) }, { label: "SFL total", value: compact(p.costToTarget) }] : []),
-      ...(p.ladder.length ? [{ label: "next", value: `${Math.ceil(p.nextDays)} d` }] : [])],
-  };
-};
-
-// banked food: the XP in stock and the level after eating it; the items are the dishes, biggest first
-bumpkinFood.look = "number";
-bumpkinFood.glanceModel = ({ farm, cook } = {}, ctx = {}, opts = {}) => {
-  if (noFarm(farm)) return { empty: noFarm(farm) };
-  if (!cook) return { empty: "Loading cooking data…" };
-  const p = planOf(farm, cook, ctx, opts);
-  if (!(p.bankedXP > 0)) return { empty: "No cooked food in the inventory." };
-  return {
-    head: { value: compact(p.bankedXP), unit: " XP", cap: `L${p.levelAfterFoodU} after eating${p.levelsGained > 0 ? ` · +${p.levelsGained}` : ""}` },
-    items: p.food.map((f) => ({ icon: icon(ctx, f.name), name: f.name, sub: `${f.qty}×`, value: compact(f.totalFoodXP), pct: (f.totalFoodXP / p.bankedXP) * 100 })),
-    tiles: [{ label: "XP", value: compact(p.bankedXP) }, { label: "dishes", value: p.food.length },
-      { label: "level after", value: `L${p.levelAfterFoodU}` }, { label: "levels", value: `+${Math.max(0, p.levelsGained)}` }],
-    foot: `${p.food.length} kinds of food in stock`,
-  };
-};
-
-// cooking boosts: the pet streak (the one thing to act on); the items are every boost
-bumpkinBoosts.look = "number";
-bumpkinBoosts.glanceModel = ({ farm, cook } = {}, ctx = {}) => {
-  if (noFarm(farm)) return { empty: noFarm(farm) };
-  if (!cook) return { empty: "Loading cooking data…" };
-  const boosts = cook.boosts || {}, ps = boosts.petStreakInfo || {};
-  const xp = (boosts.xpBoosts || []).filter((b) => !b.petStreak), time = boosts.timeBoosts || [], amount = boosts.amountBoosts || [];
-  const next = ps.nextWeekQualified ? "next week ✓" : "feed your pet!";
-  return {
-    head: { value: `×${ps.multiplier ?? 1}`, tone: ps.thisWeekActive ? "ok" : "warn", cap: `pet streak ${ps.streak ?? 0}w · ${next}` },
-    items: [{ name: "Pet's Streak", sub: `${ps.streak ?? 0}w · ${next}`, value: `×${ps.multiplier ?? 1}`, tone: ps.thisWeekActive ? "ok" : "bad" },
-      ...xp.map((b) => ({ icon: icon(ctx, b.name), name: b.name, sub: `XP${tagOf(b)}`, value: b.add ? "+" + b.add : "×" + b.multiplier })),
-      ...time.map((b) => ({ icon: icon(ctx, b.name), name: b.name, sub: "time", value: `×${b.multiplier}` })),
-      ...amount.map((b) => ({ icon: icon(ctx, b.name), name: b.name, sub: "amount", value: `+${b.extra}` }))],
-    tiles: [{ label: "XP boosts", value: xp.length }, { label: "time / amt", value: time.length + amount.length },
-      { label: "pet streak", value: `×${ps.multiplier ?? 1}` }],
-  };
 };

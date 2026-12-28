@@ -1,6 +1,5 @@
 import { test } from "node:test";
 import assert from "node:assert";
-import { looksFor, renderLook } from "../../ui/glance-templates.mjs";
 import { readFileSync } from "node:fs";
 import { myTradesSummary, myTradesItems, myTradesRecent } from "../../widgets/my-trades.mjs";
 import { flipTable, flipSummary } from "../../widgets/flip-table.mjs";
@@ -103,59 +102,3 @@ test("page wiring: FLIPS and MY TRADES render widgets, no Czech left", () => {
   assert.doesNotMatch(SRC, /POSLEDNÍ OBCHODY|boostovaných NFT|Marketplace API omezeno/);
 });
 
-test("📱 glance model, trade totals: the cash net with the sold share as a meter; sold / bought / trades; no trades → empty", () => {
-  const m = myTradesSummary.glanceModel({ trades: MT }, ctx);
-  assert.strictEqual(myTradesSummary.look, "number");
-  assert.deepStrictEqual([m.head.value, m.head.unit, m.head.tone, m.head.cap, Math.round(m.head.meter)], ["+301", " SFL", "ok", "cash net · 5 trades", 55]);
-  assert.strictEqual(m.items.length, 3);
-  assert.deepStrictEqual({ ...m.items[1], pct: Math.round(m.items[1].pct) }, { icon: "💸", name: "Bought", sub: "3×", value: "1.5k", tone: "bad", pct: 45 });
-  assert.match(renderLook(m, "number").html, /<div class="gx-num g-ok(?: gx-num-long)?">\+301<small> SFL<\/small><\/div><div class="gx-cap">cash net · 5 trades<\/div><div class="gx-meter"><i class="g-ok" style="width:55%">/);
-  assert.ok(looksFor(m).length >= 3);
-  assert.match(myTradesSummary.glanceModel({ trades: null }, ctx).empty, /unavailable/);
-  assert.deepStrictEqual(myTradesSummary.glanceModel({ trades: { totals: { tradeCount: 0 } } }, ctx), { empty: "No trades yet." });
-  assert.strictEqual(myTradesSummary.glance, undefined, "the hand-written face is gone");
-});
-
-test("📱 glance model, per item: realized P&L, the biggest cash movers; recent: the latest trade and the running cash net as a series", () => {
-  const m = myTradesItems.glanceModel({ trades: MT }, ctx);
-  assert.strictEqual(myTradesItems.look, "number-list-2");
-  assert.deepStrictEqual(m.head, { value: "+300", unit: " SFL", tone: "ok", cap: "realized on 1 of 2 items" });
-  assert.deepStrictEqual(m.items.map((i) => [i.name, i.value, i.tone]), [["Bad <Hat>", "+1.0k", "ok"], ["Gnome", "-200", "bad"]]);
-  assert.match(renderLook(m, "number-list-2").html, /Bad &lt;Hat&gt;<div class="gx-sub-tag g-ok">\+1\.0k<\/div>/, "escaped");
-  assert.ok(looksFor(m).length >= 3);
-  assert.deepStrictEqual(myTradesItems.glanceModel({ trades: { ...MT, items: [] } }, ctx), { empty: "No trades yet." });
-  const r = myTradesRecent.glanceModel({ trades: MT }, ctx);
-  assert.strictEqual(myTradesRecent.look, "list-2");
-  assert.deepStrictEqual([r.head.value, r.head.tone, r.head.cap], ["+800", "ok", "sold Gnome · 30/08/2026"]);
-  assert.deepStrictEqual(r.items.map((i) => [i.sub, i.value, i.tone]), [["sold · 30/08/2026", "+800", "ok"], ["bought · 20/08/2026", "−1.0k", "bad"]]);
-  assert.deepStrictEqual(r.series, [-1000, -200], "the running cash net, oldest first");
-  assert.ok(looksFor(r).includes("chart-2"));
-  assert.match(myTradesRecent.glanceModel({ trades: null }, ctx).empty, /unavailable/);
-  assert.strictEqual(myTradesItems.glance, undefined);
-  assert.strictEqual(myTradesRecent.glance, undefined);
-});
-
-test("📱 glance model, flips: the top flip by score, the flips with their margin bar; overview: healthy margins as a ring", () => {
-  const m = flipTable.glanceModel({ flips: FLIPS }, ctx);
-  assert.strictEqual(flipTable.look, "list-2");
-  assert.deepStrictEqual(m.head, { value: "26%", tone: "ok", cap: "Gnome · net 26", hero: '<img data-i="Gnome">' });
-  assert.strictEqual(m.items.length, 2);
-  assert.deepStrictEqual({ ...m.items[1] }, { icon: '<img data-i="Hat">', name: "Hat", sub: "net -0.55", value: "-5%", tone: "bad", pct: 0 });
-  assert.deepStrictEqual(m.tiles.map((t) => [t.label, t.value]), [["NFTs", 2], ["≥ 15 %", 1], ["net ≤ 0", 1], ["best", "26%"]]);
-  assert.match(renderLook(m, "number").html, /<div class="gx-num g-ok(?: gx-num-long)?">26%<\/div><div class="gx-cap">Gnome · net 26<\/div>/);
-  assert.ok(looksFor(m).length >= 3);
-  // a troll listing's billions of % are capped, not printed
-  const troll = { count: 1, items: [{ ...FLIPS.items[0], margin: 3.6e13, net: 9e10, score: 1e9 }] };
-  assert.deepStrictEqual([flipTable.glanceModel({ flips: troll }, ctx).head.value, flipTable.glanceModel({ flips: troll }, ctx).items[0].sub], ["999%+", "net 1M+"]);
-  const old = { ...FLIPS, items: FLIPS.items.map((i) => ({ ...i, updatedAt: "2026-09-01T00:00:00Z" })) };
-  const o = flipTable.glanceModel({ flips: old }, ctx);
-  assert.deepStrictEqual([o.head.cap, o.foot], ["Gnome · ⏸ paused", "⏸ paused, data frozen"]);
-  assert.deepStrictEqual(flipTable.glanceModel({ flips: { count: 0, items: [] } }, ctx), { empty: "No NFTs with both a bid and an ask." });
-  const s = flipSummary.glanceModel({ flips: FLIPS }, ctx);
-  assert.strictEqual(flipSummary.look, "gauge");
-  assert.deepStrictEqual(s.head, { value: 1, unit: "/2", tone: "ok", cap: "margin ≥ 15 %", ring: 50, ringTone: "ok" });
-  assert.match(renderLook(s, "gauge").html, /<div class="gx-gauge"><svg class="gx-ring g-ok"/);
-  assert.match(flipSummary.glanceModel({ flips: null }, ctx).empty, /did not load/);
-  assert.strictEqual(flipTable.glance, undefined);
-  assert.strictEqual(flipSummary.glance, undefined);
-});

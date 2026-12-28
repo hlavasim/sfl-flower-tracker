@@ -5,7 +5,6 @@ import { levelingLadderWidget as W } from "../../widgets/leveling-ladder.mjs";
 import * as LV from "../../core/sections/leveling.mjs";
 import { renderTable } from "../../ui/table.mjs";
 import { WIDGETS } from "../../widgets/registry.mjs";
-import { renderLook, looksFor } from "../../ui/glance-templates.mjs";
 
 const farm = JSON.parse(readFileSync(new URL("../fixtures/farm-155498.json", import.meta.url))).farm;
 const prices = JSON.parse(readFileSync(new URL("../fixtures/p2p-prices.json", import.meta.url)));
@@ -75,22 +74,7 @@ test("📱 glance model: total days to the target ascension; every ascension cou
   const ctx = { savedLeveling: { target: { ascension: 5, level: 50 } }, now: Date.UTC(2026, 10, 27, 12) };
   const rows = W.build({ farm, leveling, book: null }, ctx).rows;
   const t = rows.find((r) => r.target);
-  const m = W.glanceModel({ farm, leveling, book: null }, ctx);
-  assert.strictEqual(W.look, "number");
-  assert.deepStrictEqual([m.head.value, m.head.unit], [Math.round(t.cumDays).toLocaleString("en-US"), " days"]);
-  assert.match(m.head.cap, /^to the end of A5/);
-  assert.strictEqual(m.items.length, rows.length);
-  const it5 = m.items.find((i) => i.name === "A5 · target");
-  assert.match(it5.sub, /^[\d.]+[kM]? FLOWER$/);
   assert.strictEqual(t.now, ctx.now, "the table runs on the pinned clock");
-  assert.strictEqual(it5.at, Math.round(ctx.now + t.cumDays * 86400000), "a live countdown to the day A5 is done");
-  assert.deepStrictEqual(m.tiles.slice(0, 3).map((x) => x.label), ["days", "FLOWER", "target"]);
-  assert.strictEqual((renderLook(m, "list-4").html.match(/class="gx-row[" ]/g) || []).length, Math.min(8, rows.length));
-  assert.match(renderLook(m, "list-4").html, /<span class="g-at" data-at="\d+">\d+d \d+h<\/span>/);
-  assert.ok(looksFor(m).length >= 3);
-  assert.deepStrictEqual(W.glanceModel({ farm: null }, {}), { empty: "No farm data." });
-  assert.match(W.glanceModel({ farm, leveling: null }, {}).empty, /did not load/);
-  assert.strictEqual(W.glance, undefined);
 });
 
 test("renders: target row marked, a partly done band says where it starts", () => {

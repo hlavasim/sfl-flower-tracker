@@ -9,7 +9,6 @@ import { levelingInit, levelingPlan, levelingLadder, levelingInputsWithBook, ite
   tickedAt, impactAt, breakEven, pointsReachedAt, tickedSkillPoints } from "../core/sections/leveling.mjs";
 import { sflIcon } from "../core/engine/power-formula.mjs";
 import { kpis, bar } from "../ui/viz.mjs";
-import { compact } from "../ui/glance.mjs";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const icon = (ctx, n) => (typeof ctx.icon === "function" ? ctx.icon(n) : "");
@@ -221,42 +220,4 @@ export const levelingMatrix = {
     }
     return { html: h + `</table></div>` };
   },
-};
-
-// ── iPhone glance models (ui/glance-templates offers the looks) ──
-// plan: the days to the target (a ring of the actual pace against the plan, where it is known); the
-// items are the XP a day split by source with their share; the tiles the plan's key numbers
-levelingSummary.look = "number";
-levelingSummary.glanceModel = (data = {}, ctx = {}) => {
-  const { st, empty } = stateOf(data, ctx);
-  if (!st) return { empty };
-  const { plan, cfg: c, inputs } = st, x = plan.xpPerDay, d = plan.days;
-  const actual = inputs.actualXpPerDay;
-  const cap = `to A${c.target.ascension}${c.target.level !== 50 ? ` L${c.target.level}` : ""} · ${compact(plan.totalFlower)} FLOWER`;
-  const head = Number.isFinite(d) && d > 0 ? { value: lvFmt(d), unit: " days", cap } : { value: lvDays(d), tone: d <= 0 ? "ok" : "bad", cap };
-  if (actual && x.total > 0) Object.assign(head, { ring: Math.min(100, (actual / x.total) * 100), ringTone: actual >= x.total ? "ok" : "warn" });
-  const share = (v) => (x.total > 0 ? ((v || 0) / x.total) * 100 : 0);
-  return {
-    head,
-    items: [{ name: "Kitchens", sub: "XP a day", value: compact(x.kitchens), pct: share(x.kitchens) },
-      { name: "Aging", sub: "XP a day", value: compact(x.aging), pct: share(x.aging) },
-      { name: "Raw fish", sub: "XP a day", value: compact(x.raw), pct: share(x.raw) }],
-    tiles: [{ label: "XP / day", value: compact(x.total) }, { label: "cost/1M", value: perM(plan.costPerDay, x.total) },
-      { label: "cost/day", value: compact(plan.costPerDay) }, { label: "held by", value: plan.bottleneck ? LV_BOTTLENECK[plan.bottleneck] || plan.bottleneck : "—" },
-      ...(actual ? [{ label: "actual/day", value: compact(actual) }] : [])],
-    ...(actual && x.total > 0 ? { foot: `actually ${compact(actual)} XP a day${actual >= x.total ? " · on plan" : ` · ${Math.round((actual / x.total) * 100)} % of the plan`}` } : {}),
-  };
-};
-
-// steps: the cheapest single change and what it saves; the items are the changes, cheapest first
-levelingStepsWidget.look = "next";
-levelingStepsWidget.glanceModel = (data = {}, ctx = {}) => {
-  const out = levelingStepsWidget.build(data, { ...ctx, interactive: false });
-  if (!out.rows.length) return { empty: out.empty };
-  const r = out.rows[0];
-  return {
-    head: { value: lvK(r.dFlower), tone: r.dFlower < 0 ? "ok" : "", cap: `FLOWER · ${r.label}`, ...(r.iconHtml ? { hero: r.iconHtml } : {}) },
-    items: out.rows.map((s) => ({ icon: s.iconHtml || "", name: s.label,
-      sub: Number.isFinite(s.dDays) ? `${s.dDays > 0 ? "+" : ""}${lvFmt(s.dDays)} d` : s.dDays < 0 ? "from never" : "never", value: lvK(s.dFlower), tone: s.dFlower < 0 ? "ok" : "" })),
-  };
 };

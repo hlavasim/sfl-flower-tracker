@@ -70,7 +70,7 @@ test("the ladder is the pinnable leveling-ladder widget; a row click still sets 
   assert.match(SRC, /if \(type === "leveling-ladder"\)/);
 });
 
-test("DASH suggestions take per-widget limits; the target widget gets the page's in-progress counts and icons", () => {
+test("DASH suggestions take limits; the target widget gets the page's in-progress counts and icons", () => {
   assert.match(SRC, /function parseDashboardActions\(farm, limits = \{\}\)/);
   assert.match(SRC, /const dollLimit = limits\.dolls \?\? LIMIT;/);
   assert.match(SRC, /const crabLimit = limits\.crabs \?\? LIMIT;/);
@@ -80,5 +80,4 @@ test("DASH suggestions take per-widget limits; the target widget gets the page's
   assert.match(SRC, /__widgets\.renderPage\("crafting-box", /);
   assert.match(SRC, /__widgets\.renderPage\("crab-traps", /);
   assert.match(SRC, /if \(type === "target-list"\) return \{ inProgress: extractInProgress, tracked: getTrackedDolls\(\),/);
-  assert.match(SRC, /_wPinBtn\("target-list", "Flowers to the limit", \{ cat: "flowers" \}\)/);
 });

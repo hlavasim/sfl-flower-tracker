@@ -5,7 +5,6 @@ import { bumpkinXp, bumpkinFood, bumpkinBoosts, bumpkinKitchens, bumpkinPlanWidg
 import { WIDGETS } from "../../widgets/registry.mjs";
 import { renderTable } from "../../ui/table.mjs";
 import { buildCookingSection } from "../../core/sections/cooking.mjs";
-import { renderLook, looksFor } from "../../ui/glance-templates.mjs";
 
 // BUMPKIN as widgets, on the real fixture farm (level 186, not ascended) and the engine's cooking
 // payload — the same numbers the old page showed (checked against it when the page was converted).
@@ -172,70 +171,5 @@ test("ascended: the target is an ascension and a level in its band — by defaul
 test("kitchens: a kitchen that is not cooking renders, no crash on its empty numbers", () => {
   const out = bumpkinKitchens.build({ farm, cook }, { ...CTX, page: () => ({ ...PAGE, recipes: { Deli: "" } }) }, {});
   assert.doesNotThrow(() => table(bumpkinKitchens, out));
-});
-
-test("📱 glance models: XP (the level with a ring, the numbers as tiles), kitchens (XP a day, the kitchens with their share), leveling plan (days, the ladder)", () => {
-  const x = bumpkinXp.glanceModel({ farm, cook }, CTX);
-  assert.strictEqual(bumpkinXp.look, "number");
-  assert.match(String(x.head.value), /^L\d+$/);
-  assert.ok(x.head.ring >= 0 && x.head.ring <= 100);
-  assert.deepStrictEqual(x.tiles.map((t) => t.label), ["XP", "XP / day", "to go"]);
-  assert.match(renderLook(x, "number").html, /<div class="gx-num(?: gx-num-long)?">L\d+<\/div><div class="gx-cap">\d+ % to L200<\/div>/);
-  assert.ok(looksFor(x).length >= 3);
-  assert.match(String(bumpkinXp.glanceModel({ farm: ascended, cook }, CTX).head.value), /^A\d+$/);
-  assert.match(bumpkinXp.glanceModel({}, CTX).empty, /No farm data/);
-
-  const k = bumpkinKitchens.glanceModel({ farm, cook }, CTX);
-  assert.strictEqual(bumpkinKitchens.look, "number-list-2");
-  assert.match(k.head.cap, /6 of 6 kitchens cooking/);
-  assert.strictEqual(k.items.length, 6);
-  assert.deepStrictEqual(Object.keys(k.items[0]), ["icon", "name", "sub", "value", "pct"]);
-  assert.match(k.items.find((i) => i.name === "Fire Pit").sub, /^Pizza Margherita · /);
-  assert.ok(Math.abs(k.items.reduce((a, i) => a + i.pct, 0) - 100) < 1e-6, "shares of the day add up");
-  assert.strictEqual((renderLook(k, "number-list-2").html.match(/class="gx-row[" ]/g) || []).length, 3);
-  assert.ok(looksFor(k).length >= 3);
-
-  const p = bumpkinPlanWidget.glanceModel({ farm, cook }, CTX);
-  assert.deepStrictEqual([p.head.value, p.head.unit, p.head.cap], ["42", " days", "to level 200"]);
-  assert.strictEqual(p.items[0].name, "L188");
-  assert.match(p.items[0].sub, /^[\d.]+ d$/);
-  assert.match(renderLook(p, "tiles-1").html, /<span>XP \/ day<\/span><b>1\.4M<\/b>/);
-  assert.ok(looksFor(p).length >= 3);
-  assert.match(bumpkinPlanWidget.glanceModel({ farm }, CTX).empty, /Loading cooking data/);
-  // XP to go but no recipe cooking anywhere: out of reach, not "0 days"
-  const idle = { ...cook, buildings: Object.fromEntries(Object.entries(cook.buildings).map(([n, b]) => [n, { ...b, recipes: [] }])) };
-  const q = bumpkinPlanWidget.glanceModel({ farm, cook: idle }, CTX);
-  assert.deepStrictEqual([q.head.value, q.head.tone, q.head.cap], ["—", "bad", "level 200: nothing cooking"]);
-  assert.match(bumpkinPlanWidget.glanceModel({ farm, cook: { ...cook, buildings: {} } }, CTX).empty, /No cooking buildings/);
-  for (const w of [bumpkinXp, bumpkinKitchens, bumpkinPlanWidget]) assert.strictEqual(w.glance, undefined);
-});
-
-test("📱 glance models: banked food (XP and the level after eating, the dishes biggest first) and cooking boosts (pet streak, every boost)", () => {
-  const f = bumpkinFood.glanceModel({ farm, cook }, CTX);
-  assert.strictEqual(bumpkinFood.look, "number");
-  assert.deepStrictEqual([f.head.unit, f.head.cap], [" XP", "L187 after eating · +1"]);
-  const top = [...cook.bankedFood.items].sort((a, b) => b.totalFoodXP - a.totalFoodXP);
-  assert.strictEqual(f.items.length, top.length);
-  assert.deepStrictEqual([f.items[0].icon, f.items[0].name, f.items[0].sub], [`<i>${top[0].name}</i>`, top[0].name, `${top[0].qty}×`]);
-  assert.ok(f.items[0].pct > 0 && f.items[0].pct <= 100);
-  assert.match(renderLook(f, "list-4").html, new RegExp(`<span class="gx-ic"><i>${top[0].name}</i></span><div class="gx-n">${top[0].name}<div>${top[0].qty}×</div>`));
-  assert.ok(looksFor(f).length >= 3);
-  assert.match(bumpkinFood.glanceModel({ farm }, CTX).empty, /Loading cooking data/);
-  assert.match(bumpkinFood.glanceModel({ farm, cook: { ...cook, bankedFood: { totalXp: 0, items: [] } } }, CTX).empty, /No cooked food/);
-  assert.match(bumpkinFood.glanceModel({}, CTX).empty, /No farm data/);
-
-  const ps = cook.boosts.petStreakInfo;
-  const b = bumpkinBoosts.glanceModel({ farm, cook }, CTX);
-  assert.strictEqual(b.head.value, `×${ps.multiplier}`);
-  assert.match(b.head.cap, new RegExp(`^pet streak ${ps.streak}w · (next week ✓|feed your pet!)$`));
-  const xpN = cook.boosts.xpBoosts.filter((x) => !x.petStreak).length;
-  assert.strictEqual(b.items[0].name, "Pet's Streak");
-  assert.deepStrictEqual(b.items.find((i) => i.name === "Observatory"), { icon: "<i>Observatory</i>", name: "Observatory", sub: "XP", value: "×1.05" });
-  assert.deepStrictEqual(b.tiles[0], { label: "XP boosts", value: xpN });
-  assert.match(renderLook(b, "number").html, new RegExp(`<div class="gx-num g-(ok|warn)">×${ps.multiplier}</div>`));
-  assert.ok(looksFor(b).length >= 3);
-  assert.match(bumpkinBoosts.glanceModel({ farm }, CTX).empty, /Loading cooking data/);
-  assert.match(bumpkinBoosts.glanceModel({}, CTX).empty, /No farm data/);
-  for (const w of [bumpkinFood, bumpkinBoosts]) assert.strictEqual(w.glance, undefined);
 });
 

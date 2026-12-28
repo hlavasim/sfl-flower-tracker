@@ -2,7 +2,6 @@ import { test } from "node:test";
 import assert from "node:assert";
 import { caveMerchant } from "../../widgets/cave-merchant.mjs";
 import { WIDGETS } from "../../widgets/registry.mjs";
-import { looksFor, renderLook } from "../../ui/glance-templates.mjs";
 
 // The visit as the game state brings it (cave.merchantVisit, 2026-11-29 on farm 155498).
 const H = 3600000, NOW = 1796000000000;
@@ -59,13 +58,5 @@ test("cave merchant: away → when it is back", () => {
   const out = caveMerchant.build({ farm: f, prices }, CTX);
   assert.strictEqual(out.rows.length, 0);
   assert.match(out.empty, /back in 120h/);
-  assert.match(caveMerchant.glanceModel({ farm: f, prices }, CTX).empty, /back in 120h/);
 });
 
-test("cave merchant: glance = FLOWER the doable trades bring, no HTML in the caption", () => {
-  const g = caveMerchant.glanceModel({ farm: farm(), prices }, CTX);
-  assert.strictEqual(g.head.value, "8.43");
-  assert.doesNotMatch(g.head.cap, /</);
-  assert.strictEqual(g.items.length, 3);
-  for (const id of looksFor(g)) assert.ok(renderLook(g, id, { now: NOW }).html.length > 0, id);
-});

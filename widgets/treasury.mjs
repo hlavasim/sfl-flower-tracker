@@ -5,7 +5,6 @@
 //      total and each item's share of the category.
 import { sflIcon, esc, icon, formatSFL, colorBar } from "./market-common.mjs";
 import { kpis } from "../ui/viz.mjs";
-import { compact } from "../ui/glance.mjs";
 
 const need = (farmId) => ({ treasury: { res: "treasury", farm: farmId } });
 const valueOf = (t) => (t && t.value && t.value.totals ? t.value : null);
@@ -97,35 +96,4 @@ export const treasuryItems = {
       (info.note ? `<div class="v-dim v-treasury-note">${esc(info.note)}</div>` : "");
     return { rows, summary, footer: "", empty: "No items found." };
   },
-};
-
-// ── iPhone glance models (ui/glance-templates.mjs offers the looks) ──
-// categories: the biggest category's share; the categories by value (the bar = share of the farm)
-treasuryCategories.look = "list-2";
-treasuryCategories.glanceModel = (data = {}, ctx = {}, opts = {}) => {
-  const out = treasuryCategories.build(data, ctx, opts);
-  if (!out.rows.length) return { empty: out.empty };
-  const list = out.rows.slice().sort((a, b) => b.total - a.total), r = list[0];
-  return {
-    head: { value: r.pct.toFixed(0), unit: " %", cap: `${r.label} · ${compact(r.total)} 🌸`, hero: r.emoji },
-    items: list.map((x) => ({ icon: x.emoji, name: x.label, sub: `${x.pct.toFixed(1)} %${x.count != null ? ` · ${x.count} items` : ""}`, value: compact(x.total), pct: x.pct })),
-    tiles: list.map((x) => ({ label: `${x.emoji} ${x.pct.toFixed(0)} %`, value: compact(x.total) })),
-  };
-};
-
-// items of one category: the category's value; its items by value (the bar against the biggest)
-treasuryItems.look = "number-list-2";
-treasuryItems.glanceModel = (data = {}, ctx = {}, opts = {}) => {
-  const out = treasuryItems.build(data, ctx, opts);
-  if (!out.rows.length) return { empty: out.empty };
-  const v = valueOf(data.treasury), cat = CAT_INFO[opts.cat] ? opts.cat : "resources";
-  const catTotal = v.totals[cat] || 0, grand = v.totals.grand || 0;
-  const list = out.rows.slice().sort((a, b) => b.total - a.total), top = list[0].total;
-  return {
-    head: { value: compact(catTotal), unit: " 🌸", cap: `${out.rows.length} items`, hero: CAT_INFO[cat].icon },
-    items: list.map((r) => ({ icon: r.iconHtml, name: r.name, sub: `×${r.qty} · ${formatSFL(r.unitPrice)}`, value: compact(r.total), pct: top > 0 ? (r.total / top) * 100 : 0 })),
-    tiles: [{ label: "items", value: out.rows.length }, { label: "🌸", value: compact(catTotal) },
-      { label: "of farm", value: `${(grand > 0 ? (catTotal / grand) * 100 : 0).toFixed(1)} %` },
-      ...(cat === "treasures" && v.treasureBoost > 1 ? [{ label: "boost", value: `×${v.treasureBoost.toFixed(1)}` }] : [])],
-  };
 };

@@ -9,7 +9,6 @@ import { createStore } from "../../app/store.mjs";
 import { buildAscensionSection } from "../../core/sections/ascension.mjs";
 import { buildPowerSection } from "../../core/sections/power.mjs";
 import { buildCookingSection } from "../../core/sections/cooking.mjs";
-import { renderLook, looksFor } from "../../ui/glance-templates.mjs";
 
 // ASCENSION as widgets over the engine's plan for the real fixture farm (volcano, not ascended yet).
 
@@ -110,62 +109,5 @@ test("ascension steps: one ascension per copy, resources with header icons, slot
   // the farm column follows the mode
   const theo = ascensionSteps.build({ asc: d }, CTX, { asc: "2", mode: "theo" });
   assert.ok(theo.rows.every((r) => r.sim === (r.s.sim && r.s.sim.theo)));
-});
-
-test("📱 glance model, status: the band being filled (A? L?) with a ring; the stock as items with sprites; island and XP as tiles", () => {
-  const m = ascensionStatus.glanceModel({ asc: d }, CTX);
-  assert.strictEqual(ascensionStatus.look, "number");
-  assert.match(String(m.head.value), /^A\d+$/);
-  assert.match(m.head.unit, /^ L\d+$/);
-  assert.ok(m.head.ring >= 0 && m.head.ring <= 100);
-  assert.strictEqual(m.items.length, 6);
-  assert.deepStrictEqual(m.items.map((i) => i.name), ["Shards", "Crystals", "Crimstone", "Oil", "Obsidian", "Coins"]);
-  assert.match(m.items[3].icon, /<i>Oil<\/i>/);
-  assert.deepStrictEqual(m.tiles.map((t) => t.label), ["land", "ascension", "XP/day"]);
-  assert.match(renderLook(m, "number").html, /<div class="gx-num( g-ok)?">A\d+<small> L\d+<\/small><\/div>/);
-  assert.ok(looksFor(m).length >= 3);
-  assert.deepStrictEqual(ascensionStatus.glanceModel({}, CTX), { empty: "No ascension plan yet." });
-  assert.strictEqual(ascensionStatus.glance, undefined);
-});
-
-test("📱 glance model, outlook: steps the stock covers (scarcest resource) with a ring and the jam; the four resources with their reach", () => {
-  const n = d.steps.length, low = Math.min(...["Crimstone", "Oil", "Obsidian", "Coins"].map((r) => d.reach[r]));
-  const m = ascensionOutlook.glanceModel({ asc: d }, CTX, {});
-  assert.deepStrictEqual([m.head.value, m.head.unit], [low, `/${n}`]);
-  assert.match(m.head.cap, /jams at A\d+·exp\d+|on pace to A\d+/);
-  assert.strictEqual(m.items.length, 4);
-  assert.strictEqual(m.items[0].value, `${low}/${n}`, "scarcest first");
-  if (d.bottleneck) assert.strictEqual(m.items.find((i) => i.name === d.bottleneck).tone, "bad");
-  assert.ok(m.items.every((i) => i.pct >= 0 && i.pct <= 100 && i.icon));
-  assert.strictEqual((renderLook(m, "bars-t").html.match(/class="gx-bar"/g) || []).length, 4);
-  assert.ok(looksFor(m).length >= 3);
-  assert.deepStrictEqual(ascensionOutlook.glanceModel({}, CTX), { empty: "No ascension plan yet." });
-  assert.strictEqual(ascensionOutlook.glance, undefined);
-});
-
-test("📱 glance model, steps: covered / total with a ring; the steps, pending first, each with its state chip", () => {
-  const out = ascensionSteps.build({ asc: d }, CTX, { asc: "1" });
-  const ok = out.rows.filter((r) => r.state === "ok").length, pending = out.rows.filter((r) => r.state !== "ok");
-  const m = ascensionSteps.glanceModel({ asc: d }, CTX, { asc: "1" });
-  assert.deepStrictEqual([m.head.value, m.head.unit], [ok, `/${out.rows.length}`]);
-  assert.strictEqual(m.items.length, out.rows.length);
-  if (pending.length) {
-    assert.match(m.items[0].sub, /^farm [\d.∞?hd]+ · slot /);
-    assert.ok(["on pace", "stuck"].includes(m.items[0].chip.text));
-  }
-  assert.match(m.items[0].name, /^A1·exp\d+|A1 upgrade$/);
-  assert.strictEqual((renderLook(m, "list-4").html.match(/class="gx-row[" ]/g) || []).length, Math.min(8, out.rows.length));
-  assert.ok(looksFor(m).length >= 3);
-  // a finished set: islands say ✓, an ascension outside the plan says why
-  assert.deepStrictEqual(ascensionIsland.glanceModel({ asc: d }, CTX, {}), { head: { value: "✓", tone: "ok", cap: "every island complete" } });
-  assert.match(ascensionSteps.glanceModel({ asc: { ...d, steps: [] } }, CTX, { asc: "1" }).empty, /not in the plan/);
-  // a desert farm still has island steps
-  const f = structuredClone(farm);
-  f.island = { type: "desert" };
-  f.inventory["Basic Land"] = "24";
-  const dd = JSON.parse(JSON.stringify(buildAscensionSection(f, powerData, cooking.totalXpPerDay, eff, { max: 1 })));
-  assert.ok(ascensionIsland.glanceModel({ asc: dd }, CTX, {}).items.length > 0);
-  assert.deepStrictEqual(ascensionIsland.glanceModel({}, CTX), { empty: "No ascension plan yet." });
-  for (const w of [ascensionIsland, ascensionSteps]) { assert.strictEqual(w.glance, undefined); assert.strictEqual(w.look, "number"); }
 });
 

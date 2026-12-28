@@ -3,7 +3,6 @@
 // that); on the board it is read-only.
 import { levelingInit, levelingPlan, levelingLadder, levelingInputsWithBook } from "../core/sections/leveling.mjs";
 import { sflIcon } from "../core/engine/power-formula.mjs";
-import { compact } from "../ui/glance.mjs";
 
 // The board repaints often (each settings change, each data arrival): the plan is reused while the
 // farm, the inputs, the book and the saved config are the same.
@@ -59,22 +58,4 @@ export const levelingLadderWidget = {
     const rows = levelingLadder(farm, plan, 10, free || 0).map((r) => ({ ...r, target: r.ascension === target, clickable: !!ctx.rowClick && r.ascension !== target, now }));
     return { rows, footer: "", empty: "All ascensions up to A10 are behind you." };
   },
-};
-
-// ── iPhone glance model: the total days to the target ascension; the items are the ascensions, each
-// counting down live to the day it is done (at), with the FLOWER spent by then ──
-const DAY = 86400000;
-levelingLadderWidget.look = "number";
-levelingLadderWidget.glanceModel = (data = {}, ctx = {}) => {
-  const out = levelingLadderWidget.build(data, { ...ctx, rowClick: false });
-  if (!out.rows.length) return { empty: out.empty };
-  const t = out.rows.find((r) => r.target) || out.rows[0];
-  const d = date(t.cumDays, t.now);
-  return {
-    head: { value: num(t.cumDays), unit: " days", cap: `to the end of A${t.ascension}${d ? ` · ${d}` : ""}` },
-    items: out.rows.map((r) => ({ name: `A${r.ascension}${r.target ? " · target" : ""}`, sub: `${compact(r.cumFlower)} FLOWER`,
-      ...(Number.isFinite(r.cumDays) && r.cumDays > 0 ? { at: Math.round(r.now + r.cumDays * DAY) } : { value: num(r.cumDays) }) })),
-    tiles: [{ label: "days", value: num(t.cumDays) }, { label: "FLOWER", value: compact(t.cumFlower) },
-      { label: "target", value: `A${t.ascension}` }],
-  };
 };
