@@ -17,12 +17,15 @@ const cur = {};
 db.getPool = () => cur.pool;
 api.fetchMarketplaceActivity = (...a) => cur.activity(...a);
 api.fetchNfts = (...a) => cur.nfts(...a);
+api.fetchAuctions = (...a) => cur.auctions(...a);
+api.fetchAuctionResult = (...a) => cur.result(...a);
 api.fetchCollectionItem = (...a) => cur.item(...a);
 
 const marketplaceActivity = require("../../azure-functions/marketplace-activity/index.js");
 const orderbookSnapshot = require("../../azure-functions/orderbook-snapshot/index.js");
 const nftSnapshot = require("../../azure-functions/nft-snapshot/index.js");
 const cleanup = require("../../azure-functions/cleanup/index.js");
+const auctions = require("../../azure-functions/auctions/index.js");
 
 beforeEach(() => {
   _resetSchemaCache();
@@ -160,4 +163,32 @@ test("pass 1 names items the NFT list does not carry from the game's own id tabl
   const up = cur.pool.sqlMatching(/INSERT INTO ob_last/).find((c) => c.params[1] === 3089);
   assert.ok(up, "ob_last upserted");
   assert.equal(up.params[2], "Pig Bristles");
+});
+
+// ── auctions ───────────────────────────────────────────────────────────────────────────
+test("auctions: the item of every type is saved, an empty list is an error and not an empty table", async () => {
+  const pool = fakePool(() => ({ rowCount: 3 }));
+  const at = { startAt: 1722988800000, endAt: 1722989400000, supply: 1, sfl: 1, ingredients: { Gem: 5 }, chapterLimit: 1 };
+  await auctions.saveAuctions(pool, [{ auctionId: "a", type: "wearable", wearable: "Coin Aura", ...at }, { auctionId: "b", type: "collectible", collectible: "Bale", ...at }, { auctionId: "c", type: "nft", nft: "Pet", startId: 7, ...at }]);
+  const rows = JSON.parse(pool.calls[0].params[0]);
+  assert.deepEqual(rows.map((r) => r.item), ["Coin Aura", "Bale", "Pet"]);
+  assert.equal(rows[2].start_id, 7);
+  assert.equal(rows[0].end_at, "2024-08-07T00:10:00.000Z");
+  await assert.rejects(auctions.saveAuctions(pool, []), /empty/);
+});
+
+test("auction results: a throttled one is asked again, a refused one is marked and does not stop the rest", async () => {
+  const pool = fakePool((sql) => (/SELECT a\.auction_id/.test(sql) ? [{ auction_id: "a" }, { auction_id: "b" }] : []));
+  let n = 0;
+  cur.result = async (id) => {
+    n++;
+    if (n === 2) throw Object.assign(new Error("429"), { status: 429 });   // the first time "b" is asked
+    if (id === "a") throw Object.assign(new Error("404"), { status: 404 });
+    return { status: "complete", participantCount: 80, supply: 8, leaderboard: [{ rank: 1, farmId: 1, tickets: 22345 }] };
+  };
+  const r = await auctions.readResults(pool, { paceMs: 0 });
+  assert.deepEqual(r, { saved: 2, left: 0 });
+  const saved = pool.sqlMatching(/INSERT INTO auction_results/).map((c) => c.params);
+  assert.deepEqual(saved.map((p) => [p[0], p[1], p[2]]), [["a", "unavailable", null], ["b", "complete", 80]]);
+  assert.equal(JSON.parse(saved[1][4])[0].tickets, 22345);
 });

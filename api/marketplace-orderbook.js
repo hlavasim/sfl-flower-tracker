@@ -148,14 +148,8 @@ const HEALTH_COLLECTORS = [
   // run: the collector also records each run (collector_runs) — it skips unchanged farms, so a
   // quiet night leaves farm_snapshots old while it runs fine.
   { table: "farm_snapshots", col: "captured_at", label: "Farm snapshots", staleH: 2, run: "farm-snapshot" },
-  // Prices + NFT values are sourced from sfl.world, not the game directly. When the game walled
-  // its API on 2026-09-01, sfl.world's own scrape froze too — a third-party outage we can't fix,
-  // that recovers on its own. The 48h threshold (was 12h) rides out such a hiccup silently and
-  // only alarms if it stays dead for two full days, which is when it stops being "wait for them".
+  // Prices + NFT values: the game's marketplace feed; change-based, so a quiet stretch writes nothing.
   { table: "price_changes", col: "captured_at", label: "Prices", staleH: 48 },
-  // sfl.world's NFT feed froze on 2026-08-31 and was paused here while it stayed frozen; it is
-  // live again, so it is watched again. The collector is change-based (writes only when a floor,
-  // last sale or supply moves), so the same 48h threshold as prices applies.
   { table: "nft_changes", col: "captured_at", label: "NFT values", staleH: 48 },
   { table: "marketplace_trades", col: "fulfilled_at", label: "Marketplace trades", staleH: 6, paused: true },
   { table: "ob_snap", col: "ts", label: "Orderbook", staleH: 3, paused: true },
@@ -164,6 +158,7 @@ const HEALTH_COLLECTORS = [
   // because a missing migration used to roll this collector back every hour without a sound.
   { table: "marketplace_daily", col: "captured_at", label: "Marketplace daily", staleH: 3 },
   { table: "marketplace_totals", col: "captured_at", label: "Marketplace totals", staleH: 3 },
+  { table: "auctions", col: "updated_at", label: "Auctions", staleH: 6, run: "auctions" },
 ];
 
 /*

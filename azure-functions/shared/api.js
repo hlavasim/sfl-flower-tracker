@@ -202,6 +202,23 @@ async function fetchMarketplaceProfile(farmId, apiKey) {
   return json.data || {};
 }
 
+async function communityData(query, apiKey) {
+  const resp = await fetch(`https://api.sunflower-land.com/community/data?${query}`,
+    { headers: { "Content-Type": "application/json;charset=UTF-8", "x-api-key": apiKey || DEFAULT_API_KEY } });
+  if (!resp.ok) throw Object.assign(new Error(`${query.slice(0, 60)}: ${resp.status}`), { status: resp.status });
+  return (await resp.json()).data || {};
+}
+
+/** Every auction the Auctioneer has run or scheduled. */
+async function fetchAuctions(apiKey) {
+  return (await communityData("type=auctions", apiKey)).auctions || [];
+}
+
+/** One auction's outcome: { status: "pending" | "complete", participantCount, supply, leaderboard }. */
+function fetchAuctionResult(auctionId, apiKey) {
+  return communityData(`type=auctionResults&auctionId=${encodeURIComponent(auctionId)}`, apiKey);
+}
+
 /**
  * Fetch marks leaderboard (public, no auth needed).
  * Returns top 10 + nearby ranks for the queried farmId.
@@ -214,4 +231,4 @@ async function fetchLeaderboard(farmId) {
   return resp.json();
 }
 
-module.exports = { fetchFarmData, fetchFarmsBatch, fetchFarmsByIds, GET_FARMS_MAX_IDS, encodeCursor, decodeCursor, fetchPrices, fetchNfts, fetchMarketplaceActivity, fetchCollectionItem, fetchMarketplaceProfile, fetchLeaderboard };
+module.exports = { fetchFarmData, fetchFarmsBatch, fetchFarmsByIds, GET_FARMS_MAX_IDS, encodeCursor, decodeCursor, fetchPrices, fetchNfts, fetchMarketplaceActivity, fetchCollectionItem, fetchMarketplaceProfile, fetchLeaderboard, fetchAuctions, fetchAuctionResult };
