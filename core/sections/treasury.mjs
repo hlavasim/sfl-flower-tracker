@@ -214,10 +214,14 @@ export function buildTreasuryData(p2p, nftData, exchange, btcUsd, opts = {}) {
        * NPC-only treasures and off-feed produced goods cannot be sold there, so they are listed
        * as excluded rather than counted (the grand total above still shows them).
        */
-      // Not sellable today either: Obsidian beyond the one a week, and NFTs asked above 10k, where nothing sells.
+      // Not sellable today either: Obsidian beyond the one a week. An NFT asked above 10k does sell, but
+      // rarely and often below the ask, so it counts at its last sale (or the ask, if lower); `overpriced`
+      // is the part of the ask left out - all of it when the NFT has never sold.
       const obsidian = resources.find((r) => r.name === "Obsidian");
       const obsidianExtra = obsidian ? Math.max(0, obsidian.qty - 1) * obsidian.unitPrice : 0;
-      const overpriced = [...collectibles, ...wearables].reduce((s, x) => s + (x.unitPrice > 10000 ? x.total : 0), 0);
+      const askAboveSale = (list, nfts) => list.reduce((s, x) => s + (x.unitPrice > 10000
+        ? x.qty * Math.max(0, x.unitPrice - (parseFloat(nfts[x.name].lastSalePrice) || 0)) : 0), 0);
+      const overpriced = askAboveSale(collectibles, nftCollectibles) + askAboveSale(wearables, nftWearables);
       const marketplaceTotal = resourcesTotal - obsidianExtra + collectiblesTotal + wearablesTotal - overpriced + petsTotal + listingsTotal;
       const marketFee = 0.1;
       const sellable = {

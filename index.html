@@ -6436,7 +6436,7 @@
             <div class="support-meta">
               Created by 0xStableFarmer · #155498<br>
               Data from the <a href="https://sunflower-land.com" target="_blank">game</a> · <a href="/swagger.html" target="_blank">API docs</a><br>
-            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v8.10</span>
+            <span class="changelog-toggle" onclick="toggleChangelog()"><span id="changelog-arrow">▶</span> v8.11</span>
             <div id="changelog-content" class="changelog-content" style="display:none"></div>
             </div>
           </div>
@@ -6464,6 +6464,9 @@
 
     function renderChangelog() {
       const log = [
+        { ver: "v8.11", items: [
+          { t: "fix", text: "<b>Farm value in the Investment Tracker</b> counts your most expensive NFTs again. Since 28 December anything asked above 10,000 FLOWER was left out as unsellable, which took about 0.1 BTC off the farm, though such items do sell. They now count at their last sale price, or at the ask when that is lower." },
+        ]},
         { ver: "v8.10", items: [
           { t: "fix", text: "<b>Price history of Truffle, Pig Bristles and the Beetles</b> goes back to October again. With their switch to the resource list the chart had started from today." },
         ]},
@@ -20540,7 +20543,7 @@
       } else {
         const s = fv.sellable, ex = s.excluded;
         rows.push({ label: "SFL farm", btc: ratesOk ? x.liquidValueBtc : NaN, liquid: true,
-          info: `${fmtFlower(s.total)} = marketplace ${fmtFlower(s.marketplace)} (resources, NFT collectibles / wearables / pets, listings) −10 % fee ${fmtFlower(s.fee)} + FLOWER balance ${fmtFlower(s.flowerBalance)} (no fee) · NOT COUNTED (the marketplace does not trade them): coins ≈ ${fmtFlower(ex.coins)}, gems ≈ ${fmtFlower(ex.gems)}, treasures ≈ ${fmtFlower(ex.treasures)}, cooked / crafted ≈ ${fmtFlower(ex.produced)}, NFTs asked above 10k ≈ ${fmtFlower(ex.overpriced || 0)}, Obsidian beyond one a week ≈ ${fmtFlower(ex.obsidian || 0)} · treasury total ${fmtFlower(x.treasuryTotalSfl)} · coin rate: ${treasuryCoinMode}` });
+          info: `${fmtFlower(s.total)} = marketplace ${fmtFlower(s.marketplace)} (resources, NFT collectibles / wearables / pets, listings) −10 % fee ${fmtFlower(s.fee)} + FLOWER balance ${fmtFlower(s.flowerBalance)} (no fee) · NOT COUNTED (the marketplace does not trade them): coins ≈ ${fmtFlower(ex.coins)}, gems ≈ ${fmtFlower(ex.gems)}, treasures ≈ ${fmtFlower(ex.treasures)}, cooked / crafted ≈ ${fmtFlower(ex.produced)}, NFTs asked above 10k, the part of the ask over their last sale ≈ ${fmtFlower(ex.overpriced || 0)}, Obsidian beyond one a week ≈ ${fmtFlower(ex.obsidian || 0)} · treasury total ${fmtFlower(x.treasuryTotalSfl)} · coin rate: ${treasuryCoinMode}` });
       }
       if (_invHoldingsErr) {
         problems.push("on-chain read: " + _invHoldingsErr);

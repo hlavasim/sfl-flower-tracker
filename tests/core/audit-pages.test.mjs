@@ -67,7 +67,24 @@ test("TICKETS: a chore costs what is left of it, nothing once done", () => {
   assert.equal(done.cost, 0);
 });
 
-test("TREASURY: Obsidian beyond one a week and NFTs asked above 10k are not sellable today", () => {
+test("TREASURY: an NFT asked above 10k counts at its last sale, never above the ask; unsold ones not at all", () => {
+  const nft = (name, floor, lastSalePrice) => ({ name, floor, lastSalePrice });
+  const sell = (collectibles, wearables, inventory, wardrobe) =>
+    buildTreasurySection({ inventory, wardrobe }, {}, { collectibles, wearables }, null, 0, {}).value.sellable;
+  // sold below the ask -> the sale; asked below the last sale -> the ask; two of them count twice
+  const s = sell([nft("Foreman Beaver", 21000, 19500), nft("Quarry", 14000, 16000)], [nft("Crimstone Spikes Hair", 40000, 25000)],
+    { "Foreman Beaver": "2", Quarry: "1" }, { "Crimstone Spikes Hair": 1 });
+  assert.equal(s.marketplace, 2 * 19500 + 14000 + 25000);
+  assert.equal(s.excluded.overpriced, 2 * 1500 + 15000);
+  // never sold: no evidence that anybody pays it
+  const never = sell([nft("Quarry", 14000, 0)], [], { Quarry: "1" }, {});
+  assert.equal(never.marketplace, 0);
+  assert.equal(never.excluded.overpriced, 14000);
+  // at or below 10k the ask stands, whatever the last sale was
+  assert.equal(sell([nft("Quarry", 9000, 5000)], [], { Quarry: "1" }, {}).marketplace, 9000);
+});
+
+test("TREASURY: Obsidian beyond one a week is not sellable today", () => {
   const f = { inventory: { Obsidian: "109", Hat: "1" }, wardrobe: {} };
   const out = buildTreasurySection(f, { Obsidian: 10 }, { collectibles: [], wearables: [] }, null, 0, {});
   assert.equal(out.value.sellable.marketplace, 10);
